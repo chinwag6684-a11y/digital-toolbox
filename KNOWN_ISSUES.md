@@ -1,5 +1,7 @@
 # KNOWN_ISSUES — Digital Toolbox (Fase 0–1)
 
+> **ARSIP HISTORIS (Phase 2, 2026-12-11):** Sebagian isi file ini sudah usang (mis. framework uji kini tersedia, server lokal terverifikasi berjalan). Kondisi aktual, risiko, dan daftar gap terkini berada di `docs/AUDIT_REPORT.md`. Blocker lama K-01 s.d. K-07 terkait backend eksternal gugur seiring keputusan D-02 Supabase (D-16).
+
 ## Tujuan
 
 Catat masalah dan blocker berdasarkan bukti repo dan output command aktual. Fase 0 selesai; pekerjaan Fase 1 UI sedang berlangsung. File ini diperbarui seiring berkembangnya proyek.

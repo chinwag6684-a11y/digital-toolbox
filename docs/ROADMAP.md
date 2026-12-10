@@ -1,8 +1,19 @@
 # Roadmap & Delivery Gates
 
+**Kanonik sejak Phase 2 (2026-12-11):** penomoran fase pada dokumen ini adalah acuan tunggal. Dokumen kerja lama di root repo (`PROJECT_STATUS.md`, `DECISION_LOG.md`, `KNOWN_ISSUES.md`) memakai penomoran fase internal yang berbeda dan kini berstatus arsip historis — jangan dipakai untuk gating.
+
+**Status per fase berdasarkan audit Phase 1:**
+
+| Fase | Status |
+|---|---|
+| Fase 0 — Discovery dan fondasi | ✅ Selesai (baseline docs + `AUDIT_REPORT.md` + finalisasi keputusan Phase 2; D-06/D-08/D-09 tetap OPEN tercatat) |
+| Fase 1 — Foundation | 🟡 Sebagian — audit selesai, struktur dipertahankan, env helper ada; Supabase, migration awal, RLS, seed **belum** |
+| Fase 2 — Catalog & inquiry | ⚪ Belum dimulai resmi — katalog demo statis ada sebagai prototipe; inquiry end-to-end belum ada |
+| Fase 3 — Stabilization & launch | ⚪ Belum dimulai |
+
 ## Fase 0 — Discovery dan fondasi
-Output: brief, kebutuhan, arsitektur, data model, UI blueprint, keputusan, risk register, instruksi agent.
-Gate: kebutuhan MVP dan keputusan kritis disetujui.
+Output: brief, kebutuhan, arsitektur, data model, UI blueprint, keputusan, risk register, instruksi agent, laporan audit.
+Gate: kebutuhan MVP dan keputusan kritis disetujui. **Terpenuhi 2026-12-11** dengan keputusan terbuka D-06 (pembayaran), D-08 (role), D-09 (currency) yang tidak menghalangi Fase 1–2 inquiry-first.
 
 ## Fase 1 — Foundation
 - Audit repository dan dependency.

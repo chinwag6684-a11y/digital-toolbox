@@ -1,6 +1,6 @@
 # Business Requirements & Software Requirements
 
-**Status:** Draft — kebutuhan MVP.
+**Status:** Difinalisasi pada Phase 2 (2026-12-11). Kebutuhan di bawah tidak berubah; §6 mencatat status implementasi hasil audit agar tidak ada kebutuhan yang diklaim selesai padahal baru demo.
 
 ## 1. Kebutuhan bisnis
 | ID | Kebutuhan | Prioritas |
@@ -50,3 +50,40 @@ Status dapat disederhanakan setelah alur penjualan dikonfirmasi. Perubahan statu
 - Pengguna tanpa hak admin tidak dapat mengakses data admin.
 - Data tetap tersedia setelah refresh/perangkat berbeda.
 - Uji mobile, validasi, akses, dan error dasar lulus.
+
+## 6. Status implementasi hasil audit (2026-12-11)
+
+Legenda: **Demo** = berfungsi lokal sebagai prototipe berlabel DEMO, bukan memenuhi kriteria produksi. **Belum** = belum terimplementasi.
+
+| ID | Status | Catatan bukti |
+|---|---|---|
+| BR-01 | Demo | Katalog + filter kategori berfungsi dari data statis demo |
+| BR-02 | Demo | Detail produk + paket/harga tampil dari data demo; harga belum dari database |
+| BR-03 | Belum | Tidak ada form permintaan demo/konsultasi/pemesanan di katalog/detail |
+| BR-04 | Demo parsial | Admin demo hanya toggle aktif/nonaktif; CRUD penuh belum ada |
+| BR-05 | Belum | Tidak ada halaman admin inquiry |
+| BR-06 | Belum | Akun pelanggan tidak ada (tombol Masuk/Daftar nonaktif) |
+| BR-07 | Belum (P2) | Sesuai D-06 OPEN — di luar MVP inquiry |
+| BR-08 | Belum (P2/P3) | Di luar MVP |
+| FR-01 | Demo | Produk aktif tampil dari data lokal, bukan query database |
+| FR-02 | Demo | Filter kategori/sektor berfungsi lokal; filter status publikasi belum (field demo `isActive`) |
+| FR-03 | Demo | Manfaat/fitur/harga tampil; label konsultasi/`custom_quote` belum diterapkan sebagai konsep (semua produk demo berharga tetap) |
+| FR-04 | Belum | Form permintaan belum ada |
+| FR-05 | Belum | Belum ada penyimpanan database/nomor referensi inquiry |
+| FR-06 | Demo parsial | Hanya toggle aktif; create/edit/archive belum ada |
+| FR-07 | Belum | Manajemen kategori belum ada |
+| FR-08 | Belum | Workflow inquiry admin belum ada |
+| FR-09 | Belum | Proteksi admin saat ini simulasi browser (MSW), bukan auth/otorisasi server/database |
+| FR-10 | Belum | Audit log belum ada (mengikuti inquiry) |
+| NFR-01 | Demo terpenuhi | Responsif terverifikasi browser desktop + 390px tanpa overflow |
+| NFR-02 | Belum | Validasi server belum ada (tidak ada server) |
+| NFR-03 | Terpenuhi untuk demo | Data hanya di memori/data statis; tidak ada data penting di localStorage |
+| NFR-04 | Terpenuhi saat ini | Tidak ditemukan secret di repo/frontend |
+| NFR-05 | Belum | RLS menyusul backend Supabase (DT-005) |
+| NFR-06 | Parsial | Meta description ada; Open Graph belum |
+| NFR-07 | Demo parsial | Error UI berbahasa Indonesia ada di admin demo; error backend belum relevan |
+| NFR-08 | Belum | Belum ada penyimpanan waktu (tidak ada DB) |
+| NFR-09 | Belum | Harga demo memakai number JS untuk tampilan; perhitungan bisnis wajib numeric di DB (Phase 3) |
+| NFR-10 | Belum | Backup/restore menyusul backend terkelola |
+
+Konsekuensi: kriteria penerimaan §5 **belum terpenuhi** pada keadaan demo saat ini — terutama penyimpanan persisten, inquiry end-to-end (FR-04/05), dan proteksi server (FR-09). Status ini adalah baseline jujur untuk Phase 3–5, bukan kegagalan fase.

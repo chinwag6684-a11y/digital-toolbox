@@ -1,6 +1,6 @@
 # Data Model — Baseline MVP
 
-**Status:** Konseptual; bukan migration final.
+**Status:** Konseptual; bukan migration final. Difinalisasi pada Phase 2 (2026-12-11): entitas dipertahankan sesuai scope MVP inquiry-first (D-05); spesifikasi final (ERD, tipe kolom, constraint, indeks, RLS) disusun pada Phase 3 sebelum migration apa pun dibuat.
 
 ## 1. Entitas awal
 ### categories
@@ -80,3 +80,18 @@ Subscriptions, invoices, payments, entitlements, tenant/workspace, usage meterin
 
 ## 4. Gate sebelum migration
 ERD final, aturan delete/archive, role matrix, status lifecycle, indeks, RLS matrix, dan strategi backup harus direview sebelum migration production.
+
+## 5. Status implementasi hasil audit (2026-12-11)
+
+Belum ada tabel database apa pun. Keadaan saat ini adalah data demo lokal di frontend:
+
+| Entitas (dokumen ini) | Keadaan aktual | Catatan pemetaan |
+|---|---|---|
+| `categories` | Konstanta demo `CATEGORIES` di `src/data/products.ts` | Bentuk demo: union string `ProductCategory` + nama + ikon emoji; belum ada slug/is_active/sort_order/timestamp |
+| `products` | Array demo `PRODUCTS` (22 produk, `isDemo: true`) | Bentuk demo berbeda: `category` string (bukan FK), `price` number (bukan numeric/decimal), `image` emoji (bukan media), tanpa slug/status published/timestamp. Pemetaan ke entitas final adalah pekerjaan Phase 3 |
+| `product_plans` | Belum ada entitas; harga demo langsung di `Product.price`/`originalPrice` | Perlu keputusan Phase 3: apakah paket dibuat sebagai tabel terpisah sejak MVP inquiry, atau harga tunggal per produk untuk MVP |
+| `inquiries` | **Belum ada** (tidak ada form, endpoint, atau tabel) | Entitas inti MVP inquiry-first (D-05) — dibangun pada Fase 2 roadmap |
+| `inquiry_events` | **Belum ada** | Mengikuti `inquiries` |
+| `profiles` | Simulasi demo saja (`DemoUser` role `admin`/`customer` di MSW) | Bentuk final mengikuti keputusan D-08 (OPEN) dan Supabase Auth (D-02) |
+
+Implikasi: tipe `Product` demo tidak boleh disalin mentah menjadi schema. Phase 3 wajib memetakan field demo yang dipertahankan (nama, deskripsi, harga IDR, tag, alur layanan) ke kolom `products`/`product_plans` final dengan UUID, slug unik, status publikasi, dan timestamp UTC sesuai §1–§2.

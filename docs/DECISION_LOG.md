@@ -1,26 +1,35 @@
 # Decision Log — Digital Toolbox
 
-Status: baseline awal. Keputusan berstatus PROPOSED belum boleh dianggap final.
+Status: difinalisasi pada Phase 2 (2026-12-11) berdasarkan `AUDIT_REPORT.md` dan keputusan pemilik proyek. Keputusan berstatus PROPOSED/OPEN belum boleh dianggap final.
 
-| ID | Topik | Keputusan awal | Status |
-|---|---|---|---|
-| D-01 | Frontend | React + Vite + TypeScript, pertahankan repository existing bila layak | PROPOSED |
-| D-02 | Backend/database | Supabase PostgreSQL + Auth + Storage | PROPOSED |
-| D-03 | Hosting frontend | Cloudflare Pages free tier untuk MVP | PROPOSED |
-| D-04 | Source control | GitHub | PROPOSED |
-| D-05 | Model bisnis | Katalog + inquiry/consultation terlebih dahulu | PROPOSED |
-| D-06 | Pembayaran online | Ditunda sampai alur penjualan dan legal/operasional jelas | OPEN |
-| D-07 | Multi-tenant | Tidak masuk MVP | PROPOSED |
-| D-08 | Role | Admin, operator, customer; sederhanakan bila MVP belum perlu akun customer | OPEN |
-| D-09 | Currency | IDR sebagai default awal; konfirmasi kebutuhan multi-currency | OPEN |
-| D-10 | Timezone | Simpan UTC; tampilan Asia/Jakarta untuk operasi Indonesia | PROPOSED |
-| D-11 | File storage | Supabase Storage; bucket private untuk file pelanggan | PROPOSED |
-| D-12 | Deployment | Static frontend + managed backend, tanpa Laravel/VPS pada tahap awal | PROPOSED |
-| D-13 | Secrets | Hanya server/secret manager; tidak ada secret privat di frontend/repo | LOCKED |
-| D-14 | Data persistence | Database sebagai source of truth; localStorage hanya untuk preferensi UI non-kritis | LOCKED |
-| D-15 | Scope | MVP dahulu; modul lanjutan masuk roadmap setelah gate | LOCKED |
+File ini adalah **Decision Log kanonik** proyek. `DECISION_LOG.md` di root repo adalah log kerja historis Fase 0 (keputusan A-01 s.d. A-07, P-01 s.d. P-07) dan dipertahankan sebagai arsip; pemetaannya ke keputusan di bawah dicatat pada D-16 s.d. D-19.
+
+| ID | Topik | Keputusan | Status | Dasar / catatan |
+|---|---|---|---|---|
+| D-01 | Frontend | React + Vite + TypeScript, pertahankan repository existing | LOCKED | Audit Phase 1 (2026-12-11) membuktikan repo layak: build/lint/test hijau. Disahkan pada finalisasi Phase 2. |
+| D-02 | Backend/database | Supabase PostgreSQL + Auth + Storage | LOCKED | Keputusan pemilik proyek 2026-12-11. Menggantikan keputusan lama A-01/A-02 (API eksternal + MySQL) — lihat D-16. |
+| D-03 | Hosting frontend | Cloudflare Workers Static Assets sesuai `wrangler.jsonc` aktual (bukan Cloudflare Pages terpisah) | LOCKED | Konfigurasi repo terverifikasi audit: `assets.not_found_handling = single-page-application`, `run_worker_first = ["/api/*"]`. |
+| D-04 | Source control | GitHub | LOCKED | Remote `origin/main` terverifikasi; commit `bdf5be0` (2026-12-11) mengamankan pekerjaan Fase 0–4 yang sebelumnya uncommitted. |
+| D-05 | Model bisnis | Katalog + inquiry/consultation terlebih dahulu | LOCKED | Keputusan pemilik proyek 2026-12-11. Order/pembayaran = masa depan (D-17). |
+| D-06 | Pembayaran online | Ditunda sampai alur penjualan dan legal/operasional jelas | OPEN | Tetap OPEN — belum diputuskan pada Phase 2. |
+| D-07 | Multi-tenant | Tidak masuk MVP | LOCKED | Konsekuensi scope MVP D-05. |
+| D-08 | Role | Admin, operator, customer; sederhanakan bila MVP belum perlu akun customer | OPEN | Tetap OPEN — diputus pada Phase 3 (Security Matrix). MVP inquiry awal dapat berjalan tanpa akun customer. |
+| D-09 | Currency | IDR sebagai default awal; konfirmasi kebutuhan multi-currency | OPEN | Tetap OPEN. Data demo saat ini memakai IDR. |
+| D-10 | Timezone | Simpan UTC; tampilan Asia/Jakarta untuk operasi Indonesia | PROPOSED | Tetap PROPOSED. |
+| D-11 | File storage | Supabase Storage; bucket private untuk file pelanggan | LOCKED | Konsekuensi D-02. Menggantikan A-03 (storage Fase 10 lama). |
+| D-12 | Deployment | Static frontend + managed backend, tanpa Laravel/VPS pada tahap awal | LOCKED | Konsekuensi D-02 + D-03. |
+| D-13 | Secrets | Hanya server/secret manager; tidak ada secret privat di frontend/repo | LOCKED | Tidak berubah. |
+| D-14 | Data persistence | Database sebagai source of truth; localStorage hanya untuk preferensi UI non-kritis | LOCKED | Tidak berubah. |
+| D-15 | Scope | MVP dahulu; modul lanjutan masuk roadmap setelah gate | LOCKED | Tidak berubah. |
+| D-16 | Keputusan lama A-01/A-02 | API eksternal existing + MySQL eksternal **SUPERSEDED** oleh D-02 (Supabase) | SUPERSEDED | Alasan: resolusi konflik antara baseline `docs/` dan log kerja root; diputuskan pemilik proyek 2026-12-11. Konsekuensi: item terbuka lama P-01 s.d. P-04 (URL API, akses backend, kontrak endpoint eksternal, schema MySQL) **gugur** dan digantikan pekerjaan setup Supabase (DT-004). |
+| D-17 | Scope order transaksional | Keranjang, checkout, pembayaran, unduhan file **di luar MVP** | LOCKED (scope) | Kode saat ini memuat draft bersifat future (`orderApi`/`downloadApi` di `src/lib/api/client.ts`, `docs/OPENAPI_CONTRACT.yaml` bagian Orders/Downloads). Draft tersebut bukan acceptance criteria MVP dan tidak boleh dianggap scope yang disetujui. |
+| D-18 | Keadaan demo saat ini | Data statis + MSW adalah keadaan interim development, bukan arsitektur produksi | LOCKED (catatan) | Admin produksi wajib Supabase Auth + RLS. Halaman login demo (/admin/login) beserta kredensial demo tidak boleh terdeploy apa adanya (AUDIT_REPORT.md S-1). |
+| D-19 | Pemetaan A-03 s.d. A-07 | A-03 → D-11; A-04 (session cookie) → Supabase Auth dengan prinsip "tidak ada token auth di localStorage" dipertahankan; A-05 (secret) → D-13; A-06 (Vitest + Playwright) dipertahankan; A-07 (TanStack Query) dipertahankan | Terpetakan | Log root ditandai arsip historis; keputusan yang dipertahankan dinyatakan ulang agar tidak ada dua sumber kebenaran. |
 
 ## Aturan perubahan
 - Setiap keputusan memiliki ID.
 - Perubahan keputusan harus mencatat alasan, dampak, tanggal, dan keputusan pengganti.
 - Jangan menghapus keputusan lama; tandai `SUPERSEDED` dan tautkan ke keputusan baru.
+
+## Riwayat perubahan
+- **2026-12-11 (Phase 2):** D-01, D-03, D-04, D-07, D-11, D-12 disahkan LOCKED berdasarkan audit + konfigurasi aktual; D-02 dan D-05 dikunci berdasarkan keputusan eksplisit pemilik proyek; D-06, D-08, D-09 tetap OPEN; D-10 tetap PROPOSED; D-16 s.d. D-19 ditambahkan untuk merekonsiliasi log lama A-01 s.d. A-07 dan menegaskan scope MVP inquiry-first.

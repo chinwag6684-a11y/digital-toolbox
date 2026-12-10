@@ -25,6 +25,7 @@ Dokumentasi ini adalah sumber acuan proyek (source of truth) untuk analisis, des
 - `AGENT_INSTRUCTIONS.md` — kontrak kerja CodeGeeX/coding agent.
 - `RISK_REGISTER.md` — risiko dan mitigasi.
 - `CHANGELOG.md` — catatan perubahan proyek.
+- `AUDIT_REPORT.md` — hasil audit repository Phase 1 (kondisi aktual, gap, risiko) beserta tanggal auditnya.
 
 ## Status dokumen
-Dokumen ini adalah **baseline awal**, bukan spesifikasi final. Bagian bertanda `TBD` wajib diputuskan sebelum fitur terkait diimplementasikan.
+Dokumen ini adalah **baseline yang difinalisasi pada Phase 2 (2026-12-11)** berdasarkan audit dan keputusan pemilik proyek. Keputusan yang masih `OPEN`/`PROPOSED` (saat ini D-06, D-08, D-09, D-10 di `DECISION_LOG.md`) wajib diputuskan sebelum fitur terkait diimplementasikan. Dokumen kerja lama di root repo (`PROJECT_STATUS.md`, `DECISION_LOG.md`, `KNOWN_ISSUES.md`, `TEST_RESULTS.md`) adalah arsip historis Fase 0–4 awal dan bukan sumber acuan aktif apabila bertentangan dengan folder ini.

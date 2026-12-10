@@ -1,5 +1,7 @@
 # PROJECT_STATUS — Digital Toolbox (Fase 1 UI + Testing Setup selesai)
 
+> **CATATAN (Phase 2, 2026-12-11):** Penomoran fase pada dokumen ini (Fase 0–6 internal) berbeda dari `docs/ROADMAP.md` yang kini dinyatakan kanonik. Status implementasi terkini: `docs/AUDIT_REPORT.md` §6–§7 dan `docs/BRD_SRS.md` §6. Backend final adalah Supabase (D-02), bukan API eksternal/MySQL lama.
+
 ## Ringkasan Eksekutif
 
 **Fase 0 (Audit dan Kontrak) selesai. Fase 1 (Storefront dan katalog) UI selesai. Testing setup (A-06, A-07) selesai.** 

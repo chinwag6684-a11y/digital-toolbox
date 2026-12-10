@@ -1,5 +1,7 @@
 # DECISION_LOG — Digital Toolbox (Fase 0)
 
+> **ARSIP HISTORIS (Phase 2, 2026-12-11):** File ini adalah log kerja Fase 0 dan dipertahankan sebagai riwayat. Keputusan kanonik kini berada di `docs/DECISION_LOG.md`. Khususnya A-01/A-02 (API eksternal + MySQL) **SUPERSEDED** oleh D-02 Supabase; A-03 s.d. A-07 terpetakan pada D-11/D-13/D-18/D-19. Jangan jadikan file ini acuan aktif apabila bertentangan dengan `docs/`.
+
 ## Tujuan
 
 Catat semua keputusan arsitektur, teknis, dan operasional yang dibuat selama Fase 0 (Audit dan Kontrak) serta keputusan yang masih menunggu persetujuan pemilik proyek. File ini diperbarui seiring berkembangnya proyek sesuai `docs/ROADMAP_IMPLEMENTASI_DIGITAL_TOOLBOX.md`.

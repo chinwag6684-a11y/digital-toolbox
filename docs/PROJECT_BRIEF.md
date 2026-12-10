@@ -1,6 +1,6 @@
 # Project Brief — Digital Toolbox
 
-**Status:** Draft baseline  
+**Status:** Difinalisasi pada Phase 2 (2026-12-11) berdasarkan `AUDIT_REPORT.md` dan keputusan pemilik proyek (`DECISION_LOG.md`). Bagian yang masih OPEN ditandai eksplisit.
 **Produk:** Digital Toolbox  
 **Tujuan:** Platform untuk menawarkan, menjual, dan mengelola produk/solusi digital untuk individu, UMKM, dan perusahaan kecil-menengah.
 
@@ -49,9 +49,21 @@ Daftar produk dan sektor industri final akan ditentukan melalui validasi bisnis.
 - Data pelanggan hanya dikumpulkan sesuai kebutuhan.
 - Fitur premium/integrasi berbayar harus memiliki estimasi biaya dan persetujuan.
 
-## 7. Asumsi yang masih perlu dikunci
-- Model bisnis: penjualan sekali bayar, langganan, jasa implementasi, atau kombinasi.
-- Apakah pelanggan langsung membeli atau mengajukan penawaran terlebih dahulu.
-- Apakah produk digital di-host oleh Digital Toolbox atau diserahkan ke pelanggan.
-- Wilayah operasi, mata uang, pajak, dan metode pembayaran.
-- Peran dan jumlah admin/operator.
+## 7. Asumsi yang sudah dikunci dan yang masih perlu dikunci
+
+Sudah dikunci (Phase 2, 2026-12-11):
+- Model bisnis MVP: katalog + inquiry/konsultasi terlebih dahulu (D-05 LOCKED). Pembelian transaksional, pembayaran, dan unduhan file berada di luar MVP (D-17).
+- Backend/database: Supabase (PostgreSQL + Auth + Storage) (D-02 LOCKED). Keputusan lama API eksternal + MySQL dinyatakan SUPERSEDED (D-16).
+- Hosting frontend: Cloudflare Workers Static Assets sesuai konfigurasi repo (D-03 LOCKED).
+
+Masih perlu dikunci:
+- Metode pembayaran, pajak, dan detail wilayah operasi (D-06 OPEN) — tidak dibutuhkan untuk MVP inquiry, tetapi wajib sebelum transaksi online dibuka.
+- Kebutuhan multi-currency di luar IDR (D-09 OPEN).
+- Peran dan jumlah admin/operator, serta apakah MVP membutuhkan akun customer sejak awal (D-08 OPEN — diputus di Phase 3 Security Matrix).
+- Apakah produk digital di-host oleh Digital Toolbox atau diserahkan ke pelanggan (kebutuhan storage final mengikuti D-11 saat implementasi inquiry/file dimulai).
+
+## 8. Status implementasi hasil audit (2026-12-11)
+
+- Frontend existing (React + Vite + TypeScript) dipertahankan (D-01 LOCKED). Storefront katalog demo dan admin demo (MSW) berfungsi sebagai prototipe development yang berlabel DEMO — bukan produksi (D-18).
+- Belum ada backend/database/auth/storage nyata; inquiry workflow (sasaran MVP §4 butir 4–5) belum terimplementasi. Rincian dan gap: `AUDIT_REPORT.md` §6, §7, §13.
+- Dependensi dan konfigurasi aktual (termasuk penyimpangan dari usulan awal) dicatat di `ARCHITECTURE.md` §8.
