@@ -1,36 +1,113 @@
-# API & Integration Contract
+# API & Integration Contract — Digital Toolbox (Phase 3)
 
-**Status:** Baseline. Supabase client/API digunakan sesuai kebutuhan; Edge Functions untuk proses server-side.
+**Status:** Final untuk MVP inquiry-first pada platform Supabase (D-02, D-05). Schema data: `DATABASE_SPECIFICATION.md`. Hak akses: `SECURITY_MATRIX.md`.
+**Catatan scope:** Kontrak ini **tidak** memuat order, pembayaran, keranjang, atau unduhan file — ketiganya di luar MVP (D-17). Draft lama `OPENAPI_CONTRACT.yaml` yang memuat Orders/Downloads berstatus future dan bukan acuan implementasi MVP.
 
 ## 1. Prinsip
-- Tentukan satu pola akses data per modul; jangan mencampur query langsung dan business logic tanpa batas.
-- Validasi input di server untuk aksi yang mengubah data atau memerlukan otorisasi.
-- Gunakan response/error yang konsisten.
-- Aksi create/order/inquiry harus aman terhadap pengiriman ganda bila risiko duplikasi ada.
-- Jangan mengekspos secret atau stack trace.
 
-## 2. Operasi MVP
-| Operasi | Akses | Catatan |
+- Satu pola akses data per modul: bacaan katalog publik dan CRUD admin melalui **PostgREST** dengan RLS; pembuatan inquiry melalui **satu Edge Function** `create-inquiry` (validasi server, anti-spam, reference code). Tidak mencampur akses tanpa batas.
+- Validasi input di server untuk semua aksi yang mengubah data atau memerlukan otorisasi. Validasi client hanya untuk UX dan tidak pernah dipercaya.
+- Response/error konsisten (§5). Tidak mengekspos secret, stack trace, atau pesan error database mentah ke pengguna.
+- Klien tidak pernah mengirim `role`, `status` inquiry, `reference_code`, `assigned_to`, atau harga — semua ditetapkan/ diverifikasi server.
+- Aksi pembuatan inquiry aman terhadap pengiriman ganda (§4).
+
+## 2. Permukaan API
+
+Base URL environment: `VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY` (publishable; aman di browser **hanya karena RLS aktif**). `SUPABASE_SERVICE_ROLE_KEY` hanya ada di Edge Functions/secret manager dan tidak pernah masuk bundle frontend (D-13).
+
+### 2.1 Bacaan publik (PostgREST, anon key, RLS membatasi)
+
+| Operasi | Endpoint PostgREST | Catatan |
 |---|---|---|
-| List published products | Publik | Hanya field publik |
-| Product detail by slug | Publik | Hanya produk published |
-| List active categories | Publik | Field publik |
-| Create inquiry | Publik terbatas | Rate limit/anti-spam dan validasi server |
-| Admin CRUD products | Admin | Auth + role check + RLS |
-| Admin CRUD categories | Admin | Auth + role check + RLS |
-| Admin list/update inquiries | Admin/operator | RLS + audit event |
+| Daftar kategori aktif | `GET /rest/v1/categories?is_active=eq.true&order=sort_order.asc` | Hanya field publik |
+| Daftar produk published | `GET /rest/v1/products?status=eq.published&select=id,name,slug,short_description,product_type,featured,category_id&order=published_at.desc` | Filter sektor opsional: `target_industries=cs.{umkm}` |
+| Detail produk by slug | `GET /rest/v1/products?status=eq.published&slug=eq.:slug&select=...` | Produk draft/archived mengembalikan tidak ditemukan |
+| Paket aktif milik produk published | `GET /rest/v1/product_plans?is_active=eq.true&product_id=eq.:id&order=created_at.asc` | `custom_quote` tampil sebagai label konsultasi, bukan Rp0 |
+
+Pencarian teks katalog dilakukan di client atas hasil query di atas untuk MVP (katalog kecil); bila katalog membesar, pencarian dipindah ke parameter/indeks server sebagai pekerjaan terpisah — bukan tebakan endpoint saat ini.
+
+### 2.2 Autentikasi admin (Supabase Auth)
+
+- Login admin memakai Supabase Auth (`signInWithPassword`) dari halaman `/admin/login`. Pendaftaran publik **nonaktif** pada MVP (user dibuat admin melalui Supabase Dashboard); tidak ada halaman register publik.
+- Sesi dikelola Supabase Auth di klien; otorisasi data **selalu** diputuskan RLS di server berdasarkan `profiles.role` — bukan berdasarkan tampilan UI.
+- Logout = `signOut` Supabase Auth.
+
+### 2.3 CRUD admin (PostgREST, token user login, RLS admin)
+
+| Operasi | Endpoint | Akses |
+|---|---|---|
+| CRUD kategori | `POST/PATCH/DELETE /rest/v1/categories/...` (DELETE hanya bila tidak ada produk — FK RESTRICT) | Admin (D-08 untuk operator) |
+| CRUD produk + paket | `POST/PATCH /rest/v1/products/...`, `POST/PATCH /rest/v1/product_plans/...` | Admin |
+| Daftar inquiry (filter status/pencarian) | `GET /rest/v1/inquiries?status=eq.:status&order=created_at.desc` | Admin (operator per D-08) |
+| Ubah status/penugasan inquiry | `PATCH /rest/v1/inquiries?id=eq.:id` body `{status?, assigned_to?}` | Admin (operator per D-08); trigger mencatat `inquiry_events` |
+| Riwayat inquiry | `GET /rest/v1/inquiry_events?inquiry_id=eq.:id&order=created_at.asc` | Admin (operator per D-08) |
+
+### 2.4 Pembuatan inquiry (Edge Function)
+
+`POST /functions/v1/create-inquiry`
+
+Request (JSON):
+
+```json
+{
+  "product_id": "uuid atau null",
+  "plan_id": "uuid atau null",
+  "contact_name": "Budi Santoso",
+  "business_name": "Toko Berkah",
+  "email": "budi@contoh.id",
+  "phone": "+6281200000000",
+  "message": "Saya ingin konsultasi kebutuhan kasir untuk 3 cabang.",
+  "website": "",
+  "idempotency_key": "uuid dari klien"
+}
+```
+
+- `website` adalah honeypot anti-spam: harus kosong; bila terisi, fungsi menjawab seolah berhasil tanpa menyimpan (respons 201 generik) agar bot tidak belajar.
+- `product_id`/`plan_id` opsional. Bila terisi, fungsi memverifikasi: produk berstatus `published` dan kategori aktif; paket aktif dan milik produk tersebut. Gagal verifikasi → error validasi (bukan menyimpan data yatim).
+- Bidang wajib: `contact_name`, `email`, `message`. Panjang maks: nama 100, bisnis 150, email 254, phone 30, pesan 2000. Format email divalidasi server (RFC praktis via regex + trim/lowercase untuk pencocokan).
+- Sukses → `201`:
+
+```json
+{ "reference_code": "INQ-20261211-7K2P9X", "status": "new" }
+```
+
+- Fungsi menyisipkan `inquiries` (status `new`, `assigned_to` NULL) + event awal dalam satu transaksi, memakai service role setelah seluruh validasi lulus.
+- Rate limiting: per alamat IP **dan** per email — maksimal 5 pembuatan per jam per kunci (implementasi pencatatan di database/Edge Function store dipilih saat implementasi; perilaku kontraknya ditetapkan di sini). Pelanggaran → `429`.
+- Deduplikasi submit ganda: tombol submit dinonaktifkan klien selama proses; server menolak pembuatan identik (email+produk+hash pesan sama) dalam jendela 5 menit dengan mengembalikan reference code yang sudah ada bila `idempotency_key` sama persis, atau `409` bila kunci berbeda tetapi konten identik. Tujuan: tidak ada inquiry ganda dari dobel klik/retry jaringan.
 
 ## 3. Konvensi
-- Gunakan UUID sebagai ID.
-- Gunakan ISO 8601 untuk timestamp.
-- Jangan menerima `role`, `owner_id`, `price_total`, atau status sensitif dari client tanpa verifikasi server.
-- Untuk error validasi, kembalikan kode stabil dan pesan yang aman.
-- Untuk operasi yang dapat diulang, gunakan idempotency key atau constraint unik bila diperlukan.
 
-## 4. Integrasi eksternal
-Pembayaran, email, WhatsApp, analytics, dan AI belum diaktifkan secara default. Sebelum integrasi:
-1. Tentukan use case dan pemilik data.
-2. Periksa ToS, biaya, dan batas pemakaian.
-3. Simpan secret di server.
-4. Buat timeout, retry terbatas, logging tanpa PII berlebih.
-5. Sediakan fallback manual.
+- ID UUID; timestamp ISO 8601 UTC.
+- Error selalu berbentuk §5 — tidak ada respons mentah PostgREST yang diteruskan apa adanya ke UI publik.
+- Pagination daftar admin memakai parameter PostgREST standar (`limit`/`offset`); klien tidak pernah menerima PII pengguna lain.
+- CORS hanya untuk origin frontend yang terdaftar (production + localhost development).
+
+## 4. Keamanan endpoint
+
+- Anon key bersifat publishable; seluruh perlindungan bacaan publik bertumpu pada RLS yang diuji (DT-005). Kegagalan RLS = kebocoran data — diperlakukan sebagai insiden kritis (R-03).
+- `service_role` hanya di Edge Function `create-inquiry`. Tidak ada Edge Function lain pada MVP kecuali kebutuhan terbukti.
+- Semua log operasional membuang PII berlebih; `message` inquiry tidak ditulis ke log aplikasi.
+
+## 5. Format error
+
+```json
+{ "error": { "code": "VALIDATION_ERROR", "message": "Alamat email belum benar. Periksa kembali lalu kirim ulang.", "fields": { "email": ["Format email belum benar."] } } }
+```
+
+| HTTP | `code` | Makna |
+|---|---|---|
+| 400 | `VALIDATION_ERROR` | Input tidak valid (pesan per field berbahasa Indonesia) |
+| 401 | `UNAUTHORIZED` | Belum login |
+| 403 | `FORBIDDEN` | Login ada, role tidak berhak |
+| 404 | `NOT_FOUND` | Produk tidak ada/tidak published, atau inquiry tidak ditemukan |
+| 409 | `DUPLICATE` | Submit ganda terdeteksi (§2.4) |
+| 429 | `RATE_LIMITED` | Terlalu sering mengirim |
+| 500 | `INTERNAL_ERROR` | Kegagalan server generik (tanpa detail) |
+
+## 6. Integrasi eksternal
+
+Pembayaran, email, WhatsApp, analytics, dan AI **belum diaktifkan** dan bukan bagian kontrak MVP ini. Sebelum integrasi apa pun: tentukan use case dan pemilik data, periksa ToS/biaya/batas, simpan secret di server, sediakan timeout/retry terbatas + fallback manual, dan perbarui dokumen ini beserta `DECISION_LOG.md`.
+
+## 7. Pemetaan dari draft lama
+
+`docs/OPENAPI_CONTRACT.yaml` (draft pra-audit) tidak lagi menjadi acuan MVP: endpoint Orders/Downloads berada di luar scope (D-17), skema `Product` di dalamnya tidak sinkron dengan tipe kode, dan security scheme session cookie lama digantikan Supabase Auth + RLS (D-02/D-16). File tersebut dipertahankan sebagai arsip draft sampai diputuskan untuk dihapus/diarsipkan pada Phase 4.

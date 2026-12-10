@@ -26,6 +26,10 @@ Dokumentasi ini adalah sumber acuan proyek (source of truth) untuk analisis, des
 - `RISK_REGISTER.md` — risiko dan mitigasi.
 - `CHANGELOG.md` — catatan perubahan proyek.
 - `AUDIT_REPORT.md` — hasil audit repository Phase 1 (kondisi aktual, gap, risiko) beserta tanggal auditnya.
+- `ERD.md` — diagram relasi entitas Mermaid (Phase 3).
+- `DATABASE_SPECIFICATION.md` — spesifikasi tabel, kolom, constraint, indeks, RLS, dan migration plan (Phase 3).
+- `SECURITY_MATRIX.md` — matriks hak akses per peran (Phase 3; D-08 masih OPEN).
+- `ACCEPTANCE_CRITERIA.md` — acceptance criteria dan test case per fitur MVP (Phase 3).
 
 ## Status dokumen
 Dokumen ini adalah **baseline yang difinalisasi pada Phase 2 (2026-12-11)** berdasarkan audit dan keputusan pemilik proyek. Keputusan yang masih `OPEN`/`PROPOSED` (saat ini D-06, D-08, D-09, D-10 di `DECISION_LOG.md`) wajib diputuskan sebelum fitur terkait diimplementasikan. Dokumen kerja lama di root repo (`PROJECT_STATUS.md`, `DECISION_LOG.md`, `KNOWN_ISSUES.md`, `TEST_RESULTS.md`) adalah arsip historis Fase 0–4 awal dan bukan sumber acuan aktif apabila bertentangan dengan folder ini.
