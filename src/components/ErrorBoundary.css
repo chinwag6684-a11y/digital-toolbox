@@ -1,0 +1,138 @@
+.error-boundary,
+.error-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+  padding: 3rem 1.5rem;
+  text-align: center;
+}
+
+.error-content {
+  max-width: 400px;
+  width: 100%;
+}
+
+.error-icon {
+  font-size: 4rem;
+  display: block;
+  margin-bottom: 1rem;
+  animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+.error-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-h);
+  margin-bottom: 0.75rem;
+}
+
+.error-message {
+  color: var(--text);
+  line-height: 1.6;
+  margin-bottom: 1.5rem;
+}
+
+.error-details {
+  text-align: left;
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: var(--page-bg);
+  border: 1px solid var(--border);
+  border-radius: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.error-details summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-h);
+  margin-bottom: 0.5rem;
+}
+
+.error-stack {
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #dc2626;
+  font-family: var(--mono);
+  line-height: 1.5;
+}
+
+.error-actions {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.error-actions .btn-primary,
+.error-actions .btn-outline {
+  flex: 1;
+  min-width: 140px;
+}
+
+@media (max-width: 640px) {
+  .error-boundary,
+  .error-state {
+    min-height: 35vh;
+    padding: 2rem 1rem;
+  }
+
+  .error-icon {
+    font-size: 3rem;
+  }
+
+  .error-title {
+    font-size: 1.25rem;
+  }
+
+  .error-message {
+    font-size: 0.95rem;
+  }
+
+  .error-actions {
+    flex-direction: column;
+  }
+
+  .error-actions .btn-primary,
+  .error-actions .btn-outline {
+    width: 100%;
+  }
+}
+
+@media (max-width: 390px) {
+  .error-boundary,
+  .error-state {
+    padding: 1.5rem 0.75rem;
+  }
+
+  .error-icon {
+    font-size: 2.5rem;
+  }
+
+  .error-title {
+    font-size: 1.1rem;
+  }
+
+  .error-message {
+    font-size: 0.9rem;
+  }
+
+  .error-details {
+    font-size: 0.7rem;
+    padding: 0.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .error-icon {
+    animation: none;
+  }
+}
