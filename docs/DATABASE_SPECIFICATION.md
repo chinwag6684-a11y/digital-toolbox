@@ -69,7 +69,7 @@ Indeks: `UNIQUE(slug)`, `INDEX(category_id)`, `INDEX(status, featured, published
 | `name` | `text NOT NULL` | Nama paket (mis. "Dasar", "Usaha") |
 | `billing_type` | `text NOT NULL` | CHECK `IN ('one_time','monthly','yearly','custom_quote')` |
 | `price_amount` | `numeric(14,2) NULL` | Wajib terisi dan `>= 0` untuk selain `custom_quote`; **NULL khusus untuk `custom_quote`** (dibedakan dari harga nol oleh CHECK + UI) |
-| `currency_code` | `text NOT NULL DEFAULT 'IDR'` | CHECK panjang 3; default mengikuti D-09 yang masih OPEN — nilai selain IDR tidak dijanjikan di UI MVP |
+| `currency_code` | `text NOT NULL DEFAULT 'IDR'` | CHECK panjang 3; default mengikuti D-09 yang telah terkunci (IDR untuk MVP) — nilai selain IDR tidak dijanjikan di UI MVP |
 | `features` | `jsonb NOT NULL DEFAULT '[]'` | Daftar fitur paket (array string). Field yang sering difilter tidak boleh JSON — MVP tidak memfilter fitur |
 | `is_active` | `boolean NOT NULL DEFAULT true` | |
 | `created_at`, `updated_at` | `timestamptz` | |
@@ -119,7 +119,7 @@ Trigger `inquiries_status_event`: `AFTER UPDATE OF status, assigned_to ON inquir
 
 - `set_updated_at()` — trigger `BEFORE UPDATE` untuk tabel bertimestamp (kecuali `inquiry_events`).
 - `handle_new_user()` — trigger `AFTER INSERT` pada `auth.users` → insert `profiles`.
-- `is_admin()` / `is_operator_or_admin()` — fungsi `SECURITY DEFINER` membaca `profiles.role` untuk user login saat ini; dipakai policy agar tidak ada rekursi RLS. Ketersediaan role `operator` mengikuti D-08 (OPEN); fungsi dibuat sejak awal, policy operator ditandai sesuai matriks.
+- `is_admin()` / `is_operator_or_admin()` — fungsi `SECURITY DEFINER` membaca `profiles.role` untuk user login saat ini; dipakai policy agar tidak ada rekursi RLS. Ketersediaan role `operator` mengikuti D-08 yang telah terkunci (Admin-only untuk MVP): fungsi dibuat sejak awal, policy operator **tidak aktif** pada MVP dan ditandai sesuai matriks.
 
 ## 5. Aturan penghapusan dan pengarsipan
 
@@ -160,4 +160,4 @@ Urutan migration Supabase (sekali pakai, dapat diulang di environment dev baru):
 
 ## 9. Di luar schema ini (sengaja ditunda)
 
-`orders`, `payments`, `subscriptions`, `invoices`, `entitlements`, `coupons`, komentar/testimoni, dan tabel analitik. Pembuatan tabel apa pun di luar §2 memerlukan kebutuhan bisnis tertulis dan pembaruan dokumen ini (D-15/D-17).
+`subscriptions`, `invoices`, `entitlements`, `coupons`, komentar/testimoni, dan tabel analitik — tetap memerlukan kebutuhan bisnis tertulis dan pembaruan dokumen ini sebelum dibuat. Catatan keselarasan 2026-12-11: `orders` dan `payments` **tidak lagi sekadar ditunda** — keduanya adalah scope MVP yang telah disetujui (D-22/D-27: order katalog + pembayaran transfer manual penuh) namun **belum ada tabel/migration-nya**; rancangan konseptualnya di `DATA_MODEL.md` §6 dan pembangunannya mengikuti Tahap 2–4 `ROADMAP.md`.

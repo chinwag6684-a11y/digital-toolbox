@@ -6,7 +6,7 @@
 
 | Fase | Status |
 |---|---|
-| Fase 0 — Discovery dan fondasi | ✅ Selesai (baseline docs + `AUDIT_REPORT.md` + finalisasi keputusan Phase 2; D-06 tetap OPEN tidak menghalangi MVP) |
+| Fase 0 — Discovery dan fondasi | ✅ Selesai (baseline docs + `AUDIT_REPORT.md` + finalisasi keputusan Phase 2; payment gateway D-06 adalah tahap berikutnya dan tidak menghalangi MVP manual) |
 | Fase 1 — Foundation | 🟡 Kode selesai; gate belum lulus — migration `0001–0005`, RLS, Supabase client, dan Edge Function `create-inquiry` tertulis & teruji lokal (demo MSW), tetapi **belum diterapkan ke project Supabase** (menunggu pemilik membuat project, lihat `SUPABASE_SETUP_AND_VERIFICATION.md`) |
 | Fase 2 — Catalog & inquiry | 🟡 Kode selesai; gate belum lulus — katalog slug, dialog form per kategori (Pesan/Konsultasi), admin CRUD produk/paket/kategori, workflow inquiry, dashboard, dan export CSV berjalan penuh di demo dan jalur Supabase ditulis; **alur end-to-end terhadap Supabase nyata belum teruji** |
 | Fase 3 — Stabilization & launch | 🟡 Persiapan di repo selesai; gate belum lulus — QA responsif/aksesibilitas dasar dan e2e hijau, SEO dasar (meta + Open Graph), CI GitHub Actions, workflow staging Cloudflare (manual), runbook dengan rollback kini tersedia; **staging/deploy nyata menunggu project Supabase + akun Cloudflare pemilik** |

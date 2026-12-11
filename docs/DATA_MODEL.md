@@ -95,7 +95,7 @@ Belum ada tabel database apa pun. Keadaan saat ini adalah data demo lokal di fro
 | `product_plans` | Belum ada entitas; harga demo langsung di `Product.price`/`originalPrice` | Perlu keputusan Phase 3: apakah paket dibuat sebagai tabel terpisah sejak MVP inquiry, atau harga tunggal per produk untuk MVP |
 | `inquiries` | **Belum ada** (tidak ada form, endpoint, atau tabel) | Entitas inti MVP inquiry-first (D-05) — dibangun pada Fase 2 roadmap |
 | `inquiry_events` | **Belum ada** | Mengikuti `inquiries` |
-| `profiles` | Simulasi demo saja (`DemoUser` role `admin`/`customer` di MSW) | Bentuk final mengikuti keputusan D-08 (OPEN) dan Supabase Auth (D-02) |
+| `profiles` | Simulasi demo saja (`DemoUser` role `admin`/`customer` di MSW) | Bentuk final mengikuti keputusan D-08 (terkunci: Admin-only untuk MVP) dan Supabase Auth (D-02) |
 
 Implikasi: tipe `Product` demo tidak boleh disalin mentah menjadi schema. Phase 3 wajib memetakan field demo yang dipertahankan (nama, deskripsi, harga IDR, tag, alur layanan) ke kolom `products`/`product_plans` final dengan UUID, slug unik, status publikasi, dan timestamp UTC sesuai §1–§2.
 

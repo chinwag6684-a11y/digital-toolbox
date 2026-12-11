@@ -28,10 +28,10 @@ Dokumentasi ini adalah sumber acuan proyek (source of truth) untuk analisis, des
 - `AUDIT_REPORT.md` — hasil audit repository Phase 1 (kondisi aktual, gap, risiko) beserta tanggal auditnya.
 - `SUPABASE_SETUP_AND_VERIFICATION.md` — prosedur menerapkan migration `0001–0005`, deploy Edge Function, dan verifikasi RLS pada project Supabase nyata (menunggu project pemilik).
 - `FEATURE_MATRIX.md` — matriks fitur frontend/backend per modul (storefront, dialog form, admin, database/RLS, Edge Function, auth, data layer, demo MSW, DevOps, future) dengan status bukti per fitur dan urutan langkah berikutnya.
-- `ORDER_FLOWS_BY_CATEGORY.md` — requirement alur beli per kategori produk (future checkout; D-17 tetap LOCKED).
+- `ORDER_FLOWS_BY_CATEGORY.md` — requirement alur beli per kategori produk (scope MVP disetujui D-22/D-25/D-27; belum diimplementasikan).
 - `ERD.md` — diagram relasi entitas Mermaid (Phase 3).
 - `DATABASE_SPECIFICATION.md` — spesifikasi tabel, kolom, constraint, indeks, RLS, dan migration plan (Phase 3).
-- `SECURITY_MATRIX.md` — matriks hak akses per peran (Phase 3; D-08 masih OPEN).
+- `SECURITY_MATRIX.md` — matriks hak akses per peran (Phase 3; D-08 terkunci Admin-only untuk MVP).
 - `ACCEPTANCE_CRITERIA.md` — acceptance criteria dan test case per fitur MVP (Phase 3).
 
 ## Status dokumen

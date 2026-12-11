@@ -139,7 +139,7 @@ Keadaan repo saat finalisasi: frontend berfungsi sebagai **prototipe demo** (dat
 
 ## 9. Update kebutuhan aktif pemilik proyek (2026-12-11) — order katalog langsung & Request Layanan
 
-Kebutuhan terbaru pemilik proyek menetapkan dua alur transaksional yang **belum ada di kode** dan bertentangan dengan scope lama D-05/D-17 (inquiry-first, order di luar MVP):
+Kebutuhan terbaru pemilik proyek menetapkan dua alur transaksional yang **belum ada di kode** dan telah menggeser scope lama D-05/D-17 (inquiry-first, order di luar MVP) yang kini berstatus SUPERSEDED:
 
 - **A. Order katalog langsung:** produk/paket etalase → form singkat sesuai produk → ringkasan disetujui pelanggan → order dibuat → transfer manual → pelanggan konfirmasi via WhatsApp dengan kode order → admin memeriksa transfer → setelah terverifikasi pekerjaan langsung diproses dari data form. Admin **tidak** meminta konfirmasi ulang atas pembelian yang sudah disetujui pelanggan (pengecualian sempit: persetujuan pratinjau akhir desain cetak sebelum produksi, bila dicantumkan pada produk).
 - **B. Request Layanan:** kebutuhan di luar etalase → form request (kontak + kebutuhan + consent + pertanyaan kategori) → nomor referensi → admin meninjau dan mengirim penawaran (ruang lingkup, harga, estimasi, ketentuan) → pelanggan menyetujui → baru dibuat order + instruksi transfer. Request bukan order dan tidak menimbulkan tagihan sebelum penawaran disetujui.
