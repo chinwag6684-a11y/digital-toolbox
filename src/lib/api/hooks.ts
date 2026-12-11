@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { catalogApi, orderApi, authApi, downloadApi, adminApi } from './client'
 import type { ProductsQueryParams, ProductCategory } from './client'
+import { isSupabaseConfigured } from '../env'
+import { listAdminProducts, setAdminProductStatus } from '../admin/products'
 
 export function useCategories() {
   return useQuery({
@@ -125,9 +127,10 @@ export function useDownloadFile() {
 
 /** Fase 4 Admin Dasar (demo MSW sampai backend real tersedia) */
 export function useAdminProducts(enabled: boolean) {
+  const supabaseMode = isSupabaseConfigured()
   return useQuery({
-    queryKey: ['admin', 'products'],
-    queryFn: adminApi.listProducts,
+    queryKey: ['admin', 'products', supabaseMode ? 'supabase' : 'demo'],
+    queryFn: supabaseMode ? listAdminProducts : adminApi.listProducts,
     enabled,
     staleTime: 30 * 1000,
   })
@@ -137,11 +140,14 @@ export function useSetProductActive() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      adminApi.setProductActive(id, isActive),
+      isSupabaseConfigured()
+        ? setAdminProductStatus(id, isActive ? 'published' : 'draft')
+        : adminApi.setProductActive(id, isActive),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
       queryClient.invalidateQueries({ queryKey: ['products'] })
       queryClient.invalidateQueries({ queryKey: ['categories'] })
+      queryClient.invalidateQueries({ queryKey: ['catalog'] })
     },
   })
 }

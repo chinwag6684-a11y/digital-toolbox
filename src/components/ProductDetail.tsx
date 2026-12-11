@@ -1,15 +1,49 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { getProductById, PRODUCTS, formatRupiah, getOrderFlowLabel, getOrderFlowDescription, getOrderFlowSteps, type Product } from '../data/products';
+import {
+  formatRupiah,
+  getCategoryLabel,
+  getOrderFlowDescription,
+  getOrderFlowLabel,
+  getOrderFlowSteps,
+  getProductPriceLabel,
+  getProductSlug,
+  isConsultationProduct,
+  type Product,
+  type ProductPlan,
+} from '../data/products';
+import { useCatalogProduct, useCatalogProducts } from '../lib/catalog/hooks';
+import { ProductDetailSkeleton } from './Skeleton';
+import { ErrorState } from './ErrorBoundary';
 import { InquiryForm } from './InquiryForm';
 import './ProductDetail.css';
 
 type TabName = 'ringkasan' | 'alur' | 'detail';
 
 export function ProductDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const [activeTab, setActiveTabState] = useState<TabName>('ringkasan');
-  const product = getProductById(id || '');
+  const productQuery = useCatalogProduct(slug ?? '');
+  const product = productQuery.data ?? null;
+  const relatedQuery = useCatalogProducts(product?.category ?? 'all', '', Boolean(product));
+
+  if (productQuery.isLoading) {
+    return <ProductDetailSkeleton />;
+  }
+
+  if (productQuery.isError) {
+    return (
+      <div className="product-detail-not-found">
+        <div className="container">
+          <ErrorState
+            title="Gagal Memuat Produk"
+            message={productQuery.error instanceof Error ? productQuery.error.message : 'Terjadi kesalahan.'}
+            onRetry={() => void productQuery.refetch()}
+          />
+        </div>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -28,7 +62,7 @@ export function ProductDetail() {
     );
   }
 
-  const hasDiscount = product.originalPrice && product.originalPrice > product.price;
+  const hasDiscount = Boolean(product.originalPrice && product.originalPrice > product.price);
   const discountPercent = hasDiscount
     ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100)
     : 0;
@@ -36,6 +70,11 @@ export function ProductDetail() {
   const flowSteps = getOrderFlowSteps(product.orderFlow);
   const flowDescription = getOrderFlowDescription(product.orderFlow);
   const flowLabel = getOrderFlowLabel(product.orderFlow);
+  const categoryLabel = product.categoryName ?? getCategoryLabel(product.category);
+  const needsConsultation = isConsultationProduct(product);
+  const related = (relatedQuery.data ?? [])
+    .filter((item) => getProductSlug(item) !== getProductSlug(product))
+    .slice(0, 4);
 
   return (
     <div className="product-detail">
@@ -44,7 +83,7 @@ export function ProductDetail() {
           <ol className="breadcrumb-list">
             <li><Link to="/">Beranda</Link></li>
             <li><Link to="/katalog">Katalog</Link></li>
-            <li><Link to={`/kategori/${product.category}`}>{getCategoryLabel(product.category)}</Link></li>
+            <li><Link to={`/kategori/${product.category}`}>{categoryLabel}</Link></li>
             <li aria-current="page">{product.name}</li>
           </ol>
         </div>
@@ -62,7 +101,7 @@ export function ProductDetail() {
             </div>
 
             <div className="product-info">
-              <span className="product-category">{getCategoryLabel(product.category)}</span>
+              <span className="product-category">{categoryLabel}</span>
               <h1 id="product-title" className="product-title-detail">{product.name}</h1>
 
               <div className="product-meta-detail">
@@ -74,6 +113,12 @@ export function ProductDetail() {
                     📅 Estimasi: {product.estimatedDays} hari kerja
                   </span>
                 )}
+                {product.estimatedText && (
+                  <span className="product-estimate-detail">🗓️ {product.estimatedText}</span>
+                )}
+                {needsConsultation && (
+                  <span className="product-consultation-detail">Butuh konsultasi</span>
+                )}
               </div>
 
               <p className="product-desc-detail">{product.longDescription}</p>
@@ -84,7 +129,7 @@ export function ProductDetail() {
                     {formatRupiah(product.originalPrice!)}
                   </span>
                 )}
-                <span className="product-price-main">{formatRupiah(product.price)}</span>
+                <span className="product-price-main">{getProductPriceLabel(product)}</span>
                 {product.isDemo && (
                   <span className="demo-notice" aria-label="Produk demo">
                     ⚠️ Produk ini adalah DEMO/contoh, bukan transaksi nyata
@@ -92,26 +137,67 @@ export function ProductDetail() {
                 )}
               </div>
 
+              {product.plans && product.plans.length > 0 && (
+                <div className="product-plans" aria-label="Paket tersedia">
+                  <h2 className="product-plans-title">Paket tersedia</h2>
+                  <div className="product-plan-list">
+                    {product.plans.map((plan) => (
+                      <article key={plan.id} className="product-plan-card">
+                        <div className="product-plan-head">
+                          <h3>{plan.name}</h3>
+                          <span>{getPlanPriceLabel(plan)}</span>
+                        </div>
+                        {plan.features.length > 0 && (
+                          <ul>
+                            {plan.features.map((feature) => (
+                              <li key={feature}>{feature}</li>
+                            ))}
+                          </ul>
+                        )}
+                      </article>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="product-actions">
-                <button className="btn-primary btn-lg" disabled={product.isDemo}>
-                  {product.isDemo ? 'Produk Demo - Tidak Dapat Dibeli' : 'Beli Sekarang'}
-                </button>
-                <a className="btn-outline btn-lg" href="#inquiry">
-                  💬 Tanya Produk
-                </a>
+                {needsConsultation ? (
+                  <a className="btn-primary btn-lg" href="#inquiry">
+                    💬 Minta Konsultasi
+                  </a>
+                ) : (
+                  <a
+                    className="btn-primary btn-lg"
+                    href="#product-flow"
+                    onClick={() => setActiveTabState('alur')}
+                  >
+                    Lihat Alur Pemesanan
+                  </a>
+                )}
+                <Link className="btn-outline btn-lg" to="/katalog">
+                  Lihat Produk Lain
+                </Link>
               </div>
 
-              <div className="product-tags" aria-label="Tag produk">
-                {product.tags.map((tag) => (
-                  <span key={tag} className="product-tag">{tag}</span>
-                ))}
-              </div>
+              {!needsConsultation && (
+                <p className="product-standard-note">
+                  Harga tetap dengan alur pemesanan standar — tanpa konsultasi awal.
+                </p>
+              )}
+
+              {product.tags.length > 0 && (
+                <div className="product-tags" aria-label="Tag produk">
+                  {product.tags.map((tag) => (
+                    <span key={tag} className="product-tag">{tag}</span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         </div>
       </section>
 
-      <section className="product-detail-sections">
+      <section id="product-flow" className="product-detail-sections">
         <div className="container">
           <div className="detail-tabs" role="tablist" aria-label="Detail produk">
             <button
@@ -158,30 +244,36 @@ export function ProductDetail() {
                 <h3>🎯 Target Pengguna</h3>
                 <p>{product.targetAudience}</p>
               </div>
-              <div className="detail-section">
-                <h3>📦 Yang Anda Terima</h3>
-                <ul className="deliverables-list">
-                  {product.deliverables.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+              {product.deliverables.length > 0 && (
+                <div className="detail-section">
+                  <h3>📦 Yang Anda Terima</h3>
+                  <ul className="deliverables-list">
+                    {product.deliverables.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="detail-section">
                 <h3>⏱️ Estimasi Waktu</h3>
                 <p>
-                  {product.estimatedDays === 0
-                    ? 'Instan (file siap unduh setelah pembayaran dikonfirmasi)'
-                    : `${product.estimatedDays} hari kerja setelah brief/data lengkap diterima`}
+                  {product.estimatedText
+                    ? product.estimatedText
+                    : product.estimatedDays === 0
+                      ? 'Instan (file siap unduh setelah pembayaran dikonfirmasi)'
+                      : `${product.estimatedDays} hari kerja setelah brief/data lengkap diterima`}
                 </p>
               </div>
-              <div className="detail-section">
-                <h3>📋 Data & Akses yang Dibutuhkan</h3>
-                <ul className="requirements-list">
-                  {product.requirements.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+              {product.requirements.length > 0 && (
+                <div className="detail-section">
+                  <h3>📋 Data & Akses yang Dibutuhkan</h3>
+                  <ul className="requirements-list">
+                    {product.requirements.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
 
@@ -207,21 +299,25 @@ export function ProductDetail() {
               </ol>
             </div>
 
-            <div className="revision-policy">
-              <h3>📝 Ketentuan Revisi</h3>
-              <p>{product.revisionPolicy}</p>
-            </div>
+            {product.revisionPolicy && (
+              <div className="revision-policy">
+                <h3>📝 Ketentuan Revisi</h3>
+                <p>{product.revisionPolicy}</p>
+              </div>
+            )}
 
-            <div className="delivery-method">
-              <h3>📤 Cara Penyerahan Hasil</h3>
-              <p>{product.deliveryMethod}</p>
-              {product.category === 'identitas-mockup' && (
-                <div className="identitas-notice" role="alert">
-                  <strong>⚠️ Penting:</strong> Hasil berupa file desain digital/siap cetak.
-                  <strong>TIDAK termasuk pencetakan, produksi barang fisik, maupun pengiriman barang.</strong>
-                </div>
-              )}
-            </div>
+            {product.deliveryMethod && (
+              <div className="delivery-method">
+                <h3>📤 Cara Penyerahan Hasil</h3>
+                <p>{product.deliveryMethod}</p>
+                {product.category === 'identitas-mockup' && (
+                  <div className="identitas-notice" role="alert">
+                    <strong>⚠️ Penting:</strong> Hasil berupa file desain digital/siap cetak.
+                    <strong>TIDAK termasuk pencetakan, produksi barang fisik, maupun pengiriman barang.</strong>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div
@@ -240,41 +336,51 @@ export function ProductDetail() {
                 <h3>🎯 Target Pengguna</h3>
                 <p>{product.targetAudience}</p>
               </div>
-              <div className="detail-section">
-                <h3>📦 Yang Anda Terima (Rincian)</h3>
-                <ul className="deliverables-list">
-                  {product.deliverables.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </div>
+              {product.deliverables.length > 0 && (
+                <div className="detail-section">
+                  <h3>📦 Yang Anda Terima (Rincian)</h3>
+                  <ul className="deliverables-list">
+                    {product.deliverables.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div className="detail-section">
                 <h3>⏱️ Estimasi Waktu</h3>
                 <p>
-                  {product.estimatedDays === 0
-                    ? 'Instan (file siap unduh setelah pembayaran dikonfirmasi)'
-                    : `${product.estimatedDays} hari kerja setelah brief/data lengkap diterima`}
+                  {product.estimatedText
+                    ? product.estimatedText
+                    : product.estimatedDays === 0
+                      ? 'Instan (file siap unduh setelah pembayaran dikonfirmasi)'
+                      : `${product.estimatedDays} hari kerja setelah brief/data lengkap diterima`}
                 </p>
                 {product.orderFlow === 'website-app-automation' && (
                   <p className="estimate-note">* Timeline dapat bervariasi tergantung kompleksitas & kecepatan feedback klien.</p>
                 )}
               </div>
-              <div className="detail-section">
-                <h3>📋 Data & Akses yang Harus Disiapkan</h3>
-                <ul className="requirements-list">
-                  {product.requirements.map((item, i) => (
-                    <li key={i}>{item}</li>
-                  ))}
-                </ul>
-              </div>
-              <div className="detail-section">
-                <h3>📝 Ketentuan Revisi</h3>
-                <p>{product.revisionPolicy}</p>
-              </div>
-              <div className="detail-section">
-                <h3>📤 Cara Penyerahan Hasil</h3>
-                <p>{product.deliveryMethod}</p>
-              </div>
+              {product.requirements.length > 0 && (
+                <div className="detail-section">
+                  <h3>📋 Data & Akses yang Harus Disiapkan</h3>
+                  <ul className="requirements-list">
+                    {product.requirements.map((item, i) => (
+                      <li key={i}>{item}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {product.revisionPolicy && (
+                <div className="detail-section">
+                  <h3>📝 Ketentuan Revisi</h3>
+                  <p>{product.revisionPolicy}</p>
+                </div>
+              )}
+              {product.deliveryMethod && (
+                <div className="detail-section">
+                  <h3>📤 Cara Penyerahan Hasil</h3>
+                  <p>{product.deliveryMethod}</p>
+                </div>
+              )}
               {product.category === 'identitas-mockup' && (
                 <div className="detail-section full-width identitas-notice" role="alert">
                   <h3>⚠️ Catatan Khusus: Identitas & Mockup</h3>
@@ -288,55 +394,54 @@ export function ProductDetail() {
         </div>
       </section>
 
-      <section id="inquiry" className="inquiry-section" aria-label="Formulir permintaan produk">
-        <div className="container">
-          <div className="inquiry-card">
-            <InquiryForm
-              productId={product.id}
-              productName={product.name}
-              title="Tanya Tentang Produk Ini"
-              description="Ceritakan kebutuhan Anda — tim kami akan menghubungi Anda untuk konsultasi awal tanpa kewajiban membeli."
-            />
+      {needsConsultation && (
+        <section id="inquiry" className="inquiry-section" aria-label="Formulir permintaan konsultasi produk">
+          <div className="container">
+            <div className="inquiry-card">
+              <InquiryForm
+                productId={product.id}
+                productName={product.name}
+                title="Minta Konsultasi Produk Ini"
+                description="Ceritakan kebutuhan Anda — tim kami akan menghubungi Anda untuk konsultasi awal tanpa kewajiban membeli."
+              />
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <section className="related-products" aria-label="Produk terkait">
-        <div className="container">
-          <h2 className="section-title">Produk Lainnya</h2>
-          <div className="related-grid">
-            {getRelatedProducts(product.category, product.id).slice(0, 4).map((p) => (
-              <Link key={p.id} to={`/produk/${p.id}`} className="related-card">
-                <span className="related-emoji" aria-hidden="true">{p.image}</span>
-                <span className="related-category">{getCategoryLabel(p.category)}</span>
-                <h4 className="related-title">{p.name}</h4>
-                <span className="related-price">{formatRupiah(p.price)}</span>
-              </Link>
-            ))}
+      {related.length > 0 && (
+        <section className="related-products" aria-label="Produk terkait">
+          <div className="container">
+            <h2 className="section-title">Produk Lainnya</h2>
+            <div className="related-grid">
+              {related.map((item) => (
+                <Link key={item.id} to={`/produk/${getProductSlug(item)}`} className="related-card">
+                  <span className="related-emoji" aria-hidden="true">{item.image}</span>
+                  <span className="related-category">
+                    {item.categoryName ?? getCategoryLabel(item.category)}
+                  </span>
+                  <h4 className="related-title">{item.name}</h4>
+                  <span className="related-price">{getProductPriceLabel(item)}</span>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }
 
-function getCategoryLabel(category: Product['category']): string {
-  const labels: Record<Product['category'], string> = {
-    all: 'Semua',
-    ebook: 'Ebook',
-    'undangan-desain': 'Undangan & Desain',
-    website: 'Website',
-    aplikasi: 'Aplikasi',
-    'presentasi-slide': 'Presentasi & Slide',
-    'prompt-ai-tools': 'Prompt & AI Tools',
-    'konten-medsos': 'Konten & Medsos',
-    'dokumen-legalitas': 'Dokumen & Legalitas',
-    'identitas-mockup': 'Identitas & Mockup',
-    'ai-automation': 'AI Automation',
-    'analisis-strategi': 'Analisis & Strategi',
-    'google-bisnis-maps': 'Google Bisnis & Maps',
-  };
-  return labels[category] || category;
+function getPlanPriceLabel(plan: ProductPlan): string {
+  if (plan.billingType === 'custom_quote' || plan.priceAmount === null) {
+    return 'Konsultasi harga';
+  }
+  const suffix = plan.billingType === 'monthly'
+    ? ' / bulan'
+    : plan.billingType === 'yearly'
+      ? ' / tahun'
+      : '';
+  return `${formatRupiah(plan.priceAmount)}${suffix}`;
 }
 
 function getOrderFlowIcon(flow: Product['orderFlow']): string {
@@ -347,8 +452,4 @@ function getOrderFlowIcon(flow: Product['orderFlow']): string {
     'analysis-consultation': '📋',
   };
   return icons[flow] || '📦';
-}
-
-function getRelatedProducts(category: Product['category'], excludeId: string): Product[] {
-  return PRODUCTS.filter(p => p.isActive && p.category === category && p.id !== excludeId);
 }

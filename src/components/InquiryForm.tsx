@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { submitInquiry, InquiryApiError, type InquiryResult } from '../lib/api/inquiry'
+import { formatJakartaDateTime } from '../lib/datetime'
 import { env } from '../lib/env'
 import './InquiryForm.css'
 
@@ -27,6 +28,7 @@ export function InquiryForm({ productId = null, productName, title, description 
   const [generalError, setGeneralError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState<InquiryResult | null>(null)
+  const [submittedAt, setSubmittedAt] = useState<Date | null>(null)
 
   const fieldId = (name: string) => `inquiry-${uid}-${name}`
   const errorId = (name: string) => `inquiry-${uid}-${name}-error`
@@ -66,6 +68,7 @@ export function InquiryForm({ productId = null, productName, title, description 
         website,
       })
       setSuccess(result)
+      setSubmittedAt(new Date())
     } catch (error) {
       if (error instanceof InquiryApiError) {
         if (error.fields) {
@@ -87,6 +90,7 @@ export function InquiryForm({ productId = null, productName, title, description 
 
   function resetForm() {
     setSuccess(null)
+    setSubmittedAt(null)
     setErrors({})
     setGeneralError(null)
     setContactName('')
@@ -105,6 +109,12 @@ export function InquiryForm({ productId = null, productName, title, description 
         {success.reference_code && (
           <p>
             Nomor referensi Anda: <strong className="inquiry-reference">{success.reference_code}</strong>
+          </p>
+        )}
+        {submittedAt && (
+          <p className="inquiry-timestamp">
+            Waktu kirim (WIB):{' '}
+            <time dateTime={submittedAt.toISOString()}>{formatJakartaDateTime(submittedAt)}</time>
           </p>
         )}
         {env.isUsingMockApi() && (

@@ -91,7 +91,8 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function public.handle_new_user();
 
--- Penjaga role: hanya admin yang boleh mengubah kolom role.
+-- Penjaga kolom profil: non-admin hanya boleh mengubah display_name.
+-- role dan created_at tidak boleh diubah sendiri (role escalation / audit trail).
 create or replace function public.guard_profile_role()
 returns trigger
 language plpgsql
@@ -99,8 +100,10 @@ security definer
 set search_path = public
 as $$
 begin
-  if new.role is distinct from old.role and not public.is_admin() then
-    raise exception 'Perubahan role hanya oleh admin' using errcode = '42501';
+  if not public.is_admin()
+     and (new.role is distinct from old.role
+          or new.created_at is distinct from old.created_at) then
+    raise exception 'Perubahan role/created_at hanya oleh admin' using errcode = '42501';
   end if;
   return new;
 end;

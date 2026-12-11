@@ -24,6 +24,7 @@ create index inquiries_queue_idx on public.inquiries (status, created_at desc);
 create index inquiries_product_idx on public.inquiries (product_id);
 create index inquiries_assignee_idx on public.inquiries (assigned_to, status);
 create index inquiries_email_idx on public.inquiries (email);
+create index inquiries_email_created_idx on public.inquiries (email, created_at desc);
 
 create trigger set_inquiries_updated_at
   before update on public.inquiries

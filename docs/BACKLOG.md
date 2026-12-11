@@ -49,7 +49,7 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 - **Tujuan:** Katalog/detail membaca database; URL memakai slug.
 - **Referensi:** `UI_BLUEPRINT.md` §1–§4; F-01, F-02 (TC-01..TC-08).
 - **Dependency:** IMP-02, IMP-03 **teraplikasi** (blocker eksternal untuk penyelesaian).
-- **File:** `src/lib/api/hooks.ts`, komponen katalog/detail, `src/App.tsx` routes.
+- **File:** `src/lib/catalog/catalog.ts`, `src/lib/catalog/hooks.ts`, `src/data/products.ts` (helper slug/harga), komponen katalog/detail, `src/App.tsx` routes.
 - **Scope:** Hooks Supabase bila env terisi; fallback demo dipertahankan hanya untuk development lokal tanpa env. Halaman tetap menangani loading/empty/error.
 - **Acceptance criteria:** Hanya produk published tampil; detail by slug; custom_quote bukan Rp0; tanpa overflow 390px.
 - **Test:** e2e desktop+mobile terhadap data project dev.
@@ -70,7 +70,7 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 - **Tujuan:** Admin login nyata; halaman/kredensial demo tidak pernah terdeploy.
 - **Referensi:** `SECURITY_MATRIX.md`; F-04 (TC-15..TC-19); AUDIT S-1/S-2.
 - **Dependency:** IMP-02, IMP-03 teraplikasi (blocker eksternal untuk auth nyata). Bagian "sembunyikan demo" dapat dikerjakan segera.
-- **File:** `src/components/admin/*`, `src/App.tsx` (guard `import.meta.env.DEV` untuk rute/komponen demo), `src/lib/supabase/client.ts`.
+- **File:** `src/components/admin/*`, `src/lib/auth/adminAuth.ts`, `src/App.tsx` (guard `import.meta.env.DEV` untuk rute/komponen demo), `src/lib/supabase/client.ts`.
 - **Acceptance criteria:** Di build produksi tidak ada string kredensial demo dan rute demo tidak terdaftar; dengan env Supabase, login memakai Supabase Auth dan RLS menolak non-admin.
 - **Test:** build + inspeksi bundle; e2e auth setelah project.
 - **Risiko:** Tinggi bila demo bocor ke produksi — dijaga guard build + TC-19.
@@ -121,9 +121,11 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 | 3 | IMP-03 Migration (file) | Dilaksanakan (file); penerapan menunggu project |
 | 4 | IMP-04 Edge Function (kode) | Dilaksanakan (kode); deploy menunggu project |
 | 5 | IMP-06 Form inquiry | Dilaksanakan (UI + demo handler) |
-| 6 | IMP-07 (bagian demo-guard) | Dilaksanakan sebagian; auth nyata menunggu project |
-| 7 | IMP-10 e2e UI | Dilaksanakan untuk cakupan UI aktual |
-| 8 | IMP-05, IMP-07 (auth), IMP-08, IMP-09 | Menunggu project Supabase |
-| 9 | IMP-11 Staging | Menunggu project + akun hosting |
+| 6 | IMP-07 (auth Supabase + demo-guard) | Dilaksanakan (kode); uji auth/RLS nyata menunggu project |
+| 7 | IMP-10 e2e UI | Dilaksanakan untuk cakupan UI aktual (27/27 Chromium) |
+| 8 | IMP-05 (adapter + slug) | Dilaksanakan (kode); verifikasi terhadap data Supabase menunggu project |
+| 9 | IMP-08 (daftar + status + filter produk) | Dilaksanakan sebagian; form CRUD lengkap menunggu project |
+| 10 | IMP-09 workflow inquiry | Menunggu project Supabase |
+| 11 | IMP-11 Staging | Menunggu project + akun hosting |
 
 DT-001 dan DT-002 selesai pada Phase 1–2; DT-003 selesai melalui IMP-02; DT-004 = IMP-03; DT-005 = IMP-03+IMP-11 verifikasi; DT-006/DT-007/DT-008 = IMP-05; DT-009 = IMP-06; DT-010 = IMP-08; DT-011 = IMP-09; DT-012 = IMP-10+IMP-11.

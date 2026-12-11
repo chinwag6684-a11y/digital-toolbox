@@ -50,6 +50,24 @@ create trigger set_products_updated_at
   before update on public.products
   for each row execute function public.set_updated_at();
 
+-- published_at diisi otomatis saat produk pertama kali published. CHECK
+-- (status='published' => published_at terisi) dievaluasi setelah trigger ini.
+create or replace function public.set_product_published_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  if new.status = 'published' and new.published_at is null then
+    new.published_at = now();
+  end if;
+  return new;
+end;
+$$;
+
+create trigger set_products_published_at
+  before insert or update of status on public.products
+  for each row execute function public.set_product_published_at();
+
 create table public.product_plans (
   id uuid primary key default gen_random_uuid(),
   product_id uuid not null
@@ -60,7 +78,7 @@ create table public.product_plans (
   price_amount numeric(14,2),
   currency_code text not null default 'IDR'
     check (char_length(currency_code) = 3),
-  features jsonb not null default '[]'::jsonb,
+  features jsonb not null default '[]'::jsonb check (jsonb_typeof(features) = 'array'),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),

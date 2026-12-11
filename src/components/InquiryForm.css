@@ -122,6 +122,12 @@
   letter-spacing: 0.02em;
 }
 
+.inquiry-timestamp {
+  margin-top: 0.35rem;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
 .inquiry-demo-note {
   color: var(--text);
   font-size: 0.9rem;

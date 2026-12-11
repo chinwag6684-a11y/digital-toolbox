@@ -5,24 +5,29 @@ import { ProductGrid } from './components/ProductGrid';
 import { ProductDetail } from './components/ProductDetail';
 import { ApiStatusIndicator } from './components/ApiStatusIndicator';
 import { InquiryForm } from './components/InquiryForm';
+import { CategoryFilterSkeleton, ProductGridSkeleton } from './components/Skeleton';
+import { ErrorState } from './components/ErrorBoundary';
 import { AdminAuthProvider, RequireAdmin } from './components/admin/AdminAuth';
-import { CATEGORIES, type ProductCategory, getProductsByCategory } from './data/products';
+import { useCatalogCategories, useCatalogProducts } from './lib/catalog/hooks';
+import { isSupabaseConfigured } from './lib/env';
 import './App.css';
 
 // Admin demo (MSW) hanya untuk development lokal. Definisi lazy di dalam
-// ternary DEV membuat Rollup mengeliminasi chunk admin demo (termasuk
-// kredensial demo) dari build produksi — lihat AUDIT_REPORT.md S-1 / TC-19.
+// kondisi membuat Rollup mengeliminasi chunk demo (termasuk kredensial demo)
+// dari build produksi — lihat AUDIT_REPORT.md S-1 / TC-19.
+// Admin nyata (Supabase Auth) didaftarkan di production bila env Supabase ada.
 const DEMO_ADMIN_ENABLED = import.meta.env.DEV;
-const AdminLogin = DEMO_ADMIN_ENABLED
+const ADMIN_ENABLED = DEMO_ADMIN_ENABLED || isSupabaseConfigured();
+const AdminLogin = ADMIN_ENABLED
   ? lazy(() => import('./components/admin/AdminLogin').then((m) => ({ default: m.AdminLogin })))
   : null;
-const AdminLayout = DEMO_ADMIN_ENABLED
+const AdminLayout = ADMIN_ENABLED
   ? lazy(() => import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })))
   : null;
-const AdminDashboard = DEMO_ADMIN_ENABLED
+const AdminDashboard = ADMIN_ENABLED
   ? lazy(() => import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })))
   : null;
-const AdminProducts = DEMO_ADMIN_ENABLED
+const AdminProducts = ADMIN_ENABLED
   ? lazy(() => import('./components/admin/AdminProducts').then((m) => ({ default: m.AdminProducts })))
   : null;
 
@@ -64,7 +69,7 @@ function Navbar() {
             className="btn-primary"
             onClick={(e) => { e.preventDefault(); scrollToSection('kontak'); }}
           >
-            Minta Konsultasi
+            Hubungi Kami
           </a>
         </div>
       </div>
@@ -84,10 +89,11 @@ function Hero({ onSearch }: { onSearch: (q: string) => void }) {
     <section id="home" className="hero" aria-labelledby="hero-title">
       <div className="container">
         <div className="hero-content">
+          <p className="hero-eyebrow">Katalog produk &amp; jasa digital</p>
           <h1 id="hero-title" className="hero-title">Solusi Digital untuk Kebutuhan Bisnis Anda</h1>
           <p className="hero-subtitle">
-            Temukan produk dan layanan digital untuk mendukung produktivitas
-            dan pertumbuhan bisnis Anda dengan kualitas terjamin.
+            Pilih produk siap pakai atau jasa digital dengan harga jelas dalam Rupiah.
+            Temukan yang sesuai, lalu lihat detail dan alur pemesanannya.
           </p>
           <form onSubmit={_handleSearch} className="hero-search" role="search" aria-label="Cari produk">
             <div className="search-wrapper">
@@ -101,28 +107,12 @@ function Hero({ onSearch }: { onSearch: (q: string) => void }) {
                 aria-label="Kata kunci pencarian"
               />
             </div>
-            <button type="submit" className="btn-primary btn-lg">Cari Produk</button>
+            <button type="submit" className="btn-primary">Cari Produk</button>
           </form>
-          <div className="hero-stats" aria-label="Statistik produk">
-            <div className="stat">
-              <span className="stat-value">Ebook</span>
-              <span className="stat-label">Panduan &amp; template</span>
-            </div>
-            <div className="stat">
-              <span className="stat-value">Desain</span>
-              <span className="stat-label">Undangan &amp; materi visual</span>
-            </div>
-            <div className="stat">
-              <span className="stat-value">Web &amp; App</span>
-              <span className="stat-label">Solusi untuk bisnis</span>
-            </div>
-          </div>
-        </div>
-        <div className="hero-visual">
-          <div className="hero-card">
-            <div className="card-icon" aria-hidden="true">💼</div>
-            <div className="card-title">Digital Toolbox</div>
-            <div className="card-desc">Semua kebutuhan digital Anda di satu tempat</div>
+          <div className="hero-highlights" aria-label="Kategori populer">
+            <Link to="/kategori/ebook">Ebook &amp; template</Link>
+            <Link to="/kategori/undangan-desain">Desain &amp; undangan</Link>
+            <Link to="/kategori/website">Website &amp; aplikasi</Link>
           </div>
         </div>
       </div>
@@ -132,16 +122,16 @@ function Hero({ onSearch }: { onSearch: (q: string) => void }) {
 
 function CatalogPage() {
   const { category } = useParams<{ category?: string }>();
-  const categoryFromUrl: ProductCategory =
-    category && CATEGORIES.some((c) => c.id === category)
-      ? (category as ProductCategory)
-      : 'all';
+  const categoryFromUrl = category ?? 'all';
   const [searchParams] = useSearchParams();
   const searchFromUrl = searchParams.get('search') ?? '';
   const [searchQuery, setSearchQuery] = useState(searchFromUrl);
-  const [activeCategory, setActiveCategory] = useState<ProductCategory>(categoryFromUrl);
+  const [activeCategory, setActiveCategory] = useState<string>(categoryFromUrl);
   const [prevCategoryFromUrl, setPrevCategoryFromUrl] = useState(categoryFromUrl);
   const [prevSearchFromUrl, setPrevSearchFromUrl] = useState(searchFromUrl);
+
+  const categoriesQuery = useCatalogCategories();
+  const productsQuery = useCatalogProducts(activeCategory);
 
   // Pola React "adjust state during render": sinkronkan state lokal saat
   // parameter URL berubah (navigasi antar /kategori/* atau ?search=...), tanpa effect.
@@ -156,38 +146,42 @@ function CatalogPage() {
   }
 
   const filteredProducts = useMemo(() => {
-    let products = getProductsByCategory(activeCategory);
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
-      products = products.filter(p =>
-        p.name.toLowerCase().includes(q) ||
-        p.shortDescription.toLowerCase().includes(q) ||
-        p.longDescription.toLowerCase().includes(q) ||
-        p.tags.some(t => t.toLowerCase().includes(q))
-      );
-    }
-    return products;
-  }, [activeCategory, searchQuery]);
+    const products = productsQuery.data ?? [];
+    if (!searchQuery.trim()) return products;
+    const q = searchQuery.toLowerCase().trim();
+    return products.filter(p =>
+      p.name.toLowerCase().includes(q) ||
+      p.shortDescription.toLowerCase().includes(q) ||
+      p.longDescription.toLowerCase().includes(q) ||
+      p.tags.some(t => t.toLowerCase().includes(q))
+    );
+  }, [productsQuery.data, searchQuery]);
 
-  const handleCategoryChange = (cat: ProductCategory) => {
+  const handleCategoryChange = (cat: string) => {
     setActiveCategory(cat);
     setSearchQuery('');
   };
 
-  const activeCategoryObj = CATEGORIES.find(c => c.id === activeCategory);
+  const categories = categoriesQuery.data ?? [{ id: 'all', name: 'Semua', icon: '📦' }];
+  const activeCategoryObj = categories.find(c => c.id === activeCategory);
   const emptyMessage = activeCategory === 'all'
     ? 'Belum ada produk tersedia'
-    : `Tidak ada produk di kategori "${activeCategoryObj?.name}"`;
+    : `Tidak ada produk di kategori "${activeCategoryObj?.name ?? activeCategory}"`;
   const emptyDescription = activeCategory === 'all'
     ? 'Produk akan segera hadir. Silakan cek kembali nanti.'
     : 'Kategori ini belum memiliki produk aktif. Silakan pilih kategori lain.';
 
   return (
     <section id="katalog" className="catalog" aria-labelledby="catalog-title">
-      <CategoryFilter
-        activeCategory={activeCategory}
-        onCategoryChange={handleCategoryChange}
-      />
+      {categoriesQuery.isLoading ? (
+        <CategoryFilterSkeleton />
+      ) : (
+        <CategoryFilter
+          categories={categories}
+          activeCategory={activeCategory}
+          onCategoryChange={handleCategoryChange}
+        />
+      )}
       <div className="container">
         <div className="section-header">
           <div className="section-header-flex">
@@ -197,7 +191,9 @@ function CatalogPage() {
                 Pilih produk terbaik untuk kebutuhan digital bisnis Anda
               </p>
             </div>
-            <div className="catalog-count">{filteredProducts.length} produk ditemukan</div>
+            <div className="catalog-count">
+              {productsQuery.isLoading ? 'Memuat produk…' : `${filteredProducts.length} produk ditemukan`}
+            </div>
           </div>
         </div>
 
@@ -225,11 +221,21 @@ function CatalogPage() {
           )}
         </div>
 
-        <ProductGrid
-          products={filteredProducts}
-          emptyMessage={emptyMessage}
-          emptyDescription={emptyDescription}
-        />
+        {productsQuery.isLoading ? (
+          <ProductGridSkeleton count={6} />
+        ) : productsQuery.isError ? (
+          <ErrorState
+            title="Gagal Memuat Katalog"
+            message={productsQuery.error instanceof Error ? productsQuery.error.message : 'Terjadi kesalahan.'}
+            onRetry={() => void productsQuery.refetch()}
+          />
+        ) : (
+          <ProductGrid
+            products={filteredProducts}
+            emptyMessage={emptyMessage}
+            emptyDescription={emptyDescription}
+          />
+        )}
       </div>
     </section>
   );
@@ -256,12 +262,12 @@ function HomePage() {
 
 function ContactSection() {
   return (
-    <section id="kontak" className="inquiry-section" aria-label="Formulir minta konsultasi">
+    <section id="kontak" className="inquiry-section" aria-label="Formulir hubungi kami">
       <div className="container">
         <div className="inquiry-card">
           <InquiryForm
-            title="Minta Konsultasi"
-            description="Belum yakin produk mana yang cocok? Ceritakan kebutuhan bisnis Anda, tim kami akan membantu memilihkan solusi yang tepat."
+            title="Hubungi Kami"
+            description="Punya pertanyaan umum atau butuh bantuan memilih? Kirim pesan di sini. Untuk produk yang memerlukan konsultasi, gunakan tombol Minta Konsultasi di halaman produk terkait."
           />
         </div>
       </div>
@@ -285,7 +291,7 @@ function AboutSection() {
               <li>Produk digital dan layanan dalam satu katalog</li>
               <li>Pilihan untuk kebutuhan usaha yang beragam</li>
               <li>Harga dan paket dijelaskan terbuka di setiap produk</li>
-              <li>Kirim permintaan konsultasi — tim kami yang menghubungi Anda</li>
+              <li>Kirim pertanyaan atau minta penawaran — tim kami yang menghubungi Anda</li>
               <li>Alur pemesanan disesuaikan jenis produk (unduh instan, desain kustom, implementasi, konsultasi)</li>
               <li>Semua produk contoh ditandai DEMO — bukan transaksi nyata</li>
             </ul>
@@ -298,8 +304,8 @@ function AboutSection() {
             </div>
             <div className="about-card">
               <span className="about-icon" aria-hidden="true">💬</span>
-              <h3>Konsultasi Mudah</h3>
-              <p>Ajukan permintaan lewat formulir dan terima nomor referensi untuk tindak lanjut.</p>
+              <h3>Tindak Lanjut Jelas</h3>
+              <p>Ajukan pertanyaan lewat formulir dan terima nomor referensi untuk tindak lanjut.</p>
             </div>
             <div className="about-card">
               <span className="about-icon" aria-hidden="true">🎯</span>
@@ -346,7 +352,7 @@ function Footer() {
             <h4 className="footer-heading">Perusahaan</h4>
             <ul>
               <li><Link to="/">Tentang Kami</Link></li>
-              <li><Link to="/#kontak">Minta Konsultasi</Link></li>
+              <li><Link to="/#kontak">Hubungi Kami</Link></li>
               {DEMO_ADMIN_ENABLED && (
                 <li><Link to="/admin/login">Admin (Demo)</Link></li>
               )}
@@ -386,7 +392,7 @@ function App() {
           <Route path="/" element={<HomePage />} />
           <Route path="/katalog" element={<CatalogPage />} />
           <Route path="/kategori/:category" element={<CatalogPage />} />
-          <Route path="/produk/:id" element={<ProductDetail />} />
+          <Route path="/produk/:slug" element={<ProductDetail />} />
           {AdminLogin && AdminLayout && AdminDashboard && AdminProducts && [
             <Route
               key="admin-login"

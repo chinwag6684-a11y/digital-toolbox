@@ -2,10 +2,12 @@ import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { useAdminProducts } from '../../lib/api/hooks'
 import { CATEGORIES } from '../../data/products'
+import { useAdminAuth } from './adminSession'
 import { ErrorState } from '../ErrorBoundary'
 import './Admin.css'
 
 export function AdminDashboard() {
+  const { mode } = useAdminAuth()
   const { data, isLoading, isError, error, refetch } = useAdminProducts(true)
   const products = useMemo(() => data?.data ?? [], [data])
 
@@ -26,7 +28,7 @@ export function AdminDashboard() {
     return (
       <div aria-live="polite">
         <h1 className="admin-title">Dashboard</h1>
-        <p className="admin-subtitle">Memuat data demo…</p>
+        <p className="admin-subtitle">Memuat data…</p>
       </div>
     )
   }
@@ -34,7 +36,7 @@ export function AdminDashboard() {
   if (isError) {
     return (
       <ErrorState
-        title="Gagal Memuat Dashboard Demo"
+        title="Gagal Memuat Dashboard"
         message={error instanceof Error ? error.message : 'Terjadi kesalahan.'}
         onRetry={() => void refetch()}
       />
@@ -45,21 +47,23 @@ export function AdminDashboard() {
     <div>
       <h1 className="admin-title">Dashboard</h1>
       <p className="admin-subtitle">
-        Ringkasan katalog contoh (MSW). Angka ini bukan data penjualan/transaksi nyata.
+        {mode === 'demo'
+          ? 'Ringkasan katalog contoh (MSW). Angka ini bukan data penjualan/transaksi nyata.'
+          : 'Ringkasan katalog dari database Supabase. Data ditampilkan sesuai hak akses admin (RLS).'}
       </p>
 
-      <div className="admin-stats" aria-label="Statistik katalog demo">
+      <div className="admin-stats" aria-label="Statistik katalog">
         <div className="admin-stat">
           <span className="admin-stat-value">{products.length}</span>
-          <span className="admin-stat-label">Total Produk Demo</span>
+          <span className="admin-stat-label">Total Produk</span>
         </div>
         <div className="admin-stat">
           <span className="admin-stat-value">{activeCount}</span>
-          <span className="admin-stat-label">Aktif</span>
+          <span className="admin-stat-label">Published</span>
         </div>
         <div className="admin-stat">
           <span className="admin-stat-value">{inactiveCount}</span>
-          <span className="admin-stat-label">Nonaktif</span>
+          <span className="admin-stat-label">Draft/Arsip</span>
         </div>
         <div className="admin-stat">
           <span className="admin-stat-value">{categoryCounts.filter((c) => c.count > 0).length}</span>
@@ -83,13 +87,12 @@ export function AdminDashboard() {
 
       <section className="admin-card" aria-labelledby="admin-next-title">
         <h2 id="admin-next-title" className="admin-card-title">
-          Langkah Berikutnya (Roadmap)
+          Langkah Berikutnya
         </h2>
         <p className="admin-card-text">
-          Fase 4 penuh membutuhkan backend: login admin session cookie nyata, CRUD produk/kategori
-          terhubung database, dan endpoint admin terproteksi. Urutan roadmap:{' '}
-          <Link to="/admin/produk">kelola aktif/nonaktif produk demo</Link> → Fase 5 pesanan &amp;
-          verifikasi pembayaran → Fase 6 pengujian &amp; rilis.
+          Dashboard ini menampilkan status katalog. Pengelolaan kategori, formulir produk lengkap,
+          dan workflow permintaan (status, penugasan, catatan, riwayat) dikerjakan pada IMP-08/IMP-09.{' '}
+          <Link to="/admin/produk">Kelola status produk</Link>.
         </p>
       </section>
     </div>

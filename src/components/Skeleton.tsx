@@ -115,8 +115,6 @@ export function CategoryFilterSkeleton() {
   return (
     <section className="categories skeleton-categories" aria-hidden="true">
       <div className="container">
-        <div className="skeleton-line skeleton-section-title"></div>
-        <div className="skeleton-line skeleton-section-subtitle"></div>
         <div className="category-list skeleton-category-list">
           <div className="skeleton-pill"></div>
           <div className="skeleton-pill"></div>

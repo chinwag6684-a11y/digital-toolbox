@@ -17,6 +17,7 @@ interface StoredInquiry {
   reference_code: string
   email: string
   message: string
+  productId: string | null
   createdAt: number
 }
 
@@ -92,7 +93,11 @@ export const inquiryHandlers = [
 
     const now = Date.now()
     const duplicate = inquiries.find(
-      (item) => item.email === email && item.message === message && now - item.createdAt < 5 * 60 * 1000,
+      (item) =>
+        item.email === email &&
+        item.message === message &&
+        item.productId === productId &&
+        now - item.createdAt < 5 * 60 * 1000,
     )
     if (duplicate) {
       return HttpResponse.json({
@@ -111,7 +116,7 @@ export const inquiryHandlers = [
     }
 
     const referenceCode = makeReferenceCode()
-    inquiries.push({ reference_code: referenceCode, email, message, createdAt: now })
+    inquiries.push({ reference_code: referenceCode, email, message, productId, createdAt: now })
     return HttpResponse.json(
       { data: { reference_code: referenceCode, status: 'new' } },
       { status: 201 },

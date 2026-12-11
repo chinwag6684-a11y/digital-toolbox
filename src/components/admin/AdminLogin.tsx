@@ -1,11 +1,16 @@
-import { useState, type FormEvent } from 'react'
+import { useState, lazy, Suspense, type FormEvent } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { useAdminAuth } from './adminSession'
-import { DEMO_ADMIN_CREDENTIALS } from '../../lib/demoAdmin'
 import './Admin.css'
 
+// Hanya tersedia di development; build produksi mengeliminasi chunk ini
+// beserta kredensial demo (TC-19).
+const DemoCredentials = import.meta.env.DEV
+  ? lazy(() => import('./DemoCredentials').then((m) => ({ default: m.DemoCredentials })))
+  : null
+
 export function AdminLogin() {
-  const { user, isLoading, login, isLoggingIn } = useAdminAuth()
+  const { user, mode, isLoading, login, isLoggingIn } = useAdminAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = (location.state as { from?: string } | null)?.from ?? '/admin'
@@ -29,25 +34,21 @@ export function AdminLogin() {
     }
   }
 
-  const fillDemoCredentials = () => {
-    setEmail(DEMO_ADMIN_CREDENTIALS.email)
-    setPassword(DEMO_ADMIN_CREDENTIALS.password)
-    setErrorMessage(null)
-  }
-
   return (
     <div className="admin-login-wrap">
       <div className="admin-login-card">
         <div className="admin-login-head">
           <span className="admin-login-icon" aria-hidden="true">🧰</span>
           <h1 className="admin-login-title">Admin Digital Toolbox</h1>
-          <p className="admin-login-subtitle">Fase 4 — Admin Dasar (parsial)</p>
+          <p className="admin-login-subtitle">Masuk untuk mengelola katalog dan permintaan.</p>
         </div>
 
-        <div className="admin-demo-banner" role="note">
-          <strong>Mode DEMO (MSW).</strong> Ini halaman contoh untuk development —
-          bukan login backend nyata. Tidak ada session cookie/database asli.
-        </div>
+        {mode === 'demo' && (
+          <div className="admin-demo-banner" role="note">
+            <strong>Mode DEMO (MSW).</strong> Ini login contoh untuk development —
+            bukan autentikasi nyata dan tidak tersedia di build produksi.
+          </div>
+        )}
 
         {errorMessage && (
           <div className="admin-error" role="alert">
@@ -82,22 +83,21 @@ export function AdminLogin() {
           </div>
 
           <button type="submit" className="btn-primary admin-login-submit" disabled={isLoggingIn}>
-            {isLoggingIn ? 'Memeriksa…' : 'Masuk Admin (Demo)'}
+            {isLoggingIn ? 'Memeriksa…' : 'Masuk Admin'}
           </button>
         </form>
 
-        <div className="admin-demo-box">
-          <p>
-            <strong>Kredensial demo:</strong>
-            <br />
-            Email: <code>{DEMO_ADMIN_CREDENTIALS.email}</code>
-            <br />
-            Kata sandi: <code>{DEMO_ADMIN_CREDENTIALS.password}</code>
-          </p>
-          <button type="button" className="btn-outline admin-demo-fill" onClick={fillDemoCredentials}>
-            Isi Kredensial Demo
-          </button>
-        </div>
+        {mode === 'demo' && DemoCredentials && (
+          <Suspense fallback={null}>
+            <DemoCredentials
+              onFill={(demoEmail, demoPassword) => {
+                setEmail(demoEmail)
+                setPassword(demoPassword)
+                setErrorMessage(null)
+              }}
+            />
+          </Suspense>
+        )}
 
         <p className="admin-login-back">
           <Link to="/">← Kembali ke Beranda</Link>

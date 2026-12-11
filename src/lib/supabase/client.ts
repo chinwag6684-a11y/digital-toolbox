@@ -14,7 +14,15 @@ export function getSupabaseClient(): SupabaseClient | null {
   if (client) return client
   const config = getSupabaseConfig()
   if (!config) return null
-  client = createClient(config.url, config.anonKey)
+  client = createClient(config.url, config.anonKey, {
+    auth: {
+      // Prinsip A-04/D-19: token sesi tidak disimpan di localStorage.
+      // Sesi hanya hidup di memori; refresh halaman meminta login ulang.
+      persistSession: false,
+      autoRefreshToken: true,
+      detectSessionInUrl: false,
+    },
+  })
   return client
 }
 

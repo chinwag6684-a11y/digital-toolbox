@@ -144,3 +144,53 @@ Catatan verifikasi:
 | `npx playwright test --project=chromium` | ✅ **21/21 lulus** (sebelumnya 10/17): termasuk pencarian hero `?search=`, CTA konsultasi ke form, submit inquiry demo menampilkan reference code `INQ-…`, dan pesan validasi form |
 
 **Belum terverifikasi (menunggu project Supabase):** penerapan migration `supabase/migrations/0001–0004`, deploy Edge Function `create-inquiry`, uji RLS (TC-15..TC-18, TC-30), katalog/admin berbasis Supabase (IMP-05/08/09), staging (IMP-11). Kode migration dan Edge Function sudah ditulis mengikuti `DATABASE_SPECIFICATION.md`/`API_CONTRACT.md`, tetapi tidak diklaim berfungsi sebelum diterapkan dan diuji pada project nyata.
+
+## Hasil Verifikasi 2026-12-11 — Phase 5 Batch 2 (IMP-03/04/05/07/08-parsial)
+
+| Pemeriksaan | Hasil aktual |
+|---|---|
+| `npm run lint` | ✅ bersih (`oxlint`, tanpa temuan) |
+| `npm run test` | ✅ **3 file, 20/20 test lulus** (tambahan `src/lib/catalog/catalog.test.ts`: slug unik, lookup slug, label harga `custom_quote`, filter demo, mapping baris Supabase) |
+| `npm run build` | ✅ lulus; chunk admin terpisah (`AdminLogin` 2,12 kB, `AdminLayout` 1,46 kB, `AdminDashboard` 2,93 kB, `AdminProducts` 3,52 kB); client Supabase di chunk lazy `client-*.js` |
+| Pemindaian bundle produksi (TC-19) | ✅ `rg "admin@demo|DEMO_ADMIN_CREDENTIALS|demo-session|admin-demo\.local" dist/client/assets/*.js` → tanpa hasil. Nama kelas CSS `admin-demo-banner` tetap ada (bukan kredensial). Build produksi menetapkan `DemoCredentials = null` (kredensial demo tereliminasi) |
+| `npx playwright test --project=chromium` | ✅ **22/22 lulus** (45,3 dtk) — termasuk detail `/produk/panduan-digital-marketing-umkm` dan state 404 untuk slug tak dikenal |
+
+Catatan implementasi:
+
+- Katalog memakai `src/lib/catalog/catalog.ts`: Supabase PostgREST bila `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` tersedia, fallback data demo statis bila tidak. Pencarian teks di client sesuai `API_CONTRACT.md` §2.1.
+- Route berubah dari `/produk/:id` menjadi `/produk/:slug`; data demo memakai slug turunan nama, data Supabase memakai kolom `slug`.
+- `custom_quote` selalu tampil "Konsultasi harga" (bukan Rp0) di katalog, detail, dan admin.
+- Admin: dengan env Supabase memakai Supabase Auth + role dari `profiles` (sesi hanya di memori, tidak di localStorage); tanpa env memakai MSW demo yang hanya aktif di development.
+- Migration diperkuat: trigger `set_products_published_at`, guard profil menolak perubahan `role`/`created_at` non-admin, `features` wajib array JSONB, indeks `(email, created_at)` untuk dedup.
+- Edge Function: CORS allowlist melalui secret `ALLOWED_ORIGINS` (fallback localhost saat dev), dedup 5 menit menyertakan `product_id`; kontrak respons tidak berubah.
+
+**Belum terverifikasi (tetap menunggu project Supabase + `.env`):**
+
+- `npx supabase db push` untuk `0001–0004` dan verifikasi trigger/constraint nyata.
+- Deploy `create-inquiry` + secret `ALLOWED_ORIGINS`; uji dedup/rate limit/honeypot terhadap backend nyata.
+- TC-15/TC-16 (login admin & guard rute dengan Supabase Auth), TC-17/TC-18 (RLS baca non-publik & eskalasi role), TC-30 (anon baca inquiry ditolak).
+- Katalog/detail/admin dengan data Supabase nyata (IMP-05/08), workflow inquiry (IMP-09), staging (IMP-11).
+
+Prosedur langkah-demi-langkah tersedia di `docs/SUPABASE_SETUP_AND_VERIFICATION.md` (termasuk perintah SQL/curl dan ekspektasi hasil).
+
+## Hasil Verifikasi 2026-12-11 — Phase 5 Batch 3 (visual sederhana, mobile-first, konsultasi selektif)
+
+| Pemeriksaan | Hasil aktual |
+|---|---|
+| `npm run lint` | ✅ bersih (`oxlint`, tanpa temuan) |
+| `npm run test` | ✅ **4 file, 23/23 test lulus** (tambahan `src/lib/datetime.test.ts` untuk format waktu WIB; `catalog.test.ts` memverifikasi konsultasi selektif) |
+| `npm run build` | ✅ lulus; chunk admin tetap terpisah; client `391,10 kB` (gzip `121,19 kB`), CSS `43,14 kB` (gzip `8,24 kB`) |
+| Pemindaian bundle produksi (TC-19) | ✅ `rg -l "admin@demo\|DEMO_ADMIN_CREDENTIALS\|demo-session\|admin-demo\.local" dist/client/assets` → tanpa hasil (`BUNDLE_CLEAN`) |
+| `npx playwright test --project=chromium` | ✅ **27/27 lulus** (1,3 mnt) — termasuk konsultasi selektif, submit inquiry demo (kode `INQ-…` + waktu `WIB`), state 404, dan uji overflow horizontal 360/414px |
+
+Catatan implementasi:
+
+- `Product.requiresConsultation?` + `isConsultationProduct()` menentukan form/tombol konsultasi. Data demo: alur `analysis-consultation` dianggap konsultasi; data Supabase: hanya paket `custom_quote`. Produk berharga tetap (ebook, desain, website) tidak menampilkan form konsultasi.
+- Kartu katalog disederhanakan (kategori, nama, ringkasan 2 baris, harga IDR, CTA) dengan chip "Konsultasi" hanya untuk produk terkait; meta alur/estimasi yang ramai dihapus dari kartu.
+- Hero dibuat lebih ringkas (eyebrow, judul, subjudul, pencarian, tautan kategori), visual dekoratif dihapus; CTA global menjadi "Hubungi Kami" (form umum), bukan konsultasi produk.
+- Mobile-first: breakpoint 1024/640/414/390, kartu horizontal `84–92px` + konten, padding/heading/tombol diperkecil; E2E memastikan tidak ada overflow horizontal di 360px/414px.
+- D-10: form inquiry menampilkan waktu kirim `Asia/Jakarta` (`formatJakartaDateTime`, label `WIB`) di state sukses; timestamp internal tetap ISO/UTC.
+- IMP-08 lokal: filter status produk (Semua/Published/Draft/Archived + hitungan) dan badge "Konsultasi" di daftar admin.
+- `.product-category` pada detail di-scope ke `.product-info` agar tidak membocorkan gaya ke kartu katalog/admin.
+
+**Belum terverifikasi (tetap menunggu project Supabase + `.env`):** penerapan migration `0001–0004`, deploy `create-inquiry`, uji RLS/auth/CRUD/workflow nyata (TC-15..TC-18, TC-27..TC-30), katalog/admin dengan data Supabase (IMP-05/08/09), dan staging (IMP-11).

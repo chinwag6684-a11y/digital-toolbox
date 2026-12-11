@@ -6,33 +6,40 @@
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 
-const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
-
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_RE = /^[+0-9][0-9\s\-()]{4,29}$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
-function jsonResponse(status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-  })
+/**
+ * Origin allowlist. Set `ALLOWED_ORIGINS` (comma-separated) pada secret
+ * Edge Function sebelum deploy production/staging. Tanpa secret tersebut,
+ * hanya localhost yang diizinkan agar pengembangan lokal tetap berjalan.
+ */
+function resolveAllowedOrigin(req: Request): string {
+  const configured = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter(Boolean)
+  const origin = req.headers.get('origin') ?? ''
+
+  if (configured.length === 0) {
+    if (origin && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+      return origin
+    }
+    return 'http://localhost:5174'
+  }
+  if (origin && configured.includes(origin)) return origin
+  return configured[0]
 }
 
-function errorResponse(
-  status: number,
-  code: string,
-  message: string,
-  fields?: Record<string, string[]>,
-): Response {
-  const error: Record<string, unknown> = { code, message }
-  if (fields) error.fields = fields
-  return jsonResponse(status, { error })
+function buildCorsHeaders(req: Request): Record<string, string> {
+  return {
+    'Access-Control-Allow-Origin': resolveAllowedOrigin(req),
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  }
 }
 
 function makeReferenceCode(): string {
@@ -55,6 +62,23 @@ interface InquiryPayload {
 }
 
 Deno.serve(async (req: Request) => {
+  const corsHeaders = buildCorsHeaders(req)
+  const jsonResponse = (status: number, body: unknown): Response =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    })
+  const errorResponse = (
+    status: number,
+    code: string,
+    message: string,
+    fields?: Record<string, string[]>,
+  ): Response => {
+    const error: Record<string, unknown> = { code, message }
+    if (fields) error.fields = fields
+    return jsonResponse(status, { error })
+  }
+
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders })
   }
@@ -172,20 +196,23 @@ Deno.serve(async (req: Request) => {
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
 
   // Deduplikasi konten dalam jendela 5 menit (dobel klik/retry jaringan):
-  // kembalikan inquiry yang sudah ada, jangan membuat yang baru.
-  const { data: duplicate } = await supabase
+  // email + produk + pesan sama → kembalikan inquiry yang sudah ada.
+  let duplicateQuery = supabase
     .from('inquiries')
-    .select('reference_code')
+    .select('reference_code, status')
     .eq('email', email)
     .eq('message', message)
     .gte('created_at', fiveMinutesAgo)
     .order('created_at', { ascending: false })
     .limit(1)
-    .maybeSingle()
+  duplicateQuery = productId
+    ? duplicateQuery.eq('product_id', productId)
+    : duplicateQuery.is('product_id', null)
+  const { data: duplicate } = await duplicateQuery.maybeSingle()
   if (duplicate) {
     return jsonResponse(200, {
       reference_code: duplicate.reference_code,
-      status: 'new',
+      status: duplicate.status,
       deduplicated: true,
     })
   }

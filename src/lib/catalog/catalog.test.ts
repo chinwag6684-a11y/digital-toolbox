@@ -1,0 +1,123 @@
+import { describe, it, expect } from 'vitest'
+import {
+  PRODUCTS,
+  getProductBySlug,
+  getProductPriceLabel,
+  getProductSlug,
+  isConsultationProduct,
+} from '../../data/products'
+import { filterDemoProducts, mapSupabaseProductRow } from './catalog'
+
+describe('Catalog slug helpers', () => {
+  it('creates a unique, URL-safe slug for every demo product', () => {
+    const slugs = PRODUCTS.map(getProductSlug)
+    expect(new Set(slugs).size).toBe(PRODUCTS.length)
+    for (const slug of slugs) {
+      expect(slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/)
+    }
+  })
+
+  it('resolves a demo product by slug and rejects unknown slugs', () => {
+    expect(getProductBySlug('panduan-digital-marketing-umkm')?.id).toBe('ebook-1')
+    expect(getProductBySlug('tidak-ada')).toBeUndefined()
+  })
+
+  it('uses the explicit price label when present (custom quote is not Rp0)', () => {
+    expect(
+      getProductPriceLabel({
+        ...PRODUCTS[0],
+        price: 0,
+        priceLabel: 'Konsultasi harga',
+      }),
+    ).toBe('Konsultasi harga')
+  })
+
+  it('marks only analysis/consultation products as needing consultation', () => {
+    const audit = PRODUCTS.find((product) => product.id === 'analisis-1')
+    const ebook = PRODUCTS.find((product) => product.id === 'ebook-1')
+    const website = PRODUCTS.find((product) => product.id === 'website-1')
+
+    expect(audit && isConsultationProduct(audit)).toBe(true)
+    expect(ebook && isConsultationProduct(ebook)).toBe(false)
+    expect(website && isConsultationProduct(website)).toBe(false)
+  })
+})
+
+describe('Demo catalog filtering', () => {
+  it('filters by category and search text', () => {
+    const ebooks = filterDemoProducts({ category: 'ebook' })
+    expect(ebooks.length).toBeGreaterThan(0)
+    expect(ebooks.every((product) => product.category === 'ebook')).toBe(true)
+
+    const search = filterDemoProducts({ search: 'panduan digital' })
+    expect(search.some((product) => product.id === 'ebook-1')).toBe(true)
+  })
+})
+
+describe('Supabase product mapping', () => {
+  const baseRow = {
+    id: 'p-1',
+    name: 'Audit Digital',
+    slug: 'audit-digital',
+    short_description: 'Audit menyeluruh.',
+    description: 'Deskripsi lengkap audit.',
+    product_type: 'service',
+    target_industries: ['umkm', 'retail'],
+    featured: true,
+    published_at: '2026-12-11T00:00:00.000Z',
+    categories: {
+      id: 'c-1',
+      name: 'Analisis & Strategi',
+      slug: 'analisis-strategi',
+      is_active: true,
+    },
+    product_plans: [
+      {
+        id: 'plan-1',
+        name: 'Dasar',
+        billing_type: 'one_time',
+        price_amount: '1500000.00',
+        currency_code: 'IDR',
+        features: ['Laporan PDF', 'Sesi 60 menit'],
+        is_active: true,
+      },
+    ],
+  }
+
+  it('maps published rows, plans, categories, and lowest price', () => {
+    const product = mapSupabaseProductRow(baseRow)
+    expect(product).not.toBeNull()
+    expect(product?.slug).toBe('audit-digital')
+    expect(product?.category).toBe('analisis-strategi')
+    expect(product?.categoryName).toBe('Analisis & Strategi')
+    expect(product?.price).toBe(1500000)
+    expect(product?.priceLabel).toContain('1.500.000')
+    expect(product?.plans).toHaveLength(1)
+    expect(product?.isDemo).toBe(false)
+    expect(product && isConsultationProduct(product)).toBe(false)
+  })
+
+  it('labels custom_quote as consultation instead of Rp0', () => {
+    const product = mapSupabaseProductRow({
+      ...baseRow,
+      product_plans: [
+        {
+          id: 'plan-custom',
+          name: 'Kustom',
+          billing_type: 'custom_quote',
+          price_amount: null,
+          currency_code: 'IDR',
+          features: [],
+          is_active: true,
+        },
+      ],
+    })
+    expect(product?.priceLabel).toBe('Konsultasi harga')
+    expect(product?.priceLabel).not.toContain('Rp0')
+    expect(product && isConsultationProduct(product)).toBe(true)
+  })
+
+  it('returns null when the category relation is missing', () => {
+    expect(mapSupabaseProductRow({ ...baseRow, categories: null })).toBeNull()
+  })
+})

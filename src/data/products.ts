@@ -19,25 +19,56 @@ export type OrderFlowType =
   | 'website-app-automation'
   | 'analysis-consultation';
 
-export interface Product {
+export type BillingType = 'one_time' | 'monthly' | 'yearly' | 'custom_quote';
+
+export interface ProductPlan {
   id: string;
   name: string;
+  billingType: BillingType;
+  priceAmount: number | null;
+  currencyCode: string;
+  features: string[];
+}
+
+export interface Product {
+  id: string;
+  /** Slug publik untuk route `/produk/:slug`. Data demo memakai slug turunan nama. */
+  slug?: string;
+  name: string;
+  /** Slug kategori (union demo atau slug dari database). */
   category: ProductCategory;
+  /** Nama kategori dari database, bila tersedia. */
+  categoryName?: string;
   price: number;
   originalPrice?: number;
+  /** Label harga siap tampil, mis. "Konsultasi harga" untuk custom_quote. */
+  priceLabel?: string;
   image: string;
   shortDescription: string;
   longDescription: string;
   isDemo: boolean;
   isActive: boolean;
+  /** Status database untuk tampilan admin; demo hanya aktif/nonaktif. */
+  status?: 'draft' | 'published' | 'archived';
+  /** true hanya untuk produk unggulan dari database. */
+  featured?: boolean;
   orderFlow: OrderFlowType;
   targetAudience: string;
   deliverables: string[];
   estimatedDays: number;
+  /** Teks estimasi pengganti bila produk database tidak punya durasi pasti. */
+  estimatedText?: string;
   requirements: string[];
   revisionPolicy: string;
   deliveryMethod: string;
   tags: string[];
+  plans?: ProductPlan[];
+  /**
+   * Override eksplisit apakah produk memerlukan konsultasi/penawaran.
+   * Bila kosong, `isConsultationProduct()` menurunkannya dari alur
+   * `analysis-consultation` atau paket `custom_quote`.
+   */
+  requiresConsultation?: boolean;
 }
 
 export const CATEGORIES: { id: ProductCategory; name: string; icon: string }[] = [
@@ -730,6 +761,52 @@ export function getProductsByCategory(category: ProductCategory): Product[] {
 
 export function getProductById(id: string): Product | undefined {
   return PRODUCTS.find(p => p.id === id);
+}
+
+/** Slug publik produk: slug database bila ada, selain itu turunan nama demo. */
+export function getProductSlug(product: Product): string {
+  return product.slug && product.slug.trim() !== '' ? product.slug : slugify(product.name);
+}
+
+export function getProductBySlug(slug: string): Product | undefined {
+  const normalized = slug.trim().toLowerCase();
+  return PRODUCTS.find(p => p.isActive && getProductSlug(p) === normalized);
+}
+
+export function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80);
+}
+
+/** Label harga siap tampil; custom_quote tidak boleh muncul sebagai Rp0. */
+export function getProductPriceLabel(product: Product): string {
+  if (product.priceLabel) return product.priceLabel;
+  return formatRupiah(product.price);
+}
+
+/**
+ * Konsultasi selektif: hanya produk yang memang memerlukan diskusi/penawaran.
+ * Urutan: flag eksplisit → alur analisis/konsultasi → paket custom_quote.
+ * Produk standar (unduh instan, desain, implementasi berharga tetap) tidak
+ * menampilkan form konsultasi.
+ */
+export function isConsultationProduct(product: Product): boolean {
+  if (product.requiresConsultation !== undefined) return product.requiresConsultation;
+  if (product.orderFlow === 'analysis-consultation') return true;
+  return Boolean(product.plans?.some((plan) => plan.billingType === 'custom_quote'));
+}
+
+export function getCategoryLabel(category: string): string {
+  return CATEGORIES.find(c => c.id === category)?.name ?? category;
+}
+
+export function getCategoryIcon(category: string): string {
+  return CATEGORIES.find(c => c.id === category)?.icon ?? '📦';
 }
 
 export function getActiveCategories(): { id: ProductCategory; name: string; icon: string; count: number }[] {

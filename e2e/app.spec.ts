@@ -34,9 +34,10 @@ test.describe('Homepage', () => {
     await expect(page.locator('.product-card:has-text("Panduan Digital Marketing UMKM")')).toBeVisible()
   })
 
-  test('konsultasi CTA scrolls to the inquiry form', async ({ page }) => {
-    await page.getByRole('link', { name: 'Minta Konsultasi' }).first().click()
+  test('contact CTA scrolls to the general contact form', async ({ page }) => {
+    await page.getByRole('link', { name: 'Hubungi Kami' }).first().click()
     await expect(page.locator('#kontak')).toBeInViewport()
+    await expect(page.getByRole('heading', { name: 'Hubungi Kami' })).toBeVisible()
     await expect(page.getByLabel(/Nama Lengkap/)).toBeVisible()
   })
 })
@@ -78,7 +79,7 @@ test.describe('Catalog Page', () => {
 
 test.describe('Product Detail Page', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/produk/ebook-1')
+    await page.goto('/produk/panduan-digital-marketing-umkm')
     await page.waitForLoadState('networkidle')
   })
 
@@ -103,7 +104,37 @@ test.describe('Product Detail Page', () => {
     await expect(page.locator('.demo-badge-large, .demo-notice').first()).toBeVisible()
   })
 
-  test('inquiry form submits and shows a reference code (demo mode)', async ({ page }) => {
+  test('standard product hides the consultation form and offers the flow', async ({ page }) => {
+    await expect(page.locator('.inquiry-form')).toHaveCount(0)
+    await expect(page.getByRole('link', { name: 'Lihat Alur Pemesanan' })).toBeVisible()
+    await expect(page.getByText('Harga tetap dengan alur pemesanan standar')).toBeVisible()
+  })
+
+  test('standard product action opens the ordering flow', async ({ page }) => {
+    await page.getByRole('link', { name: 'Lihat Alur Pemesanan' }).click()
+    await expect(page.locator('.flow-steps')).toBeVisible()
+  })
+
+  test('shows a friendly not-found state for an unknown slug', async ({ page }) => {
+    await page.goto('/produk/slug-yang-tidak-ada')
+    await expect(page.getByText('Produk tidak ditemukan')).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Kembali ke Katalog' })).toBeVisible()
+  })
+})
+
+test.describe('Consultation Product Detail', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto('/produk/audit-digital-strategi-30-hari')
+    await page.waitForLoadState('networkidle')
+  })
+
+  test('shows the consultation CTA and form only for consultation products', async ({ page }) => {
+    await expect(page.locator('.product-consultation-detail')).toHaveText('Butuh konsultasi')
+    await expect(page.getByRole('link', { name: /Minta Konsultasi/ })).toBeVisible()
+    await expect(page.locator('.inquiry-form')).toBeVisible()
+  })
+
+  test('inquiry form submits and shows a reference code and WIB time (demo mode)', async ({ page }) => {
     await page.evaluate(async () => {
       await Promise.race([
         navigator.serviceWorker.ready,
@@ -112,10 +143,11 @@ test.describe('Product Detail Page', () => {
     })
     await page.getByLabel(/Nama Lengkap/).fill('Tester E2E')
     await page.getByLabel(/^Email/).fill('tester@contoh.id')
-    await page.getByLabel(/Ceritakan Kebutuhan/).fill('Saya ingin konsultasi kebutuhan pemasaran untuk usaha saya.')
+    await page.getByLabel(/Ceritakan Kebutuhan/).fill('Saya ingin konsultasi kebutuhan audit digital untuk usaha saya.')
     await page.getByRole('button', { name: 'Kirim Permintaan' }).click()
     await expect(page.getByText('Permintaan Terkirim')).toBeVisible({ timeout: 20000 })
     await expect(page.locator('.inquiry-reference')).toContainText('INQ-')
+    await expect(page.locator('.inquiry-timestamp')).toContainText('WIB')
   })
 
   test('inquiry form shows validation messages', async ({ page }) => {
@@ -132,6 +164,30 @@ test.describe('Responsive Design', () => {
 
     await expect(page.locator('.nav-links')).toBeVisible()
     await expect(page.locator('.category-list')).toBeVisible()
+  })
+
+  test('should not overflow horizontally at 360px and 414px', async ({ page }) => {
+    for (const width of [360, 414]) {
+      await page.setViewportSize({ width, height: 800 })
+      await page.goto('/')
+      await page.waitForLoadState('networkidle')
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      )
+      expect(overflow).toBeLessThanOrEqual(1)
+    }
+  })
+
+  test('mobile homepage keeps the first product card within a short scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/')
+    await page.waitForLoadState('networkidle')
+
+    const firstCardTop = await page
+      .locator('.product-card')
+      .first()
+      .evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
+    expect(firstCardTop).toBeLessThan(1300)
   })
 
   test('should work on tablet viewport (768px)', async ({ page }) => {

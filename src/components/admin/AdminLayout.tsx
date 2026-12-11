@@ -3,7 +3,7 @@ import { useAdminAuth } from './adminSession'
 import './Admin.css'
 
 export function AdminLayout() {
-  const { user, logout } = useAdminAuth()
+  const { user, mode, logout } = useAdminAuth()
   const navigate = useNavigate()
 
   const handleLogout = async () => {
@@ -13,10 +13,12 @@ export function AdminLayout() {
 
   return (
     <div className="admin-shell">
-      <div className="admin-demo-banner admin-demo-banner-top" role="note">
-        <strong>MODE DEMO (MSW)</strong> — data contoh untuk development. Bukan backend/database
-        nyata. Integrasi API menunggu backend tersedia.
-      </div>
+      {mode === 'demo' && (
+        <div className="admin-demo-banner admin-demo-banner-top" role="note">
+          <strong>MODE DEMO (MSW)</strong> — data contoh untuk development. Bukan backend/database
+          nyata. Integrasi Supabase diuji setelah project tersedia.
+        </div>
+      )}
 
       <header className="admin-topbar">
         <div className="admin-topbar-inner">

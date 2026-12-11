@@ -1,27 +1,22 @@
 import { useLocation } from 'react-router-dom';
-import { CATEGORIES, type ProductCategory } from '../data/products';
+import type { CatalogCategory } from '../lib/catalog/catalog';
 import './CategoryFilter.css';
 
 interface CategoryFilterProps {
-  activeCategory: ProductCategory;
-  onCategoryChange: (category: ProductCategory) => void;
+  categories: CatalogCategory[];
+  activeCategory: string;
+  onCategoryChange: (category: string) => void;
 }
 
-export function CategoryFilter({ activeCategory, onCategoryChange }: CategoryFilterProps) {
+export function CategoryFilter({ categories, activeCategory, onCategoryChange }: CategoryFilterProps) {
   const location = useLocation();
   const isCatalogPage = location.pathname === '/katalog' || location.pathname.startsWith('/katalog/');
 
   return (
     <section id="kategori" className="categories" aria-label="Kategori produk">
       <div className="container">
-        <div className="section-header">
-          <h2 className="section-title">Kategori Produk</h2>
-          <p className="section-subtitle">
-            Jelajahi produk berdasarkan kategori yang Anda butuhkan
-          </p>
-        </div>
         <div className="category-list" role="tablist" aria-label="Filter kategori">
-          {CATEGORIES.map((cat) => (
+          {categories.map((cat) => (
             <button
               key={cat.id}
               role="tab"
