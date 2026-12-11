@@ -1,6 +1,6 @@
 # ACCEPTANCE_CRITERIA — Digital Toolbox MVP (Phase 3)
 
-**Status:** Final untuk MVP inquiry-first. Setiap fitur memiliki satu bagian dengan tujuan, kondisi awal, input, proses, output, kondisi gagal, kriteria kelulusan, dan test case. Test case memetakan skenario wajib `TEST_STRATEGY.md` §2. Fitur dinyatakan selesai hanya bila seluruh kriteria kelulusannya PASS pada environment nyata (bukan demo) dan quality gate Phase 5 terpenuhi.
+**Status:** Final untuk fondasi inquiry-first yang sudah dibangun. Keputusan scope kini D-22 s.d. D-30 (D-05/D-17 SUPERSEDED): kriteria transaksional (order katalog, Request Layanan, pembayaran manual) berada di `ORDER_FLOWS_BY_CATEGORY.md` (OF-01..OF-20) sebagai scope yang disetujui namun **belum diimplementasikan**; dokumen ini tetap menjadi acuan kriteria fondasi katalog/inquiry/admin. Setiap fitur memiliki satu bagian dengan tujuan, kondisi awal, input, proses, output, kondisi gagal, kriteria kelulusan, dan test case. Test case memetakan skenario wajib `TEST_STRATEGY.md` §2. Fitur dinyatakan selesai hanya bila seluruh kriteria kelulusannya PASS pada environment nyata (bukan demo) dan quality gate Phase 5 terpenuhi.
 
 ## F-01 Katalog publik
 

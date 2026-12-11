@@ -135,7 +135,7 @@ DT-001 dan DT-002 selesai pada Phase 1–2; DT-003 selesai melalui IMP-02; DT-00
 
 ## Future — Alur beli per kategori (requirement captured 2026-12-11)
 
-**Status: belum masuk scope MVP.** Detail lengkap: `docs/ORDER_FLOWS_BY_CATEGORY.md`. Keputusan D-20..D-24 masih OPEN; D-05/D-17 tetap LOCKED sampai pemilik menyetujui aktivasi checkout.
+**Status: scope MVP yang disetujui (D-22, terkunci 2026-12-11) namun belum diimplementasikan.** Detail lengkap: `docs/ORDER_FLOWS_BY_CATEGORY.md`. D-05/D-17 telah SUPERSEDED oleh D-22/D-25/D-26/D-27; fondasi inquiry pada IMP-01..IMP-11 di atas tetap merupakan kode yang sudah berjalan (demo; jalur Supabase menunggu project). D-20 (provider WhatsApp) dan D-24 (akses status tamu) tetap terbuka; rincian eksekusi pada Tahap 1–10 `ROADMAP.md`.
 
 | ID | Task | Bergantung pada |
 |---|---|---|

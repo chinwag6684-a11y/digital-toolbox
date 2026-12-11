@@ -13,6 +13,10 @@
 
 **Update status 2026-12-11 (Phase 5 batch 1–4 + IMP-08 + Fase 3 prep):** seluruh pekerjaan yang dapat diselesaikan dari dalam repo telah dikerjakan (IMP-01 s.d. IMP-10 selesai pada level kode/demo; IMP-11 selesai pada level persiapan). Satu-satunya pekerjaan tersisa adalah langkah eksternal milik pemilik proyek: membuat project Supabase, menerapkan migration, mengisi katalog awal, membuat admin pertama, men-deploy Edge Function, lalu menjalankan workflow staging — semuanya terdokumentasi langkah demi langkah di `docs/SUPABASE_SETUP_AND_VERIFICATION.md` §1–§9 dan `docs/DEPLOYMENT_RUNBOOK.md`. Gate fase dinyatakan lulus hanya setelah langkah eksternal itu dijalankan dan diverifikasi (TC-15..TC-19, TC-27..TC-33, smoke staging).
 
+> **Dua jalur yang wajib dibedakan (2026-12-11):**
+> 1. **Yang sudah berjalan sekarang (fondasi):** katalog + inquiry (dialog Pesan/Konsultasi, workflow admin) pada demo MSW, dengan jalur Supabase tertulis menunggu project nyata — Fase 0–3 di bawah. Fondasi ini tetap dipertahankan; inquiry generik **bukan** Request Layanan dan **bukan** order.
+> 2. **Scope MVP yang sudah disetujui namun belum diimplementasikan:** order katalog langsung (Alur A), Request Layanan berpenawaran (Alur B), pembayaran transfer manual penuh + bukti wajib + verifikasi admin, fulfillment, admin order, dan notifikasi WhatsApp/email berbasis event — Tahap 1–10 di bawah. Keputusan D-05/D-17 sudah SUPERSEDED; payment gateway bukan scope sekarang (D-06). Jangan membaca deskripsi fondasi inquiry-first di bagian Fase sebagai scope aktif atau sebagai implementasi transaksional.
+
 ## Tahapan implementasi order & Request Layanan (2026-12-11)
 
 Tahapan berikut adalah rencana kerja untuk keputusan terkunci pemilik proyek 2026-12-11 (Alur A order katalog langsung; Alur B Request Layanan; pembayaran manual penuh). Keputusan penguncinya sudah terputus (D-22 s.d. D-30; backend Supabase tunggal D-29) — tetapi **tidak ada tahap yang boleh diklaim selesai sebelum dijalankan dan diverifikasi**: setiap tahap memiliki gate, dan tahap berikutnya tidak dimulai sebelum gate tahap sebelumnya lulus.
@@ -34,7 +38,7 @@ Catatan: gateway pembayaran online tetap **di luar** tahapan ini (D-06, tahap pe
 
 ## Fase 0 — Discovery dan fondasi
 Output: brief, kebutuhan, arsitektur, data model, UI blueprint, keputusan, risk register, instruksi agent, laporan audit.
-Gate: kebutuhan MVP dan keputusan kritis disetujui. **Terpenuhi 2026-12-11** dengan keputusan terbuka D-06 (pembayaran), D-08 (role), D-09 (currency) yang tidak menghalangi Fase 1–2 inquiry-first.
+Gate: kebutuhan MVP dan keputusan kritis disetujui. **Terpenuhi 2026-12-11**: D-08 (Admin-only MVP), D-09 (IDR), dan D-10 (UTC/`Asia/Jakarta`) telah dikunci atas delegasi pemilik; D-06 (payment gateway) tetap future dan bukan penghalang karena scope pembayaran aktif adalah transfer manual penuh (D-27). Gate ini adalah gerbang historis fondasi Fase 1–3; scope transaksional aktif mengikuti Tahap 1–10 di atas (D-22 s.d. D-30).
 
 ## Fase 1 — Foundation
 - Audit repository dan dependency.

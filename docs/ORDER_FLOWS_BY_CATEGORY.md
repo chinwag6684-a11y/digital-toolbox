@@ -24,10 +24,12 @@ Setiap kategori produk/layanan memiliki **alur pemenuhan (fulfillment) yang berb
 
 | `orderFlow` | Contoh produk | Intake pelanggan | Pembayaran | Pemenuhan | Notifikasi |
 |---|---|---|---|---|---|
-| `instant-download` | Ebook, template, dokumen | Form data pembeli (nama, email, WhatsApp) + persetujuan | Sesuai harga (atau gratis) | Link unduhan dikirim **segera** setelah data (dan pembayaran bila ada) terverifikasi | WA + email berisi link unduhan |
-| `custom-design` | Undangan, identitas, konten, keynote | Wizard lengkap: varian, desain, bahan, jumlah, data acara, unggah foto/referensi | DP atau penuh | Produksi → QC → cetak → kirim | WA + email di tiap status; tanggal paling lambat dikirim |
-| `website-app-automation` | Website, aplikasi, automation | Brief proyek: tujuan, fitur, referensi, domain/hosting, konten, target tanggal | Penawaran → DP → pelunasan per milestone | Pengerjaan bertahap + serah terima | WA + email untuk penawaran, milestone, serah terima |
-| `analysis-consultation` | Audit digital, strategi, GBM | Form konsultasi + jadwal | Penawaran → bayar → jadwal | Sesi konsultasi + laporan | WA + email untuk jadwal dan hasil |
+| `instant-download` | Ebook, template, dokumen | Form data pembeli (nama, email, WhatsApp) + persetujuan | Transfer manual **penuh** bila berbayar + **bukti transfer wajib**; admin verifikasi sebelum file dikirim (gratis: tanpa tahap ini) | Link unduhan privat dikirim setelah pembayaran terverifikasi (D-21) | WhatsApp pada setiap perubahan status penting; email untuk bukti order & penyerahan file |
+| `custom-design` | Undangan, identitas, konten, keynote | Wizard lengkap: varian, desain, bahan, jumlah, data acara, unggah foto/referensi | Transfer manual **penuh** + **bukti wajib**; admin verifikasi **sebelum produksi dimulai** — tidak ada DP pada scope sekarang | Produksi → QC → cetak (pratinjau akhir bila dinyatakan produk) → kirim + resi | WhatsApp pada setiap perubahan status penting; email untuk bukti order & penyerahan file; estimasi produksi/kirim/tiba terpisah (D-23) |
+| `website-app-automation` | Website, aplikasi, automation | Produk katalog: intake sesuai paket. Di luar katalog: brief proyek → **Alur B** (penawaran) | Penawaran disetujui (Alur B) → transfer manual **penuh** + **bukti wajib** → admin verifikasi sebelum pengerjaan dimulai — tidak ada DP/milestone payment pada scope sekarang | Pengerjaan dari data form/penawaran yang disetujui + serah terima | WhatsApp pada setiap perubahan status penting (termasuk penawaran & serah terima); email untuk bukti order & penyerahan file |
+| `analysis-consultation` | Audit digital, strategi, GBM | Produk katalog: form sesuai paket. Di luar katalog: form konsultasi → **Alur B** | Penawaran disetujui (Alur B) → transfer manual **penuh** + **bukti wajib** → admin verifikasi sebelum sesi dijadwalkan | Sesi konsultasi + laporan | WhatsApp pada setiap perubahan status penting (termasuk jadwal); email untuk bukti order & penyerahan file |
+
+> Catatan keselarasan 2026-12-11: kolom Pembayaran versi awal tabel ini memuat DP/milestone — **dihapus**. Semua order berbayar pada scope MVP yang disetujui (D-22/D-27) dibayar penuh sekali transfer manual dengan bukti wajib dan verifikasi admin sebelum pekerjaan dimulai. Payment gateway bukan scope sekarang (D-06, tahap berikutnya).
 
 ## 2A. Dua alur pemesanan yang wajib dibedakan
 

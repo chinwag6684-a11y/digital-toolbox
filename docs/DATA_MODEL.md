@@ -1,6 +1,6 @@
 # Data Model — Baseline MVP
 
-**Status:** Konseptual; bukan migration final. Difinalisasi pada Phase 2 (2026-12-11): entitas dipertahankan sesuai scope MVP inquiry-first (D-05); spesifikasi final (ERD, tipe kolom, constraint, indeks, RLS) disusun pada Phase 3 sebelum migration apa pun dibuat.
+**Status:** Konseptual; bukan migration final. Difinalisasi pada Phase 2 (2026-12-11): entitas fondasi dipertahankan sesuai kode inquiry yang sudah dibangun; spesifikasi final (ERD, tipe kolom, constraint, indeks, RLS) disusun pada Phase 3 sebelum migration apa pun dibuat. Keputusan scope kini D-22 s.d. D-30 (D-05/D-17 SUPERSEDED): entitas transaksional pada §6 adalah rancangan yang disetujui namun **belum ada migration/tabelnya**.
 
 ## 1. Entitas awal
 ### categories
@@ -79,7 +79,7 @@
 
 Subscriptions, invoices, entitlements, tenant/workspace, usage metering, coupons, affiliate commissions, vendor payouts. Tambahkan hanya setelah model bisnis memerlukannya.
 
-> **Catatan 2026-12-11:** `payments` disebut pada §3 versi lama sebagai future. Kebutuhan aktif pemilik (D-27) merancang pembayaran **manual** (bukan gateway) untuk order katalog & Request — entitas konseptualnya ada di §6 dokumen ini. Keduanya tidak bertentangan: gateway tetap future; transfer manual terverifikasi admin adalah rancangan alur baru yang menunggu D-25/D-27/D-29.
+> **Catatan 2026-12-11:** `payments` disebut pada §3 versi lama sebagai future. Kebutuhan aktif pemilik (D-27) merancang pembayaran **manual** (bukan gateway) untuk order katalog & Request — entitas konseptualnya ada di §6 dokumen ini. Keduanya tidak bertentangan: gateway tetap future (D-06, bukan scope sekarang); transfer manual terverifikasi admin adalah scope MVP yang disetujui (D-22/D-27) dan **belum diimplementasikan** — eksekusi mengikuti Tahap 2–5 `ROADMAP.md`. Semua order berbayar dibayar penuh; tidak ada DP/milestone payment pada scope sekarang.
 
 ## 4. Gate sebelum migration
 ERD final, aturan delete/archive, role matrix, status lifecycle, indeks, RLS matrix, dan strategi backup harus direview sebelum migration production.

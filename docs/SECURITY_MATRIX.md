@@ -1,6 +1,6 @@
 # SECURITY_MATRIX — Digital Toolbox (Phase 3)
 
-**Status:** Final untuk MVP. **D-08 telah diputuskan (delegasi pemilik proyek, 2026-12-11): MVP Admin-only** — tidak ada akun customer dan tidak ada policy operator aktif; kolom Customer/Operator di bawah adalah desain target yang dipertahankan untuk aktivasi kelak, bukan hak akses aktif MVP. Klausa normatif RLS: `DATABASE_SPECIFICATION.md` §6; jalur API: `API_CONTRACT.md`.
+**Status:** Final untuk MVP. **D-08 telah diputuskan (delegasi pemilik proyek, 2026-12-11): MVP Admin-only** — tidak ada akun customer dan tidak ada policy operator aktif; kolom Customer/Operator di bawah adalah desain target yang dipertahankan untuk aktivasi kelak, bukan hak akses aktif MVP. Klausa normatif RLS: `DATABASE_SPECIFICATION.md` §6; jalur API: `API_CONTRACT.md`. Catatan 2026-12-11: scope transaksional D-22 (order katalog, Request Layanan, pembayaran manual) disetujui namun **belum diimplementasikan** — tidak ada permukaan serangan/alur pelanggan baru yang aktif dari scope itu hari ini; mekanisme akses status tamu pelanggan tetap terbuka (D-24).
 
 Legenda: **Boleh** · **Tidak** · **—** tidak berlaku/tidak ada akun · **Rencana\*** rekomendasi menunggu D-08.
 

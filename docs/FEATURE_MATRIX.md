@@ -9,7 +9,7 @@
 | ✅ | Selesai dan terverifikasi lokal (lint/test/build/e2e hijau pada mode demo) |
 | 🟡 | Kode selesai (termasuk jalur Supabase), tetapi **verifikasi terhadap project Supabase nyata belum dilakukan** |
 | ⏳ | Persiapan di repo selesai; eksekusi membutuhkan akun/layanan eksternal milik pemilik |
-| 🔲 | Future / belum masuk scope MVP — memerlukan keputusan baru (D-xx) sebelum dikerjakan |
+| 🔲 | **Scope MVP yang sudah disetujui (D-22) tetapi belum diimplementasikan** — spesifikasi terkunci, kode belum ada; jangan diklaim berjalan. (Payment gateway/D-06 tetap future di luar scope sekarang.) |
 
 ## Klasifikasi bukti audit (2026-12-11)
 
@@ -156,7 +156,7 @@ Pemetaan per kelompok fitur (prioritas: P0 = gate MVP/fondasi, P1 = diperlukan a
 
 | ID | Fitur | Syarat |
 |---|---|---|
-| IMP-12 | Skema order katalog langsung (`orders`+snapshot, `order_events`, `order_files`, `order_notifications`) + RLS + Edge Function `create-order` — **rancangan**, belum ada migration/kode | Konfirmasi backend D-29, supersede D-17 (D-22/D-25), project Supabase |
+| IMP-12 | Skema order katalog langsung (`orders`+snapshot, `order_events`, `order_files`, `order_notifications`) + RLS + Edge Function `create-order` — **rancangan**, belum ada migration/kode | Project Supabase (keputusan D-29/D-22/D-25 sudah terkunci) |
 | IMP-13 | Form order katalog per produk/kategori + ringkasan persetujuan sebelum order dibuat (bukan konfirmasi ulang admin) | IMP-12 |
 | IMP-14 | Unggah berkas privat + signed URL unduhan/pengiriman | IMP-12, D-21 |
 | IMP-15 | Request Layanan: form per kategori → nomor referensi → penawaran admin → persetujuan pelanggan → konversi ke order | D-26, IMP-12 |
@@ -165,7 +165,7 @@ Pemetaan per kelompok fitur (prioritas: P0 = gate MVP/fondasi, P1 = diperlukan a
 | IMP-18 | E2E alur beli/request + security/privacy review (termasuk larangan meminta secret via form) | Semua IMP di atas |
 | D-06 | Payment gateway online | Tahap berikutnya setelah manual MVP; keputusan tersendiri |
 
-## M. Urutan pengerjaan berikutnya (satu-satunya pekerjaan tersisa untuk MVP)
+## M. Urutan pengerjaan berikutnya (fondasi yang tersisa; scope transaksional §L mengikuti Tahap 2–10)
 
 Semua pekerjaan yang dapat dilakukan dari dalam repo telah selesai. Urutan berikut adalah langkah eksternal milik pemilik proyek, lalu verifikasi oleh repo:
 

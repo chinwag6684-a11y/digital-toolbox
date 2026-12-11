@@ -1,6 +1,6 @@
 # ERD — Digital Toolbox (Phase 3)
 
-**Status:** Spesifikasi teknis final untuk MVP inquiry-first (D-02 Supabase, D-05). Rincian kolom, constraint, indeks, dan RLS: `DATABASE_SPECIFICATION.md`. Kontrak akses: `API_CONTRACT.md` dan `SECURITY_MATRIX.md`.
+**Status:** Spesifikasi teknis final untuk fondasi inquiry-first yang sudah dibangun (D-02 Supabase; D-05 kini SUPERSEDED sebagai keputusan scope) + diagram konseptual kedua untuk scope transaksional yang disetujui D-22 namun **belum diimplementasikan** (belum ada tabel/migration-nya). Rincian kolom, constraint, indeks, dan RLS: `DATABASE_SPECIFICATION.md`. Kontrak akses: `API_CONTRACT.md` dan `SECURITY_MATRIX.md`.
 
 `auth.users` adalah tabel milik Supabase Auth dan **bukan** tabel aplikasi; `profiles.id` mereferensikannya. Diagram di bawah hanya memuat tabel aplikasi pada schema `public`.
 

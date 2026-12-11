@@ -1,6 +1,6 @@
 # UI Blueprint — Digital Toolbox MVP (Phase 3)
 
-**Status:** Final untuk MVP inquiry-first. Baseline struktur dipertahankan; rincian halaman, komponen, dan state diselaraskan dengan audit Phase 1 (`AUDIT_REPORT.md` §5), `API_CONTRACT.md`, dan standar UI/UX Bagian G Master Prompt.
+**Status:** Final untuk fondasi inquiry-first yang sudah dibangun (D-05 kini SUPERSEDED sebagai keputusan scope; scope transaksional D-22 disetujui namun belum diimplementasikan — halaman order/pembayaran/fulfillment belum ada dan tidak boleh diklaim dari dokumen ini). Baseline struktur dipertahankan; rincian halaman, komponen, dan state diselaraskan dengan audit Phase 1 (`AUDIT_REPORT.md` §5), `API_CONTRACT.md`, dan standar UI/UX Bagian G Master Prompt.
 **Prinsip yang tidak berubah:** desain existing yang layak dipertahankan; halaman selesai hanya bila loading/empty/error/success-state hidup; tidak ada tombol/menu placeholder; tidak ada klaim yang belum terbukti.
 
 ## 1. Sitemap

@@ -63,8 +63,8 @@ Legenda: **Demo** = berfungsi lokal sebagai prototipe berlabel DEMO, bukan memen
 | BR-04 | Demo parsial | Admin demo hanya toggle aktif/nonaktif; CRUD penuh belum ada |
 | BR-05 | Belum | Tidak ada halaman admin inquiry |
 | BR-06 | Belum | Akun pelanggan tidak ada (tombol Masuk/Daftar nonaktif) |
-| BR-07 | Belum (P2) | Sesuai D-06 OPEN — di luar MVP inquiry |
-| BR-08 | Belum (P2/P3) | Di luar MVP |
+| BR-07 | Belum (P2) | Payment gateway sesuai D-06 — bukan scope sekarang; pembayaran aktif yang disetujui adalah transfer manual penuh (D-27), belum diimplementasikan |
+| BR-08 | Belum (P2/P3) | Di luar scope sekarang |
 | FR-01 | Demo | Produk aktif tampil dari data lokal, bukan query database |
 | FR-02 | Demo | Filter kategori/sektor berfungsi lokal; filter status publikasi belum (field demo `isActive`) |
 | FR-03 | Demo | Manfaat/fitur/harga tampil; label konsultasi/`custom_quote` belum diterapkan sebagai konsep (semua produk demo berharga tetap) |

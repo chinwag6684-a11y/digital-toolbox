@@ -1,6 +1,6 @@
 # API & Integration Contract — Digital Toolbox (Phase 3)
 
-**Status:** Final untuk MVP inquiry-first pada platform Supabase (D-02, D-05). Schema data: `DATABASE_SPECIFICATION.md`. Hak akses: `SECURITY_MATRIX.md`.
+**Status:** Final untuk fondasi inquiry-first **yang sudah dibangun** pada platform Supabase (D-02; D-05 kini SUPERSEDED sebagai keputusan scope — fondasi inquiry tetap dipertahankan sebagai kode berjalan, bukan lagi definisi scope MVP). Schema data: `DATABASE_SPECIFICATION.md`. Hak akses: `SECURITY_MATRIX.md`.
 **Catatan scope:** Kontrak terimplementasi di dokumen ini terbatas pada MVP inquiry-first (fondasi yang sudah dibangun; D-05/D-17 kini SUPERSEDED hanya sebagai keputusan scope). Keputusan pemilik 2026-12-11 mengunci rancangan order katalog langsung + Request Layanan + pembayaran manual penuh (§8) — **belum ada endpoint, tabel, atau fungsi untuk ketiganya**, dan §8 tidak boleh dibaca sebagai kontrak yang sudah berlaku atau sudah terimplementasi; eksekusi mengikuti tahapan `ROADMAP.md`. Backend untuk semua fase adalah Supabase tunggal (D-29 LOCKED). Draft lama `OPENAPI_CONTRACT.yaml` yang memuat Orders/Downloads berstatus future dan bukan acuan implementasi.
 
 ## 1. Prinsip
@@ -108,11 +108,11 @@ Request (JSON):
 
 ## 6. Integrasi eksternal
 
-Pembayaran, email, WhatsApp, analytics, dan AI **belum diaktifkan** dan bukan bagian kontrak MVP ini. Sebelum integrasi apa pun: tentukan use case dan pemilik data, periksa ToS/biaya/batas, simpan secret di server, sediakan timeout/retry terbatas + fallback manual, dan perbarui dokumen ini beserta `DECISION_LOG.md`.
+Pembayaran, email, WhatsApp, analytics, dan AI **belum diaktifkan** — tidak ada yang berjalan hari ini. Perbedaannya kini tegas: pembayaran manual terverifikasi admin serta notifikasi WhatsApp/email berbasis event backend adalah **scope MVP yang sudah disetujui (D-22/D-27/D-30) namun belum diimplementasikan** (rancangan §8; provider D-20 belum tersedia, payment gateway bukan scope sekarang/D-06), sedangkan analytics/AI tetap di luar kontrak ini. Sebelum integrasi apa pun: tentukan use case dan pemilik data, periksa ToS/biaya/batas, simpan secret di server, sediakan timeout/retry terbatas + fallback manual, dan perbarui dokumen ini beserta `DECISION_LOG.md`. AI tidak boleh menetapkan status pembayaran/order dalam rancangan mana pun.
 
 ## 7. Pemetaan dari draft lama
 
-`docs/OPENAPI_CONTRACT.yaml` (draft pra-audit) tidak lagi menjadi acuan MVP: endpoint Orders/Downloads berada di luar scope (D-17), skema `Product` di dalamnya tidak sinkron dengan tipe kode, dan security scheme session cookie lama digantikan Supabase Auth + RLS (D-02/D-16). File tersebut dipertahankan sebagai arsip draft sampai diputuskan untuk dihapus/diarsipkan pada Phase 4.
+`docs/OPENAPI_CONTRACT.yaml` (draft pra-audit) tidak lagi menjadi acuan: endpoint Orders/Downloads di dalamnya adalah draft lama yang **tidak dipakai** (bukan karena order di luar scope — kebutuhan order kini disetujui sebagai scope MVP oleh D-22 dan dirancang ulang pada §8 dokumen ini, dengan pembayaran manual penuh + bukti wajib + verifikasi admin, bukan skema draft lama); skema `Product` di dalamnya tidak sinkron dengan tipe kode, dan security scheme session cookie lama digantikan Supabase Auth + RLS (D-02/D-16). File tersebut dipertahankan sebagai arsip draft sampai diputuskan untuk dihapus/diarsipkan pada Phase 4.
 
 ## 8. Rancangan kontrak order katalog, Request Layanan & pembayaran manual (BELUM DIIMPLEMENTASIKAN)
 

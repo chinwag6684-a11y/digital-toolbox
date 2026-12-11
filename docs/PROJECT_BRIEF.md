@@ -52,12 +52,12 @@ Daftar produk dan sektor industri final akan ditentukan melalui validasi bisnis.
 ## 7. Asumsi yang sudah dikunci dan yang masih perlu dikunci
 
 Sudah dikunci (Phase 2, 2026-12-11):
-- Model bisnis MVP: katalog + inquiry/konsultasi terlebih dahulu (D-05 LOCKED). Pembelian transaksional, pembayaran, dan unduhan file berada di luar MVP (D-17).
+- Model bisnis MVP (terkini): katalog + **order katalog langsung** dan **Request Layanan** dengan pembayaran manual penuh (D-22/D-25/D-26/D-27, terkunci 2026-12-11; **belum diimplementasikan** — lihat `ROADMAP.md`). Rumusan lama “katalog + inquiry terlebih dahulu (D-05 LOCKED)” dan “pembelian transaksional di luar MVP (D-17)” kini berstatus **SUPERSEDED**; fondasi inquiry yang sudah dibangun dipertahankan sebagai kode, bukan definisi scope.
 - Backend/database: Supabase (PostgreSQL + Auth + Storage) (D-02 LOCKED). Keputusan lama API eksternal + MySQL dinyatakan SUPERSEDED (D-16).
 - Hosting frontend: Cloudflare Workers Static Assets sesuai konfigurasi repo (D-03 LOCKED).
 
 Masih perlu dikunci:
-- Metode pembayaran, pajak, dan detail wilayah operasi (D-06 OPEN) — tidak dibutuhkan untuk MVP inquiry, tetapi wajib sebelum transaksi online dibuka.
+- Payment gateway online (D-06) tetap keputusan masa depan dan **bukan scope sekarang**; pembayaran aktif yang disetujui adalah transfer manual penuh + bukti wajib + verifikasi admin (D-27) pada Tahap 4 `ROADMAP.md`. Pajak dan detail wilayah operasi tetap perlu dikunci sebelum transaksi dibuka.
 - Kebutuhan multi-currency di luar IDR (D-09 OPEN).
 - Peran dan jumlah admin/operator, serta apakah MVP membutuhkan akun customer sejak awal (D-08 OPEN — diputus di Phase 3 Security Matrix).
 - Apakah produk digital di-host oleh Digital Toolbox atau diserahkan ke pelanggan (kebutuhan storage final mengikuti D-11 saat implementasi inquiry/file dimulai).
