@@ -149,6 +149,15 @@
   white-space: nowrap;
 }
 
+.product-card-actions {
+  padding: 0 0.9rem 0.9rem;
+}
+
+.product-card-action {
+  width: 100%;
+  min-height: 44px;
+}
+
 @media (max-width: 1024px) {
   .product-image {
     height: 116px;
@@ -201,6 +210,11 @@
 
   .product-cta {
     font-size: 0.7rem;
+  }
+
+  .product-card-actions {
+    grid-column: 1 / -1;
+    padding: 0 0.75rem 0.75rem;
   }
 }
 

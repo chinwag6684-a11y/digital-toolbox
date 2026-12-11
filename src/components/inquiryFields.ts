@@ -1,0 +1,160 @@
+import type { OrderFlowType } from '../data/products'
+
+export type InquiryMode = 'order' | 'consultation' | 'general'
+
+export interface InquiryCategoryField {
+  key: string
+  label: string
+  type: 'text' | 'textarea' | 'select' | 'date' | 'number'
+  required: boolean
+  placeholder?: string
+  options?: string[]
+  fullWidth?: boolean
+}
+
+export const INQUIRY_FIELDS_BY_FLOW: Record<OrderFlowType, InquiryCategoryField[]> = {
+  'instant-download': [],
+  'custom-design': [
+    {
+      key: 'jenis_format',
+      label: 'Jenis / format yang diinginkan *',
+      type: 'text',
+      required: true,
+      placeholder: 'Contoh: undangan cetak A5, logo monogram, konten 12 feed',
+    },
+    {
+      key: 'tema_referensi',
+      label: 'Tema, gaya, atau referensi desain',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: rustic krem-cokelat, gaya minimalis hitam-putih',
+    },
+    {
+      key: 'bahan_spesifikasi',
+      label: 'Bahan & spesifikasi cetak (khusus cetak)',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: art carton 260gsm, laminasi doff',
+    },
+    {
+      key: 'jumlah',
+      label: 'Jumlah (khusus cetak)',
+      type: 'number',
+      required: false,
+      placeholder: 'Contoh: 300',
+    },
+    {
+      key: 'data_acara',
+      label: 'Data acara / nama & tanggal (bila undangan)',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: Akmal & Sinta, 14 Februari 2027, Bandung',
+    },
+    {
+      key: 'tautan_berkas',
+      label: 'Tautan foto / referensi yang sudah ada',
+      type: 'text',
+      required: false,
+      placeholder: 'https://… (Google Drive/dll — berkas lain menyusul setelah kami hubungi)',
+      fullWidth: true,
+    },
+  ],
+  'website-app-automation': [
+    {
+      key: 'tujuan',
+      label: 'Tujuan website / aplikasi / automation *',
+      type: 'textarea',
+      required: true,
+      placeholder: 'Contoh: company profile untuk menarik calon klien jasa konstruksi',
+      fullWidth: true,
+    },
+    {
+      key: 'fitur_utama',
+      label: 'Fitur utama yang dibutuhkan',
+      type: 'textarea',
+      required: false,
+      placeholder: 'Contoh: katalog produk, formulir penawaran, pembayaran online, dashboard admin',
+      fullWidth: true,
+    },
+    {
+      key: 'referensi',
+      label: 'Contoh referensi situs/aplikasi',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: tautan situs kompetitor yang Anda sukai',
+    },
+    {
+      key: 'domain_hosting',
+      label: 'Domain & hosting',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: sudah punya domain, hosting belum',
+    },
+    {
+      key: 'konten_siap',
+      label: 'Konten (teks & foto) sudah disiapkan?',
+      type: 'select',
+      required: false,
+      options: ['Sudah lengkap', 'Sebagian sudah ada', 'Belum — perlu bantuan'],
+    },
+    {
+      key: 'target_tanggal',
+      label: 'Target tanggal (perkiraan)',
+      type: 'date',
+      required: false,
+    },
+    {
+      key: 'perkiraan_anggaran',
+      label: 'Perkiraan anggaran (opsional)',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: Rp10–20 juta',
+    },
+  ],
+  'analysis-consultation': [
+    {
+      key: 'topik_fokus',
+      label: 'Topik / fokus yang ingin diperiksa *',
+      type: 'text',
+      required: true,
+      placeholder: 'Contoh: audit performa iklan Meta & SEO website',
+    },
+    {
+      key: 'data_tersedia',
+      label: 'Data / akses yang tersedia',
+      type: 'textarea',
+      required: false,
+      placeholder: 'Contoh: Google Analytics 4, Search Console, akses CMS (viewer)',
+      fullWidth: true,
+    },
+    {
+      key: 'tujuan_bisnis',
+      label: 'Tujuan bisnis 6–12 bulan',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: menaikkan leads dari kontak WhatsApp 2x lipat',
+    },
+    {
+      key: 'jadwal_preferensi',
+      label: 'Preferensi jadwal sesi *',
+      type: 'select',
+      required: true,
+      options: ['Senin–Jumat pagi', 'Senin–Jumat siang/sore', 'Akhir pekan', 'Fleksibel — ikuti jadwal tim'],
+    },
+    {
+      key: 'kompetitor',
+      label: 'Kompetitor utama (opsional)',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: nama bisnis/domain kompetitor',
+    },
+  ],
+}
+
+export function getInquiryFields(orderFlow?: OrderFlowType): InquiryCategoryField[] {
+  return orderFlow ? INQUIRY_FIELDS_BY_FLOW[orderFlow] : []
+}
+
+export function getModeForProduct(needsConsultation: boolean): InquiryMode {
+  return needsConsultation ? 'consultation' : 'order'
+}

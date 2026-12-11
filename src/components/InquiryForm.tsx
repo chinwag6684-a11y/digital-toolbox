@@ -2,6 +2,8 @@ import { useId, useState, type FormEvent } from 'react'
 import { submitInquiry, InquiryApiError, type InquiryResult } from '../lib/api/inquiry'
 import { formatJakartaDateTime } from '../lib/datetime'
 import { env } from '../lib/env'
+import type { OrderFlowType } from '../data/products'
+import { getInquiryFields, type InquiryMode } from './inquiryFields'
 import './InquiryForm.css'
 
 interface InquiryFormProps {
@@ -9,26 +11,42 @@ interface InquiryFormProps {
   productName?: string
   title: string
   description?: string
+  orderFlow?: OrderFlowType
+  mode?: InquiryMode
+  requirements?: string[]
 }
 
-type FieldErrors = Partial<Record<'contact_name' | 'business_name' | 'email' | 'phone' | 'message', string>>
+type FieldErrors = Record<string, string>
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_RE = /^[+0-9][0-9\s\-()]{4,29}$/
 
-export function InquiryForm({ productId = null, productName, title, description }: InquiryFormProps) {
+export function InquiryForm({
+  productId = null,
+  productName,
+  title,
+  description,
+  orderFlow,
+  mode = 'general',
+  requirements,
+}: InquiryFormProps) {
   const uid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const [contactName, setContactName] = useState('')
   const [businessName, setBusinessName] = useState('')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
+  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
   const [generalError, setGeneralError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState<InquiryResult | null>(null)
   const [submittedAt, setSubmittedAt] = useState<Date | null>(null)
+
+  const isOrder = mode === 'order'
+  const categoryFields = getInquiryFields(orderFlow)
 
   const fieldId = (name: string) => `inquiry-${uid}-${name}`
   const errorId = (name: string) => `inquiry-${uid}-${name}-error`
@@ -40,11 +58,43 @@ export function InquiryForm({ productId = null, productName, title, description 
     if (!email.trim()) next.email = 'Alamat email wajib diisi.'
     else if (!EMAIL_RE.test(email.trim())) next.email = 'Format email belum benar. Contoh: nama@bisnis.id.'
     if (businessName.trim().length > 150) next.business_name = 'Nama bisnis terlalu panjang (maksimal 150 karakter).'
-    if (phone.trim() && !PHONE_RE.test(phone.trim())) next.phone = 'Nomor HP/WhatsApp belum benar. Gunakan angka, spasi, tanda -, atau awalan +.'
-    if (!message.trim()) next.message = 'Ceritakan kebutuhan Anda terlebih dahulu.'
-    else if (message.trim().length < 10) next.message = 'Ceritakan kebutuhan Anda minimal 10 karakter agar kami bisa membantu dengan tepat.'
-    else if (message.trim().length > 2000) next.message = 'Pesan terlalu panjang (maksimal 2000 karakter). Ringkas lagi ya.'
+    if (!phone.trim() && isOrder) {
+      next.phone = 'Nomor HP/WhatsApp wajib diisi agar link/produk dapat dikirimkan ke Anda.'
+    } else if (phone.trim() && !PHONE_RE.test(phone.trim())) {
+      next.phone = 'Nomor HP/WhatsApp belum benar. Gunakan angka, spasi, tanda -, atau awalan +.'
+    }
+    for (const field of categoryFields) {
+      if (field.required && !(answers[field.key] ?? '').trim()) {
+        next[field.key] = `${field.label.replace(/\s*\*$/, '')} wajib diisi.`
+      }
+    }
+    if (isOrder && !consent) {
+      next.consent = 'Centang persetujuan kontak terlebih dahulu agar kami dapat menghubungi Anda.'
+    }
+    if (!isOrder) {
+      if (!message.trim()) next.message = 'Ceritakan kebutuhan Anda terlebih dahulu.'
+      else if (message.trim().length < 10) next.message = 'Ceritakan kebutuhan Anda minimal 10 karakter agar kami bisa membantu dengan tepat.'
+      else if (message.trim().length > 2000) next.message = 'Pesan terlalu panjang (maksimal 2000 karakter). Ringkas lagi ya.'
+    } else if (message.trim().length > 2000) {
+      next.message = 'Catatan terlalu panjang (maksimal 2000 karakter). Ringkas lagi ya.'
+    }
     return next
+  }
+
+  function buildMessage(): string {
+    const lines: string[] = []
+    if (productName && isOrder) lines.push(`Formulir pesanan produk: ${productName}`)
+    if (productName && mode === 'consultation') lines.push(`Permintaan konsultasi produk: ${productName}`)
+    for (const field of categoryFields) {
+      const value = (answers[field.key] ?? '').trim()
+      if (value) lines.push(`${field.label.replace(/\s*\*$/, '')}: ${value}`)
+    }
+    if (consent) lines.push('Persetujuan kontak via WhatsApp/email: Ya')
+    const note = message.trim()
+    if (note) lines.push(isOrder ? `Catatan: ${note}` : note)
+    let composed = lines.join('\n')
+    if (composed.length < 10) composed += '\nMohon dihubungi untuk tindak lanjut.'
+    return composed.slice(0, 2000)
   }
 
   async function handleSubmit(event: FormEvent) {
@@ -64,7 +114,7 @@ export function InquiryForm({ productId = null, productName, title, description 
         business_name: businessName.trim() ? businessName.trim() : null,
         email: email.trim(),
         phone: phone.trim() ? phone.trim() : null,
-        message: message.trim(),
+        message: buildMessage(),
         website,
       })
       setSuccess(result)
@@ -98,14 +148,20 @@ export function InquiryForm({ productId = null, productName, title, description 
     setEmail('')
     setPhone('')
     setMessage('')
+    setAnswers({})
+    setConsent(false)
     setWebsite('')
   }
 
   if (success) {
     return (
       <div className="inquiry-success" role="status">
-        <h3>✅ Permintaan Terkirim</h3>
-        <p>Terima kasih! Tim kami akan menghubungi Anda melalui email yang diberikan.</p>
+        <h3>{isOrder ? '✅ Pesanan Terkirim' : '✅ Permintaan Terkirim'}</h3>
+        <p>
+          {isOrder
+            ? 'Terima kasih! Tim kami akan menghubungi Anda melalui WhatsApp/email untuk konfirmasi pembayaran dan pengiriman akses produk.'
+            : 'Terima kasih! Tim kami akan menghubungi Anda melalui email yang diberikan.'}
+        </p>
         {success.reference_code && (
           <p>
             Nomor referensi Anda: <strong className="inquiry-reference">{success.reference_code}</strong>
@@ -121,7 +177,7 @@ export function InquiryForm({ productId = null, productName, title, description 
           <p className="inquiry-demo-note">Mode demo: data hanya tersimpan di mock sesi browser ini.</p>
         )}
         <button type="button" className="btn-outline" onClick={resetForm}>
-          Kirim Permintaan Lain
+          {isOrder ? 'Kirim Pesanan Lain' : 'Kirim Permintaan Lain'}
         </button>
       </div>
     )
@@ -135,6 +191,19 @@ export function InquiryForm({ productId = null, productName, title, description 
         <p className="inquiry-product">
           Produk: <strong>{productName}</strong>
         </p>
+      )}
+
+      {requirements && requirements.length > 0 && (
+        <div className="inquiry-requirements">
+          <p>
+            <strong>Yang perlu Anda siapkan:</strong>
+          </p>
+          <ul>
+            {requirements.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {generalError && (
@@ -196,7 +265,9 @@ export function InquiryForm({ productId = null, productName, title, description 
         </div>
 
         <div className="inquiry-field">
-          <label htmlFor={fieldId('phone')}>Nomor HP / WhatsApp</label>
+          <label htmlFor={fieldId('phone')}>
+            Nomor HP / WhatsApp{isOrder ? ' *' : ''}
+          </label>
           <input
             id={fieldId('phone')}
             type="tel"
@@ -206,6 +277,7 @@ export function InquiryForm({ productId = null, productName, title, description 
             onChange={(e) => setPhone(e.target.value)}
             aria-invalid={Boolean(errors.phone)}
             aria-describedby={errors.phone ? errorId('phone') : undefined}
+            required={isOrder}
           />
           {errors.phone && (
             <p className="field-error" id={errorId('phone')} role="alert">{errors.phone}</p>
@@ -213,19 +285,100 @@ export function InquiryForm({ productId = null, productName, title, description 
         </div>
       </div>
 
+      {categoryFields.length > 0 && (
+        <>
+          <h3 className="inquiry-section-title">Detail sesuai jenis produk</h3>
+          <div className="inquiry-grid">
+            {categoryFields.map((field) => (
+              <div
+                key={field.key}
+                className={`inquiry-field${field.fullWidth || field.type === 'textarea' ? ' inquiry-field-full' : ''}`}
+              >
+                <label htmlFor={fieldId(field.key)}>{field.label}</label>
+                {field.type === 'textarea' && (
+                  <textarea
+                    id={fieldId(field.key)}
+                    rows={3}
+                    placeholder={field.placeholder}
+                    value={answers[field.key] ?? ''}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    aria-invalid={Boolean(errors[field.key])}
+                    aria-describedby={errors[field.key] ? errorId(field.key) : undefined}
+                    required={field.required}
+                  />
+                )}
+                {field.type === 'select' && (
+                  <select
+                    id={fieldId(field.key)}
+                    value={answers[field.key] ?? ''}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    aria-invalid={Boolean(errors[field.key])}
+                    aria-describedby={errors[field.key] ? errorId(field.key) : undefined}
+                    required={field.required}
+                  >
+                    <option value="">— Pilih —</option>
+                    {(field.options ?? []).map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                )}
+                {(field.type === 'text' || field.type === 'date' || field.type === 'number') && (
+                  <input
+                    id={fieldId(field.key)}
+                    type={field.type}
+                    placeholder={field.placeholder}
+                    value={answers[field.key] ?? ''}
+                    onChange={(e) => setAnswers((prev) => ({ ...prev, [field.key]: e.target.value }))}
+                    aria-invalid={Boolean(errors[field.key])}
+                    aria-describedby={errors[field.key] ? errorId(field.key) : undefined}
+                    required={field.required}
+                  />
+                )}
+                {errors[field.key] && (
+                  <p className="field-error" id={errorId(field.key)} role="alert">{errors[field.key]}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <div className="inquiry-field">
-        <label htmlFor={fieldId('message')}>Ceritakan Kebutuhan Anda *</label>
+        <label htmlFor={fieldId('message')}>
+          {isOrder ? 'Catatan untuk tim kami (opsional)' : 'Ceritakan Kebutuhan Anda *'}
+        </label>
         <textarea
           id={fieldId('message')}
-          rows={5}
+          rows={isOrder ? 3 : 5}
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           aria-invalid={Boolean(errors.message)}
           aria-describedby={errors.message ? errorId('message') : undefined}
-          required
+          required={!isOrder}
         />
         {errors.message && (
           <p className="field-error" id={errorId('message')} role="alert">{errors.message}</p>
+        )}
+      </div>
+
+      <div className="inquiry-field inquiry-consent">
+        <label htmlFor={fieldId('consent')}>
+          <input
+            id={fieldId('consent')}
+            type="checkbox"
+            checked={consent}
+            onChange={(e) => setConsent(e.target.checked)}
+            aria-invalid={Boolean(errors.consent)}
+            aria-describedby={errors.consent ? errorId('consent') : undefined}
+            required={isOrder}
+          />
+          <span>
+            Saya bersedia dihubungi via WhatsApp dan/atau email mengenai {isOrder ? 'pesanan' : 'permintaan'} ini.
+            {isOrder ? ' *' : ''}
+          </span>
+        </label>
+        {errors.consent && (
+          <p className="field-error" id={errorId('consent')} role="alert">{errors.consent}</p>
         )}
       </div>
 
@@ -244,7 +397,7 @@ export function InquiryForm({ productId = null, productName, title, description 
       </div>
 
       <button type="submit" className="btn-primary btn-lg inquiry-submit" disabled={submitting}>
-        {submitting ? 'Mengirim…' : 'Kirim Permintaan'}
+        {submitting ? 'Mengirim…' : isOrder ? 'Kirim Pesanan' : 'Kirim Permintaan'}
       </button>
       <p className="inquiry-privacy-note">
         Data hanya digunakan untuk menindaklanjuti permintaan Anda. *wajib diisi

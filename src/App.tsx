@@ -5,6 +5,7 @@ import { ProductGrid } from './components/ProductGrid';
 import { ProductDetail } from './components/ProductDetail';
 import { ApiStatusIndicator } from './components/ApiStatusIndicator';
 import { InquiryForm } from './components/InquiryForm';
+import { InquiryDialog } from './components/InquiryDialog';
 import { CategoryFilterSkeleton, ProductGridSkeleton } from './components/Skeleton';
 import { ErrorState } from './components/ErrorBoundary';
 import { AdminAuthProvider, RequireAdmin } from './components/admin/AdminAuth';
@@ -39,6 +40,7 @@ const CURRENT_YEAR = new Date().getFullYear();
 function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
+  const [contactOpen, setContactOpen] = useState(false);
 
   const scrollToSection = (id: string) => {
     const element = document.getElementById(id);
@@ -67,14 +69,22 @@ function Navbar() {
           <a href="#" className="nav-link" role="menuitem" onClick={(e) => { e.preventDefault(); scrollToSection('tentang'); }}>Tentang</a>
         </div>
         <div className="nav-actions">
-          <a
-            href="#kontak"
+          <button
+            type="button"
             className="btn-primary"
-            onClick={(e) => { e.preventDefault(); scrollToSection('kontak'); }}
+            aria-haspopup="dialog"
+            onClick={() => setContactOpen(true)}
           >
             Hubungi Kami
-          </a>
+          </button>
         </div>
+        <InquiryDialog open={contactOpen} onClose={() => setContactOpen(false)} title="Hubungi Kami">
+          <InquiryForm
+            mode="general"
+            title="Hubungi Kami"
+            description="Punya pertanyaan umum atau butuh bantuan memilih? Kirim pesan di sini. Untuk produk tertentu, gunakan tombol Pesan Sekarang atau Minta Konsultasi pada kartu atau halaman produknya."
+          />
+        </InquiryDialog>
       </div>
     </nav>
   );
@@ -264,15 +274,32 @@ function HomePage() {
 }
 
 function ContactSection() {
+  const [contactOpen, setContactOpen] = useState(false);
+
   return (
-    <section id="kontak" className="inquiry-section" aria-label="Formulir hubungi kami">
+    <section id="kontak" className="inquiry-section" aria-label="Hubungi kami">
       <div className="container">
         <div className="inquiry-card">
-          <InquiryForm
-            title="Hubungi Kami"
-            description="Punya pertanyaan umum atau butuh bantuan memilih? Kirim pesan di sini. Untuk produk yang memerlukan konsultasi, gunakan tombol Minta Konsultasi di halaman produk terkait."
-          />
+          <h2 className="inquiry-title">Hubungi Kami</h2>
+          <p className="inquiry-description">
+            Punya pertanyaan umum atau belum menemukan produk yang cocok? Buka formulirnya — tim kami akan menghubungi Anda kembali.
+          </p>
+          <button
+            type="button"
+            className="btn-primary btn-lg"
+            aria-haspopup="dialog"
+            onClick={() => setContactOpen(true)}
+          >
+            💬 Buka Formulir Konsultasi
+          </button>
         </div>
+        <InquiryDialog open={contactOpen} onClose={() => setContactOpen(false)} title="Hubungi Kami">
+          <InquiryForm
+            mode="general"
+            title="Hubungi Kami"
+            description="Punya pertanyaan umum atau butuh bantuan memilih? Kirim pesan di sini. Untuk produk tertentu, gunakan tombol Pesan Sekarang atau Minta Konsultasi pada kartu atau halaman produknya."
+          />
+        </InquiryDialog>
       </div>
     </section>
   );

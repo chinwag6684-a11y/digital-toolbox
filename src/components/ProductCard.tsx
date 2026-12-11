@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   type Product,
@@ -7,6 +8,9 @@ import {
   getProductSlug,
   isConsultationProduct,
 } from '../data/products';
+import { InquiryDialog } from './InquiryDialog';
+import { InquiryForm } from './InquiryForm';
+import { getModeForProduct } from './inquiryFields';
 import './ProductCard.css';
 
 interface ProductCardProps {
@@ -14,11 +18,13 @@ interface ProductCardProps {
 }
 
 export function ProductCard({ product }: ProductCardProps) {
+  const [dialogOpen, setDialogOpen] = useState(false);
   const hasDiscount = product.originalPrice && product.originalPrice > product.price;
   const discountPercent = hasDiscount
     ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100)
     : 0;
   const needsConsultation = isConsultationProduct(product);
+  const mode = getModeForProduct(needsConsultation);
 
   return (
     <article className="product-card" data-product-id={product.id}>
@@ -54,6 +60,36 @@ export function ProductCard({ product }: ProductCardProps) {
           </div>
         </div>
       </Link>
+      <div className="product-card-actions">
+        <button
+          type="button"
+          className="btn-primary product-card-action"
+          aria-haspopup="dialog"
+          aria-label={`${needsConsultation ? 'Minta konsultasi untuk' : 'Pesan'} ${product.name}`}
+          onClick={() => setDialogOpen(true)}
+        >
+          {needsConsultation ? '💬 Minta Konsultasi' : '🛒 Pesan Sekarang'}
+        </button>
+      </div>
+      <InquiryDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={needsConsultation ? `Minta Konsultasi: ${product.name}` : `Pesan: ${product.name}`}
+      >
+        <InquiryForm
+          productId={product.id}
+          productName={product.name}
+          orderFlow={product.orderFlow}
+          mode={mode}
+          requirements={product.requirements}
+          title={needsConsultation ? 'Minta Konsultasi Produk Ini' : 'Formulir Pesanan'}
+          description={
+            needsConsultation
+              ? 'Produk ini memerlukan diskusi kebutuhan terlebih dahulu — ceritakan kebutuhan Anda, tim kami akan menghubungi Anda tanpa kewajiban membeli.'
+              : 'Isi data Anda untuk memesan produk ini. Tim kami akan menghubungi Anda via WhatsApp/email untuk konfirmasi pembayaran dan pengiriman.'
+          }
+        />
+      </InquiryDialog>
     </article>
   );
 }

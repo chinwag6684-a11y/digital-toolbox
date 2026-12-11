@@ -34,11 +34,13 @@ test.describe('Homepage', () => {
     await expect(page.locator('.product-card:has-text("Panduan Digital Marketing UMKM")')).toBeVisible()
   })
 
-  test('contact CTA scrolls to the general contact form', async ({ page }) => {
-    await page.getByRole('link', { name: 'Hubungi Kami' }).first().click()
-    await expect(page.locator('#kontak')).toBeInViewport()
-    await expect(page.getByRole('heading', { name: 'Hubungi Kami' })).toBeVisible()
+  test('contact CTA opens the consultation dialog (no always-visible form)', async ({ page }) => {
+    await expect(page.locator('.inquiry-form')).toHaveCount(0)
+    await page.getByRole('button', { name: 'Hubungi Kami' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByLabel(/Nama Lengkap/)).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 })
 
@@ -75,6 +77,18 @@ test.describe('Catalog Page', () => {
     await page.click('.product-card >> a.product-link')
     await expect(page.locator('.product-detail')).toBeVisible()
   })
+
+  test('card Pesan Sekarang button opens the order dialog', async ({ page }) => {
+    await expect(page.locator('.inquiry-form')).toHaveCount(0)
+    await page
+      .locator('.product-card:has-text("Panduan Digital Marketing UMKM")')
+      .getByRole('button', { name: /Pesan/ })
+      .click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Formulir Pesanan' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 })
 
 test.describe('Product Detail Page', () => {
@@ -104,14 +118,18 @@ test.describe('Product Detail Page', () => {
     await expect(page.locator('.demo-badge-large, .demo-notice').first()).toBeVisible()
   })
 
-  test('standard product hides the consultation form and offers the flow', async ({ page }) => {
+  test('standard product hides the form until Pesan Sekarang opens the order dialog', async ({ page }) => {
     await expect(page.locator('.inquiry-form')).toHaveCount(0)
-    await expect(page.getByRole('link', { name: 'Lihat Alur Pemesanan' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Lihat Alur Pemesanan' })).toBeVisible()
     await expect(page.getByText('Harga tetap dengan alur pemesanan standar')).toBeVisible()
+    await page.getByRole('button', { name: /Pesan Sekarang/ }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByLabel(/Nomor HP \/ WhatsApp/)).toBeVisible()
+    await expect(page.getByLabel(/Saya bersedia dihubungi/)).toBeVisible()
   })
 
   test('standard product action opens the ordering flow', async ({ page }) => {
-    await page.getByRole('link', { name: 'Lihat Alur Pemesanan' }).click()
+    await page.getByRole('button', { name: 'Lihat Alur Pemesanan' }).click()
     await expect(page.locator('.flow-steps')).toBeVisible()
   })
 
@@ -128,10 +146,13 @@ test.describe('Consultation Product Detail', () => {
     await page.waitForLoadState('networkidle')
   })
 
-  test('shows the consultation CTA and form only for consultation products', async ({ page }) => {
+  test('shows the consultation CTA; the form appears only after clicking it', async ({ page }) => {
     await expect(page.locator('.product-consultation-detail')).toHaveText('Butuh konsultasi')
-    await expect(page.getByRole('link', { name: /Minta Konsultasi/ })).toBeVisible()
-    await expect(page.locator('.inquiry-form')).toBeVisible()
+    await expect(page.locator('.inquiry-form')).toHaveCount(0)
+    await page.getByRole('button', { name: /Minta Konsultasi/ }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByLabel(/Topik \/ fokus/)).toBeVisible()
+    await expect(page.getByLabel(/Preferensi jadwal/)).toBeVisible()
   })
 
   test('inquiry form submits and shows a reference code and WIB time (demo mode)', async ({ page }) => {
@@ -141,8 +162,12 @@ test.describe('Consultation Product Detail', () => {
         new Promise((resolve) => setTimeout(resolve, 10000)),
       ])
     })
+    await page.getByRole('button', { name: /Minta Konsultasi/ }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.getByLabel(/Nama Lengkap/).fill('Tester E2E')
     await page.getByLabel(/^Email/).fill('tester@contoh.id')
+    await page.getByLabel(/Topik \/ fokus/).fill('Audit digital dan strategi pemasaran')
+    await page.getByLabel(/Preferensi jadwal/).selectOption({ index: 4 })
     await page.getByLabel(/Ceritakan Kebutuhan/).fill('Saya ingin konsultasi kebutuhan audit digital untuk usaha saya.')
     await page.getByRole('button', { name: 'Kirim Permintaan' }).click()
     await expect(page.getByText('Permintaan Terkirim')).toBeVisible({ timeout: 20000 })
@@ -151,6 +176,8 @@ test.describe('Consultation Product Detail', () => {
   })
 
   test('inquiry form shows validation messages', async ({ page }) => {
+    await page.getByRole('button', { name: /Minta Konsultasi/ }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
     await page.getByRole('button', { name: 'Kirim Permintaan' }).click()
     await expect(page.locator('.field-error').first()).toBeVisible()
   })

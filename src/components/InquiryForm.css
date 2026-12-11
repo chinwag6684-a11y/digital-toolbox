@@ -61,7 +61,8 @@
 }
 
 .inquiry-field input,
-.inquiry-field textarea {
+.inquiry-field textarea,
+.inquiry-field select {
   min-height: 44px;
   padding: 0.65rem 0.8rem;
   border: 1px solid var(--border);
@@ -69,15 +70,65 @@
   background: var(--bg);
   color: var(--text-h);
   font: inherit;
+  width: 100%;
+}
+
+.inquiry-field-full {
+  grid-column: 1 / -1;
+}
+
+.inquiry-section-title {
+  font-family: var(--heading);
+  color: var(--text-h);
+  font-size: 1.05rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.inquiry-requirements {
+  background: var(--accent-bg, #f6f0ff);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.inquiry-requirements p {
+  margin: 0 0 0.4rem;
+  color: var(--text-h);
+}
+
+.inquiry-requirements ul {
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--text);
+}
+
+.inquiry-consent label {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.inquiry-consent input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  flex: 0 0 auto;
+  margin-top: 0.15rem;
+  accent-color: var(--accent);
 }
 
 .inquiry-field input:focus,
-.inquiry-field textarea:focus {
+.inquiry-field textarea:focus,
+.inquiry-field select:focus {
   border-color: var(--accent);
 }
 
 .inquiry-field input[aria-invalid='true'],
-.inquiry-field textarea[aria-invalid='true'] {
+.inquiry-field textarea[aria-invalid='true'],
+.inquiry-field select[aria-invalid='true'] {
   border-color: #c0362c;
 }
 

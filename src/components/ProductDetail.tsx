@@ -16,6 +16,8 @@ import { useCatalogProduct, useCatalogProducts } from '../lib/catalog/hooks';
 import { ProductDetailSkeleton } from './Skeleton';
 import { ErrorState } from './ErrorBoundary';
 import { InquiryForm } from './InquiryForm';
+import { InquiryDialog } from './InquiryDialog';
+import { getModeForProduct } from './inquiryFields';
 import './ProductDetail.css';
 
 type TabName = 'ringkasan' | 'alur' | 'detail';
@@ -23,6 +25,7 @@ type TabName = 'ringkasan' | 'alur' | 'detail';
 export function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [activeTab, setActiveTabState] = useState<TabName>('ringkasan');
+  const [dialogOpen, setDialogOpen] = useState(false);
   const productQuery = useCatalogProduct(slug ?? '');
   const product = productQuery.data ?? null;
   const relatedQuery = useCatalogProducts(product?.category ?? 'all', '', Boolean(product));
@@ -161,19 +164,24 @@ export function ProductDetail() {
               )}
 
               <div className="product-actions">
-                {needsConsultation ? (
-                  <a className="btn-primary btn-lg" href="#inquiry">
-                    💬 Minta Konsultasi
-                  </a>
-                ) : (
-                  <a
-                    className="btn-primary btn-lg"
-                    href="#product-flow"
-                    onClick={() => setActiveTabState('alur')}
-                  >
-                    Lihat Alur Pemesanan
-                  </a>
-                )}
+                <button
+                  type="button"
+                  className="btn-primary btn-lg"
+                  aria-haspopup="dialog"
+                  onClick={() => setDialogOpen(true)}
+                >
+                  {needsConsultation ? '💬 Minta Konsultasi' : '🛒 Pesan Sekarang'}
+                </button>
+                <button
+                  type="button"
+                  className="btn-outline btn-lg"
+                  onClick={() => {
+                    setActiveTabState('alur');
+                    document.getElementById('product-flow')?.scrollIntoView({ behavior: 'smooth' });
+                  }}
+                >
+                  Lihat Alur Pemesanan
+                </button>
                 <Link className="btn-outline btn-lg" to="/katalog">
                   Lihat Produk Lain
                 </Link>
@@ -394,20 +402,25 @@ export function ProductDetail() {
         </div>
       </section>
 
-      {needsConsultation && (
-        <section id="inquiry" className="inquiry-section" aria-label="Formulir permintaan konsultasi produk">
-          <div className="container">
-            <div className="inquiry-card">
-              <InquiryForm
-                productId={product.id}
-                productName={product.name}
-                title="Minta Konsultasi Produk Ini"
-                description="Ceritakan kebutuhan Anda — tim kami akan menghubungi Anda untuk konsultasi awal tanpa kewajiban membeli."
-              />
-            </div>
-          </div>
-        </section>
-      )}
+      <InquiryDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={needsConsultation ? `Minta Konsultasi: ${product.name}` : `Pesan: ${product.name}`}
+      >
+        <InquiryForm
+          productId={product.id}
+          productName={product.name}
+          orderFlow={product.orderFlow}
+          mode={getModeForProduct(needsConsultation)}
+          requirements={product.requirements}
+          title={needsConsultation ? 'Minta Konsultasi Produk Ini' : 'Formulir Pesanan'}
+          description={
+            needsConsultation
+              ? 'Produk ini memerlukan diskusi kebutuhan terlebih dahulu — ceritakan kebutuhan Anda, tim kami akan menghubungi Anda tanpa kewajiban membeli.'
+              : 'Isi data Anda untuk memesan produk ini. Tim kami akan menghubungi Anda via WhatsApp/email untuk konfirmasi pembayaran dan pengiriman.'
+          }
+        />
+      </InquiryDialog>
 
       {related.length > 0 && (
         <section className="related-products" aria-label="Produk terkait">

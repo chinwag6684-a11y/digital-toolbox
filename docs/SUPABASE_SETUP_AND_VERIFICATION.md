@@ -1,6 +1,6 @@
 # Supabase Setup & Verification — Digital Toolbox
 
-Dokumen ini adalah prosedur operasional untuk menerapkan `supabase/migrations/0001–0004`, men-deploy Edge Function `create-inquiry`, dan menjalankan verifikasi keamanan **TC-15..TC-19** pada project Supabase nyata. Semua langkah di bawah belum dijalankan pada repo ini karena project belum ter-link dan `.env` belum terisi.
+Dokumen ini adalah prosedur operasional untuk menerapkan `supabase/migrations/0001–0005`, men-deploy Edge Function `create-inquiry`, dan menjalankan verifikasi keamanan **TC-15..TC-19** pada project Supabase nyata. Semua langkah di bawah belum dijalankan pada repo ini karena project belum ter-link dan `.env` belum terisi.
 
 > Jangan menempelkan service role key, password database, atau anon key mentah ke chat/commit. Simpan hanya di secret manager/Supabase Dashboard dan `.env` lokal yang di-ignore.
 
@@ -29,7 +29,8 @@ Yang diharapkan setelah `db push`:
 - Tabel: `profiles`, `categories`, `products`, `product_plans`, `inquiries`, `inquiry_events`.
 - RLS aktif pada keenam tabel.
 - Trigger `set_products_published_at` mengisi `published_at` saat status menjadi `published`.
-- Tidak ada seed produk produksi (sesuai `DATABASE_SPECIFICATION.md` §8).
+- RPC `admin_update_inquiry` (migration `0005_inquiry_workflow.sql`) tersedia untuk workflow inquiry admin.
+- Tidak ada seed produk produksi (sesuai `DATABASE_SPECIFICATION.md` §8). Sampai kategori/produk `published` diisi (§5), etalase Supabase akan kosong — perilaku benar, bukan bug.
 
 Verifikasi cepat di SQL Editor:
 
