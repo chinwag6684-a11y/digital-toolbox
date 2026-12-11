@@ -2,6 +2,8 @@
 
 > **CATATAN (Phase 2, 2026-12-11):** Penomoran fase pada dokumen ini (Fase 0–6 internal) berbeda dari `docs/ROADMAP.md` yang kini dinyatakan kanonik. Status implementasi terkini: `docs/AUDIT_REPORT.md` §6–§7 dan `docs/BRD_SRS.md` §6. Backend final adalah Supabase (D-02), bukan API eksternal/MySQL lama.
 
+> **STATUS TERKINI (2026-12-11, Phase 5 selesai level kode):** Fase kanonik 0 selesai; Fase 1–3 selesai dikerjakan dari sisi repo (Supabase client/env, migration `0001–0005`, Edge Function `create-inquiry`, katalog slug, dialog form Pesan/Konsultasi per kategori, admin CRUD produk/paket/kategori, workflow inquiry + export CSV, SEO dasar, CI + workflow staging, runbook). Gate formal Fase 1–3 **belum** lulus karena satu blocker eksternal: project Supabase belum dibuat pemilik (langkah di `docs/SUPABASE_SETUP_AND_VERIFICATION.md`) — sampai itu dilakukan, aplikasi berjalan dalam mode demo MSW di development. Keputusan A-01..A-05 di tabel bawah adalah arsip Fase 0 lama dan **tidak** berlaku lagi; acuan aktif adalah `docs/DECISION_LOG.md` (D-02 Supabase, D-05 inquiry-first, D-08 admin-only, D-09 IDR, D-10 WIB; D-06 pembayaran masih OPEN).
+
 ## Ringkasan Eksekutif
 
 **Fase 0 (Audit dan Kontrak) selesai. Fase 1 (Storefront dan katalog) UI selesai. Testing setup (A-06, A-07) selesai.** 

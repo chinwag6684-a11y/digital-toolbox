@@ -84,6 +84,7 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 - **Acceptance criteria:** Sesuai F-05/F-06 termasuk slug unik, validasi harga custom_quote, dan penolakan hapus kategori berisi.
 - **Test:** e2e admin terhadap project dev; uji negatif role.
 - **Risiko:** Sedang.
+- **Status 2026-12-11:** **Dilaksanakan (kode + demo MSW); verifikasi Supabase nyata menunggu project.** Halaman Produk kini memiliki form Tambah/Ubah produk (dialog) dengan editor paket (nama, tipe billing, harga — `custom_quote` tanpa harga, fitur per baris), validasi slug/nama/harga, status draft/published/archived, dan featured; kategori dikelola di `/admin/kategori` (buat + aktif/nonaktif; kategori tidak dihapus permanen dari UI dan penonaktifan kategori yang masih berisi produk ditolak dengan pesan jelas). Jalur Supabase memakai tabel `products`/`product_plans`/`categories` dengan RLS admin; jalur demo memakai handler MSW `/admin/products` dan `/admin/categories` (in-memory sesi dev). Belum diuji: CRUD terhadap project Supabase nyata dan seed katalog produksi (belum ada `seed.sql`).
 
 ## IMP-09 — Admin workflow inquiry & dashboard nyata
 
@@ -112,6 +113,7 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 - **Dependency:** IMP-05..IMP-10 + **project Supabase & akun Cloudflare pemilik proyek (blocker eksternal)**.
 - **Acceptance criteria:** Smoke test DESIGN runbook §5 lulus di staging; tidak ada secret pada bundle/log; prosedur rollback tertulis telah dicoba pada deploy staging.
 - **Risiko:** Tinggi bila langsung production — karena itu hanya staging; production deployment tetap memerlukan persetujuan eksplisit terpisah (aturan B.14 tidak digantikan delegasi umum).
+- **Status 2026-12-11:** **Persiapan di repo selesai; eksekusi staging menunggu project Supabase + akun Cloudflare pemilik.** `docs/DEPLOYMENT_RUNBOOK.md` diperbarui dengan fakta aktual (`wrangler deploy` Worker+aset, `VITE_*` tertanam saat build wajib rebuild, rollback `wrangler rollback`/redeploy commit sebelumnya, export CSV admin sebagai cadangan). GitHub Actions tersedia: `ci.yml` (lint+test+build+e2e Chromium pada push/PR) dan `deploy-staging.yml` (`workflow_dispatch` manual; secret `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` diisi pemilik di Settings repo). Smoke test staging dan uji rollback nyata belum dijalankan.
 
 ## Urutan eksekusi dan status
 
@@ -123,11 +125,11 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 | 4 | IMP-04 Edge Function (kode) | Dilaksanakan (kode); deploy menunggu project |
 | 5 | IMP-06 Form inquiry | Dilaksanakan (UI + demo handler) |
 | 6 | IMP-07 (auth Supabase + demo-guard) | Dilaksanakan (kode); uji auth/RLS nyata menunggu project |
-| 7 | IMP-10 e2e UI | Dilaksanakan untuk cakupan UI aktual (30/30 Chromium) |
+| 7 | IMP-10 e2e UI | Dilaksanakan untuk cakupan UI aktual (35/35 Chromium) |
 | 8 | IMP-05 (adapter + slug) | Dilaksanakan (kode); verifikasi terhadap data Supabase menunggu project |
-| 9 | IMP-08 (daftar + status + filter produk) | Dilaksanakan sebagian; form CRUD lengkap menunggu project |
+| 9 | IMP-08 (CRUD produk/paket/kategori) | Dilaksanakan (kode + demo MSW); verifikasi Supabase nyata menunggu project |
 | 10 | IMP-09 workflow inquiry | Dilaksanakan (demo MSW + jalur Supabase); uji Supabase nyata menunggu project |
-| 11 | IMP-11 Staging | Menunggu project + akun hosting |
+| 11 | IMP-11 Staging | Persiapan repo selesai (CI + workflow staging + runbook); eksekusi menunggu project + akun hosting pemilik |
 
 DT-001 dan DT-002 selesai pada Phase 1–2; DT-003 selesai melalui IMP-02; DT-004 = IMP-03; DT-005 = IMP-03+IMP-11 verifikasi; DT-006/DT-007/DT-008 = IMP-05; DT-009 = IMP-06; DT-010 = IMP-08; DT-011 = IMP-09; DT-012 = IMP-10+IMP-11.
 

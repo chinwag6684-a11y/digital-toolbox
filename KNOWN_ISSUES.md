@@ -2,6 +2,8 @@
 
 > **ARSIP HISTORIS (Phase 2, 2026-12-11):** Sebagian isi file ini sudah usang (mis. framework uji kini tersedia, server lokal terverifikasi berjalan). Kondisi aktual, risiko, dan daftar gap terkini berada di `docs/AUDIT_REPORT.md`. Blocker lama K-01 s.d. K-07 terkait backend eksternal gugur seiring keputusan D-02 Supabase (D-16).
 
+> **STATUS TERKINI (2026-12-11):** Seluruh pekerjaan sisi-repo (Phase 5 IMP-01..IMP-11 level kode/persiapan, Fase 1–3 roadmap) selesai. Blocker yang benar-benar tersisa hanya eksternal milik pemilik proyek: (1) pembuatan project Supabase + penerapan migration `0001–0005` + deploy Edge Function + pengisian `.env` lokal (prosedur `docs/SUPABASE_SETUP_AND_VERIFICATION.md`); (2) akun Cloudflare + secret GitHub Actions untuk staging (IMP-11). Keputusan pembayaran D-06 masih OPEN dan tidak menghalangi MVP inquiry-first. Item K-01..K-10 di bawah adalah arsip Fase 0–1 dan tidak lagi menjadi daftar masalah aktif.
+
 ## Tujuan
 
 Catat masalah dan blocker berdasarkan bukti repo dan output command aktual. Fase 0 selesai; pekerjaan Fase 1 UI sedang berlangsung. File ini diperbarui seiring berkembangnya proyek.

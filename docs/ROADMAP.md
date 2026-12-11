@@ -6,10 +6,12 @@
 
 | Fase | Status |
 |---|---|
-| Fase 0 — Discovery dan fondasi | ✅ Selesai (baseline docs + `AUDIT_REPORT.md` + finalisasi keputusan Phase 2; D-06/D-08/D-09 tetap OPEN tercatat) |
-| Fase 1 — Foundation | 🟡 Sebagian — audit selesai, struktur dipertahankan, env helper ada; Supabase, migration awal, RLS, seed **belum** |
-| Fase 2 — Catalog & inquiry | ⚪ Belum dimulai resmi — katalog demo statis ada sebagai prototipe; inquiry end-to-end belum ada |
-| Fase 3 — Stabilization & launch | ⚪ Belum dimulai |
+| Fase 0 — Discovery dan fondasi | ✅ Selesai (baseline docs + `AUDIT_REPORT.md` + finalisasi keputusan Phase 2; D-06 tetap OPEN tidak menghalangi MVP) |
+| Fase 1 — Foundation | 🟡 Kode selesai; gate belum lulus — migration `0001–0005`, RLS, Supabase client, dan Edge Function `create-inquiry` tertulis & teruji lokal (demo MSW), tetapi **belum diterapkan ke project Supabase** (menunggu pemilik membuat project, lihat `SUPABASE_SETUP_AND_VERIFICATION.md`) |
+| Fase 2 — Catalog & inquiry | 🟡 Kode selesai; gate belum lulus — katalog slug, dialog form per kategori (Pesan/Konsultasi), admin CRUD produk/paket/kategori, workflow inquiry, dashboard, dan export CSV berjalan penuh di demo dan jalur Supabase ditulis; **alur end-to-end terhadap Supabase nyata belum teruji** |
+| Fase 3 — Stabilization & launch | 🟡 Persiapan di repo selesai; gate belum lulus — QA responsif/aksesibilitas dasar dan e2e hijau, SEO dasar (meta + Open Graph), CI GitHub Actions, workflow staging Cloudflare (manual), runbook dengan rollback kini tersedia; **staging/deploy nyata menunggu project Supabase + akun Cloudflare pemilik** |
+
+**Update status 2026-12-11 (Phase 5 batch 1–4 + IMP-08 + Fase 3 prep):** seluruh pekerjaan yang dapat diselesaikan dari dalam repo telah dikerjakan (IMP-01 s.d. IMP-10 selesai pada level kode/demo; IMP-11 selesai pada level persiapan). Satu-satunya pekerjaan tersisa adalah langkah eksternal milik pemilik proyek: membuat project Supabase, menerapkan migration, mengisi katalog awal, membuat admin pertama, men-deploy Edge Function, lalu menjalankan workflow staging — semuanya terdokumentasi langkah demi langkah di `docs/SUPABASE_SETUP_AND_VERIFICATION.md` §1–§9 dan `docs/DEPLOYMENT_RUNBOOK.md`. Gate fase dinyatakan lulus hanya setelah langkah eksternal itu dijalankan dan diverifikasi (TC-15..TC-19, TC-27..TC-33, smoke staging).
 
 ## Fase 0 — Discovery dan fondasi
 Output: brief, kebutuhan, arsitektur, data model, UI blueprint, keputusan, risk register, instruksi agent, laporan audit.
