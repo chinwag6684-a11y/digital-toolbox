@@ -76,8 +76,15 @@ export function AdminProductForm({
     categories.find((c) => c.slug === product?.category)?.id ?? categories.find((c) => c.isActive)?.id ?? ''
 
   const [name, setName] = useState(product?.name ?? '')
-  const [slug, setSlug] = useState(product?.slug ?? '')
-  const [slugTouched, setSlugTouched] = useState(Boolean(product?.slug))
+  // Slug produk lama dipertahankan apa adanya. Produk lama tanpa slug
+  // (mis. data seed/demo) mendapat slug valid turunan namanya agar dapat
+  // disimpan tanpa mengetik slug manual. Slug produk yang sudah ada tidak
+  // pernah diganti diam-diam saat nama diedit (slugTouched selalu true
+  // untuk produk existing); hanya produk baru yang slug-nya mengikuti nama.
+  const [slug, setSlug] = useState(
+    product?.slug?.trim() ? product.slug : product ? slugify(product.name) : '',
+  )
+  const [slugTouched, setSlugTouched] = useState(Boolean(product))
   const [categoryValue, setCategoryValue] = useState(initialCategory)
   const [productType, setProductType] = useState<AdminProductType>(
     product?.orderFlow === 'instant-download'

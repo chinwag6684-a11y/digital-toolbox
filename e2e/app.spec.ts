@@ -438,14 +438,23 @@ test.describe('Admin product & category CRUD (demo)', () => {
     await expect(page.getByRole('dialog')).toBeVisible()
     const eventTypesValue = await page.getByLabel(/Jenis acara\/desain/).inputValue()
     expect(eventTypesValue).toContain('Pernikahan')
-    await page.getByLabel(/Slug \(URL\)/).fill('desain-kartu-undangan-cetak-premium')
+    // Produk seed lama tidak memiliki slug: form menyediakan slug valid
+    // turunan nama produk tanpa admin mengetiknya manual.
+    await expect(page.getByLabel(/Slug \(URL\)/)).toHaveValue('desain-kartu-undangan-cetak-premium')
+    // Mengedit nama tidak boleh diam-diam mengganti slug yang sudah ada.
+    await page.getByLabel(/Nama produk/).fill('Desain Kartu Undangan Cetak Premium Revisi')
+    await expect(page.getByLabel(/Slug \(URL\)/)).toHaveValue('desain-kartu-undangan-cetak-premium')
     await page.getByLabel(/Estimasi pengerjaan/).fill('5 hari kerja')
     await page.getByRole('button', { name: 'Simpan Perubahan' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
 
-    await undanganRow.scrollIntoViewIfNeeded()
-    await undanganRow.getByRole('button', { name: /^Ubah / }).click()
+    const renamedRow = page.locator('.admin-product-row', {
+      hasText: 'Desain Kartu Undangan Cetak Premium Revisi',
+    })
+    await renamedRow.scrollIntoViewIfNeeded()
+    await renamedRow.getByRole('button', { name: /^Ubah / }).click()
     await expect(page.getByLabel(/Estimasi pengerjaan/)).toHaveValue('5 hari kerja')
+    await expect(page.getByLabel(/Slug \(URL\)/)).toHaveValue('desain-kartu-undangan-cetak-premium')
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
