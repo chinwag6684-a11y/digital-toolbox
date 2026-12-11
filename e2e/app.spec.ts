@@ -93,6 +93,22 @@ test.describe('Catalog Page', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
+
+  test('undangan digital card opens invitation order dialog without print fields', async ({ page }) => {
+    await page
+      .locator('.product-card:has-text("Desain Undangan Digital Pernikahan")')
+      .getByRole('button', { name: /Pesan/ })
+      .click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator('.inquiry-order-summary')).toContainText('Ringkasan pilihan')
+    await expect(page.locator('.inquiry-order-summary')).toContainText('tidak termasuk pencetakan')
+    await expect(page.getByLabel(/Jenis acara/)).toBeVisible()
+    await expect(page.getByLabel(/Nama yang dicantumkan/)).toBeVisible()
+    await expect(page.getByLabel(/Alamat pengiriman/)).toHaveCount(0)
+    await expect(page.getByLabel(/Nama Bisnis/)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 })
 
 test.describe('Product Detail Page', () => {
@@ -407,6 +423,31 @@ test.describe('Admin product & category CRUD (demo)', () => {
     await expect(
       page.locator('.admin-product-row', { hasText: 'Produk Diedit E2E' }),
     ).toBeVisible({ timeout: 15000 })
+  })
+
+  test('admin undangan details load and persist on edit (demo)', async ({ page }) => {
+    await loginAdmin(page)
+    await page.getByRole('link', { name: 'Produk', exact: true }).click()
+    await expect(page.locator('.admin-product-row').first()).toBeVisible({ timeout: 15000 })
+
+    const undanganRow = page.locator('.admin-product-row', {
+      hasText: 'Desain Kartu Undangan Cetak Premium',
+    })
+    await undanganRow.scrollIntoViewIfNeeded()
+    await undanganRow.getByRole('button', { name: /^Ubah / }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    const eventTypesValue = await page.getByLabel(/Jenis acara\/desain/).inputValue()
+    expect(eventTypesValue).toContain('Pernikahan')
+    await page.getByLabel(/Slug \(URL\)/).fill('desain-kartu-undangan-cetak-premium')
+    await page.getByLabel(/Estimasi pengerjaan/).fill('5 hari kerja')
+    await page.getByRole('button', { name: 'Simpan Perubahan' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await undanganRow.scrollIntoViewIfNeeded()
+    await undanganRow.getByRole('button', { name: /^Ubah / }).click()
+    await expect(page.getByLabel(/Estimasi pengerjaan/)).toHaveValue('5 hari kerja')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('category with products cannot be deactivated; empty category can', async ({ page }) => {

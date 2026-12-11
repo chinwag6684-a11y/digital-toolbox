@@ -4,11 +4,12 @@ import { formatJakartaDateTime } from '../lib/datetime'
 import { env } from '../lib/env'
 import {
   EBOOK_ACCESS_LABELS,
+  UNDANGAN_FULFILLMENT_LABELS,
   formatRupiah,
   type OrderFlowType,
   type Product,
 } from '../data/products'
-import { getInquiryFields, type InquiryMode } from './inquiryFields'
+import { getInquiryFields, getUndanganDesainFields, type InquiryMode } from './inquiryFields'
 import './InquiryForm.css'
 
 interface InquiryFormProps {
@@ -54,14 +55,19 @@ export function InquiryForm({
   const [submittedAt, setSubmittedAt] = useState<Date | null>(null)
 
   const isOrder = mode === 'order'
-  const categoryFields = getInquiryFields(orderFlow)
+  // Undangan & Desain memakai field intake khusus kategori (bukan field
+  // generik custom-design); kategori custom-design lain tidak berubah.
+  const isUndanganOrder = isOrder && product?.category === 'undangan-desain'
+  const categoryFields = isUndanganOrder
+    ? getUndanganDesainFields(product?.undanganDesainDetails)
+    : getInquiryFields(orderFlow)
 
   // Ebook: ringkasan produk/paket/harga dari data katalog (bukan input klien)
   // dan hanya data nama/email/WhatsApp yang diminta. Harga tidak pernah
   // dikirim klien — yang dikirim hanya plan_id; server memvalidasi paket
   // milik produk (Edge Function create-inquiry) bila backend aktif.
   const isEbookOrder = isOrder && product?.category === 'ebook'
-  const pricedPlans = isEbookOrder
+  const pricedPlans = isEbookOrder || isUndanganOrder
     ? (product?.plans ?? []).filter(
         (plan) => plan.billingType !== 'custom_quote' && plan.priceAmount !== null,
       )
@@ -92,8 +98,8 @@ export function InquiryForm({
     if (isOrder && !consent) {
       next.consent = 'Centang persetujuan kontak terlebih dahulu agar kami dapat menghubungi Anda.'
     }
-    if (isEbookOrder && pricedPlans.length > 0 && !selectedPlan) {
-      next.plan = 'Paket ebook wajib dipilih.'
+    if ((isEbookOrder || isUndanganOrder) && pricedPlans.length > 0 && !selectedPlan) {
+      next.plan = 'Paket wajib dipilih.'
     }
     if (!isOrder) {
       if (!message.trim()) next.message = 'Ceritakan kebutuhan Anda terlebih dahulu.'
@@ -108,7 +114,7 @@ export function InquiryForm({
   function buildMessage(): string {
     const lines: string[] = []
     if (productName && isOrder) lines.push(`Formulir pesanan produk: ${productName}`)
-    if (isEbookOrder && selectedPlan) lines.push(`Paket dipilih: ${selectedPlan.name}`)
+    if ((isEbookOrder || isUndanganOrder) && selectedPlan) lines.push(`Paket dipilih: ${selectedPlan.name}`)
     if (productName && mode === 'consultation') lines.push(`Permintaan konsultasi produk: ${productName}`)
     for (const field of categoryFields) {
       const value = (answers[field.key] ?? '').trim()
@@ -134,7 +140,7 @@ export function InquiryForm({
     try {
       const result = await submitInquiry({
         product_id: productId,
-        plan_id: isEbookOrder ? selectedPlan?.id ?? null : null,
+        plan_id: isEbookOrder || isUndanganOrder ? selectedPlan?.id ?? null : null,
         contact_name: contactName.trim(),
         business_name: businessName.trim() ? businessName.trim() : null,
         email: email.trim(),
@@ -278,6 +284,82 @@ export function InquiryForm({
         </div>
       )}
 
+      {isUndanganOrder && product && (
+        <div className="inquiry-order-summary">
+          <p>
+            <strong>Ringkasan pilihan</strong>
+          </p>
+          {pricedPlans.length > 1 ? (
+            <div className="inquiry-field">
+              <label htmlFor={fieldId('plan')}>Paket *</label>
+              <select
+                id={fieldId('plan')}
+                value={selectedPlan?.id ?? ''}
+                onChange={(e) => setSelectedPlanId(e.target.value)}
+                aria-invalid={Boolean(errors.plan)}
+                aria-describedby={errors.plan ? errorId('plan') : undefined}
+                required
+              >
+                {pricedPlans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name} — {formatRupiah(plan.priceAmount ?? 0)}
+                  </option>
+                ))}
+              </select>
+              {errors.plan && (
+                <p className="field-error" id={errorId('plan')} role="alert">{errors.plan}</p>
+              )}
+            </div>
+          ) : selectedPlan ? (
+            <p>Paket: <strong>{selectedPlan.name}</strong></p>
+          ) : null}
+          <p>
+            Harga:{' '}
+            <strong>
+              {selectedPlan ? formatRupiah(selectedPlan.priceAmount ?? 0) : (product.priceLabel ?? formatRupiah(product.price))}
+            </strong>
+          </p>
+          <ul>
+            {product.undanganDesainDetails?.estimatedDuration ? (
+              <li>Estimasi pengerjaan: {product.undanganDesainDetails.estimatedDuration}</li>
+            ) : product.estimatedDays > 0 ? (
+              <li>Estimasi pengerjaan: ±{product.estimatedDays} hari</li>
+            ) : product.estimatedText ? (
+              <li>Estimasi pengerjaan: {product.estimatedText}</li>
+            ) : null}
+            <li>
+              Revisi:{' '}
+              {product.undanganDesainDetails?.revisionLimit
+                ? product.undanganDesainDetails.revisionLimit
+                : product.revisionPolicy}
+            </li>
+            {product.undanganDesainDetails && (
+              <li>Hasil: {UNDANGAN_FULFILLMENT_LABELS[product.undanganDesainDetails.fulfillmentType]}</li>
+            )}
+            {product.undanganDesainDetails?.designVariants && (
+              <li>Pilihan desain: {product.undanganDesainDetails.designVariants}</li>
+            )}
+            {product.undanganDesainDetails?.printSpecs && (
+              <li>Spesifikasi cetak: {product.undanganDesainDetails.printSpecs}</li>
+            )}
+            {product.undanganDesainDetails?.requiresPreview && (
+              <li>Pratinjau akhir akan dikirim untuk persetujuan Anda sebelum produksi dimulai.</li>
+            )}
+          </ul>
+          {product.undanganDesainDetails?.fulfillmentType === 'digital' && (
+            <p className="inquiry-order-summary-note">
+              Hasil berupa file digital/siap cetak — tidak termasuk pencetakan, finishing, atau pengiriman
+              barang fisik.
+            </p>
+          )}
+          <p className="inquiry-order-summary-note">
+            Pembayaran dilakukan dengan transfer manual penuh setelah pesanan Anda diterima — instruksi
+            pembayaran resmi akan dikirim tim kami, dan pengerjaan dimulai setelah bukti transfer
+            diverifikasi admin. Tidak ada pembayaran otomatis pada formulir ini.
+          </p>
+        </div>
+      )}
+
       {requirements && requirements.length > 0 && (
         <div className="inquiry-requirements">
           <p>
@@ -315,7 +397,7 @@ export function InquiryForm({
           )}
         </div>
 
-        {!isEbookOrder && (
+        {!(isEbookOrder || isUndanganOrder) && (
           <div className="inquiry-field">
             <label htmlFor={fieldId('business_name')}>Nama Bisnis / Usaha</label>
             <input
@@ -430,7 +512,7 @@ export function InquiryForm({
         </>
       )}
 
-      {!isEbookOrder && (
+      {!(isEbookOrder || isUndanganOrder) && (
         <div className="inquiry-field">
           <label htmlFor={fieldId('message')}>
             {isOrder ? 'Catatan untuk tim kami (opsional)' : 'Ceritakan Kebutuhan Anda *'}

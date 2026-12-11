@@ -1,5 +1,5 @@
 import type { ApiResponse } from '../api/client'
-import type { BillingType, EbookDetails, Product } from '../../data/products'
+import type { BillingType, EbookDetails, Product, UndanganDesainDetails } from '../../data/products'
 import { mapSupabaseProductRow, type SupabaseProductRow } from '../catalog/catalog'
 
 export type AdminProductStatus = 'draft' | 'published' | 'archived'
@@ -25,6 +25,8 @@ export interface AdminProductInput {
   plans: AdminProductPlanInput[]
   /** Detail khusus ebook; wajib null untuk kategori selain Ebook. */
   ebookDetails: EbookDetails | null
+  /** Konfigurasi khusus undangan/desain; wajib null untuk kategori selain Undangan & Desain. */
+  undanganDesainDetails: UndanganDesainDetails | null
 }
 
 export interface AdminCategory {
@@ -53,6 +55,7 @@ const ADMIN_PRODUCT_SELECT = [
   'target_industries',
   'featured',
   'ebook_details',
+  'undangan_desain_details',
   'published_at',
   'status',
   'category_id',
@@ -130,6 +133,7 @@ function toProductRow(input: AdminProductInput) {
     status: input.status,
     featured: input.featured,
     ebook_details: input.ebookDetails,
+    undangan_desain_details: input.undanganDesainDetails,
     target_industries: input.targetIndustries,
   }
 }

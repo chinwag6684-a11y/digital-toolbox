@@ -1,5 +1,12 @@
 import { useId, useState, type FormEvent } from 'react'
-import { EBOOK_ACCESS_LABELS, type BillingType, type EbookAccessMethod, type Product } from '../../data/products'
+import {
+  EBOOK_ACCESS_LABELS,
+  UNDANGAN_FULFILLMENT_LABELS,
+  type BillingType,
+  type EbookAccessMethod,
+  type Product,
+  type UndanganFulfillmentType,
+} from '../../data/products'
 import type {
   AdminCategory,
   AdminProductInput,
@@ -40,6 +47,9 @@ const TYPE_OPTIONS: Array<{ value: AdminProductType; label: string }> = [
 ]
 const EBOOK_ACCESS_OPTIONS = (
   Object.entries(EBOOK_ACCESS_LABELS) as Array<[EbookAccessMethod, string]>
+).map(([value, label]) => ({ value, label }))
+const UNDANGAN_FULFILLMENT_OPTIONS = (
+  Object.entries(UNDANGAN_FULFILLMENT_LABELS) as Array<[UndanganFulfillmentType, string]>
 ).map(([value, label]) => ({ value, label }))
 
 function parseOptionalPositiveInt(value: string): number | null {
@@ -117,6 +127,23 @@ export function AdminProductForm({
       : String(existingEbook.downloadExpiryDays),
   )
 
+  const isUndanganCategory = selectedCategorySlug === 'undangan-desain'
+  const existingUndangan = product?.undanganDesainDetails ?? null
+  const [undanganEventTypes, setUndanganEventTypes] = useState(existingUndangan?.eventTypes ?? '')
+  const [undanganResultFormat, setUndanganResultFormat] = useState(existingUndangan?.resultFormat ?? '')
+  const [undanganFulfillment, setUndanganFulfillment] = useState<UndanganFulfillmentType | ''>(
+    existingUndangan?.fulfillmentType ?? '',
+  )
+  const [undanganVariants, setUndanganVariants] = useState(existingUndangan?.designVariants ?? '')
+  const [undanganPrintSpecs, setUndanganPrintSpecs] = useState(existingUndangan?.printSpecs ?? '')
+  const [undanganRevisionLimit, setUndanganRevisionLimit] = useState(existingUndangan?.revisionLimit ?? '')
+  const [undanganRequiresPreview, setUndanganRequiresPreview] = useState(
+    Boolean(existingUndangan?.requiresPreview),
+  )
+  const [undanganEstimatedDuration, setUndanganEstimatedDuration] = useState(
+    existingUndangan?.estimatedDuration ?? '',
+  )
+
   const fieldId = (field: string) => `admin-product-${uid}-${field}`
   const errorId = (field: string) => `admin-product-${uid}-${field}-error`
 
@@ -152,6 +179,26 @@ export function AdminProductForm({
         if (value.trim() && parseOptionalPositiveInt(value) === null) next[key] = message
       }
       if (ebookContents.length > 500) next.ebook_contents = 'Isi paket maksimal 500 karakter.'
+    }
+    if (isUndanganCategory) {
+      if (!undanganEventTypes.trim()) next.undangan_event_types = 'Jenis acara/desain wajib diisi.'
+      else if (undanganEventTypes.trim().length > 200) {
+        next.undangan_event_types = 'Jenis acara/desain maksimal 200 karakter.'
+      }
+      if (!undanganFulfillment) next.undangan_fulfillment = 'Tipe hasil wajib dipilih.'
+      if (
+        (undanganFulfillment === 'cetak' || undanganFulfillment === 'digital-dan-cetak') &&
+        !undanganPrintSpecs.trim()
+      ) {
+        next.undangan_print_specs = 'Spesifikasi cetak wajib diisi untuk produk hasil cetak fisik.'
+      }
+      if (undanganResultFormat.length > 200) next.undangan_result_format = 'Format hasil maksimal 200 karakter.'
+      if (undanganVariants.length > 500) next.undangan_variants = 'Pilihan/varian desain maksimal 500 karakter.'
+      if (undanganPrintSpecs.length > 300) next.undangan_print_specs = 'Spesifikasi cetak maksimal 300 karakter.'
+      if (undanganRevisionLimit.length > 200) next.undangan_revision = 'Ketentuan revisi maksimal 200 karakter.'
+      if (undanganEstimatedDuration.length > 100) {
+        next.undangan_estimated = 'Estimasi pengerjaan maksimal 100 karakter.'
+      }
     }
     plans.forEach((plan, index) => {
       if (!meaningfulPlans.includes(plan)) return
@@ -193,6 +240,18 @@ export function AdminProductForm({
             accessMethod: ebookAccessMethod as EbookAccessMethod,
             maxDownloads: parseOptionalPositiveInt(ebookMaxDownloads),
             downloadExpiryDays: parseOptionalPositiveInt(ebookExpiryDays),
+          }
+        : null,
+      undanganDesainDetails: isUndanganCategory
+        ? {
+            eventTypes: undanganEventTypes.trim(),
+            resultFormat: undanganResultFormat.trim(),
+            fulfillmentType: undanganFulfillment as UndanganFulfillmentType,
+            designVariants: undanganVariants.trim(),
+            printSpecs: undanganPrintSpecs.trim(),
+            revisionLimit: undanganRevisionLimit.trim(),
+            requiresPreview: undanganRequiresPreview,
+            estimatedDuration: undanganEstimatedDuration.trim(),
           }
         : null,
       plans: meaningfulPlans.map((plan) => ({
@@ -483,6 +542,134 @@ export function AdminProductForm({
                 aria-describedby={errors.ebook_expiry_days ? errorId('ebook_expiry_days') : undefined}
               />
               {renderError('ebook_expiry_days')}
+            </div>
+          </div>
+        </>
+      )}
+
+      {isUndanganCategory && (
+        <>
+          <h3 className="admin-form-subtitle">Konfigurasi Undangan &amp; Desain</h3>
+          <p className="admin-form-hint">
+            Paket file digital/siap cetak tidak mencakup pencetakan atau pengiriman fisik, kecuali produk
+            ini secara eksplisit menawarkan hasil cetak pada tipe hasil di bawah.
+          </p>
+          <div className="admin-form-grid">
+            <div className="admin-form-field admin-form-field-full">
+              <label htmlFor={fieldId('undangan_event_types')}>Jenis acara/desain *</label>
+              <input
+                id={fieldId('undangan_event_types')}
+                type="text"
+                placeholder="Contoh: Pernikahan, khitanan, ulang tahun, company gathering"
+                value={undanganEventTypes}
+                onChange={(e) => setUndanganEventTypes(e.target.value)}
+                aria-invalid={Boolean(errors.undangan_event_types)}
+                aria-describedby={errors.undangan_event_types ? errorId('undangan_event_types') : undefined}
+                required
+              />
+              {renderError('undangan_event_types')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('undangan_fulfillment')}>Tipe hasil *</label>
+              <select
+                id={fieldId('undangan_fulfillment')}
+                value={undanganFulfillment}
+                onChange={(e) => setUndanganFulfillment(e.target.value as UndanganFulfillmentType)}
+                aria-invalid={Boolean(errors.undangan_fulfillment)}
+                aria-describedby={errors.undangan_fulfillment ? errorId('undangan_fulfillment') : undefined}
+                required
+              >
+                <option value="">— Pilih tipe hasil —</option>
+                {UNDANGAN_FULFILLMENT_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {renderError('undangan_fulfillment')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('undangan_result_format')}>Format hasil</label>
+              <input
+                id={fieldId('undangan_result_format')}
+                type="text"
+                placeholder="Contoh: Gambar JPG/PNG, halaman web, video MP4"
+                value={undanganResultFormat}
+                onChange={(e) => setUndanganResultFormat(e.target.value)}
+                aria-invalid={Boolean(errors.undangan_result_format)}
+                aria-describedby={errors.undangan_result_format ? errorId('undangan_result_format') : undefined}
+              />
+              {renderError('undangan_result_format')}
+            </div>
+
+            <div className="admin-form-field admin-form-field-full">
+              <label htmlFor={fieldId('undangan_variants')}>Pilihan/varian desain</label>
+              <textarea
+                id={fieldId('undangan_variants')}
+                rows={2}
+                placeholder="Contoh: Tema elegan, rustic krem-cokelat, modern minimalis (satu per baris atau koma)"
+                value={undanganVariants}
+                onChange={(e) => setUndanganVariants(e.target.value)}
+                aria-invalid={Boolean(errors.undangan_variants)}
+                aria-describedby={errors.undangan_variants ? errorId('undangan_variants') : undefined}
+              />
+              {renderError('undangan_variants')}
+            </div>
+
+            <div className="admin-form-field admin-form-field-full">
+              <label htmlFor={fieldId('undangan_print_specs')}>Spesifikasi cetak (bila ada)</label>
+              <input
+                id={fieldId('undangan_print_specs')}
+                type="text"
+                placeholder="Contoh: Art carton 260gsm, A5/A6, laminasi doff — atau spesifikasi file siap cetak"
+                value={undanganPrintSpecs}
+                onChange={(e) => setUndanganPrintSpecs(e.target.value)}
+                aria-invalid={Boolean(errors.undangan_print_specs)}
+                aria-describedby={errors.undangan_print_specs ? errorId('undangan_print_specs') : undefined}
+              />
+              {renderError('undangan_print_specs')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('undangan_revision')}>Ketentuan revisi</label>
+              <input
+                id={fieldId('undangan_revision')}
+                type="text"
+                placeholder="Contoh: 2 kali revisi desain mayor"
+                value={undanganRevisionLimit}
+                onChange={(e) => setUndanganRevisionLimit(e.target.value)}
+                aria-invalid={Boolean(errors.undangan_revision)}
+                aria-describedby={errors.undangan_revision ? errorId('undangan_revision') : undefined}
+              />
+              {renderError('undangan_revision')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('undangan_estimated')}>Estimasi pengerjaan</label>
+              <input
+                id={fieldId('undangan_estimated')}
+                type="text"
+                placeholder="Contoh: 3–5 hari kerja"
+                value={undanganEstimatedDuration}
+                onChange={(e) => setUndanganEstimatedDuration(e.target.value)}
+                aria-invalid={Boolean(errors.undangan_estimated)}
+                aria-describedby={errors.undangan_estimated ? errorId('undangan_estimated') : undefined}
+              />
+              {renderError('undangan_estimated')}
+            </div>
+
+            <div className="admin-form-field admin-form-field-full admin-form-check">
+              <label htmlFor={fieldId('undangan_preview')}>
+                <input
+                  id={fieldId('undangan_preview')}
+                  type="checkbox"
+                  checked={undanganRequiresPreview}
+                  onChange={(e) => setUndanganRequiresPreview(e.target.checked)}
+                />
+                <span>Pratinjau akhir wajib disetujui pelanggan sebelum produksi/cetak dimulai</span>
+              </label>
             </div>
           </div>
         </>

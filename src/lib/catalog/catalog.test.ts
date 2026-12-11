@@ -6,7 +6,12 @@ import {
   getProductSlug,
   isConsultationProduct,
 } from '../../data/products'
-import { filterDemoProducts, mapSupabaseProductRow, normalizeEbookDetails } from './catalog'
+import {
+  filterDemoProducts,
+  mapSupabaseProductRow,
+  normalizeEbookDetails,
+  normalizeUndanganDesainDetails,
+} from './catalog'
 
 describe('Catalog slug helpers', () => {
   it('creates a unique, URL-safe slug for every demo product', () => {
@@ -183,5 +188,62 @@ describe('Ebook details normalization', () => {
       ebook_details: validDetails,
     }
     expect(mapSupabaseProductRow(otherRow)?.ebookDetails).toBeNull()
+  })
+})
+
+describe('Undangan & Desain details normalization', () => {
+  const validDetails = {
+    eventTypes: 'Pernikahan, khitanan',
+    resultFormat: 'Gambar JPG/PNG + halaman web',
+    fulfillmentType: 'digital-dan-cetak',
+    designVariants: 'Elegan, rustic',
+    printSpecs: 'Art carton 260gsm A5',
+    revisionLimit: '2 kali revisi',
+    requiresPreview: true,
+    estimatedDuration: '3–5 hari kerja',
+  }
+
+  it('normalizes a valid undangan_desain_details object', () => {
+    expect(normalizeUndanganDesainDetails(validDetails)).toEqual(validDetails)
+  })
+
+  it('rejects missing event types / invalid fulfillment and non-objects', () => {
+    expect(normalizeUndanganDesainDetails(null)).toBeNull()
+    expect(normalizeUndanganDesainDetails({ ...validDetails, eventTypes: ' ' })).toBeNull()
+    expect(normalizeUndanganDesainDetails({ ...validDetails, fulfillmentType: 'kurir' })).toBeNull()
+  })
+
+  it('coerces requiresPreview strictly to boolean true', () => {
+    expect(
+      normalizeUndanganDesainDetails({ ...validDetails, requiresPreview: 'yes' })?.requiresPreview,
+    ).toBe(false)
+  })
+
+  it('maps undangan_desain_details only for the undangan-desain category', () => {
+    const base = {
+      id: 'p-2',
+      name: 'Undangan Pernikahan Digital',
+      slug: 'undangan-digital',
+      short_description: 'Ringkas.',
+      description: 'Lengkap.',
+      product_type: 'template',
+      target_industries: [] as string[],
+      featured: false,
+      published_at: '2026-12-11T00:00:00.000Z',
+      product_plans: [],
+    }
+    const undanganRow = {
+      ...base,
+      categories: { id: 'c-3', name: 'Undangan & Desain', slug: 'undangan-desain', is_active: true },
+      undangan_desain_details: validDetails,
+    }
+    expect(mapSupabaseProductRow(undanganRow)?.undanganDesainDetails).toEqual(validDetails)
+
+    const otherRow = {
+      ...base,
+      categories: { id: 'c-2', name: 'Ebook', slug: 'ebook', is_active: true },
+      undangan_desain_details: validDetails,
+    }
+    expect(mapSupabaseProductRow(otherRow)?.undanganDesainDetails).toBeNull()
   })
 })

@@ -985,6 +985,12 @@
   margin: 1.5rem 0 0.75rem;
 }
 
+.admin-form-hint {
+  color: var(--text);
+  margin: 0 0 1rem;
+  max-width: 65ch;
+}
+
 .admin-form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;

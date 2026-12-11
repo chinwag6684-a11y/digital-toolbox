@@ -68,6 +68,41 @@ export const EBOOK_ACCESS_LABELS: Record<EbookAccessMethod, string> = {
   'tautan-wetransfer': 'Tautan WeTransfer setelah pembayaran terverifikasi',
 };
 
+/** Bentuk hasil produk Undangan & Desain. `digital` = file digital/siap cetak, tanpa cetak/pengiriman fisik. */
+export type UndanganFulfillmentType = 'digital' | 'cetak' | 'digital-dan-cetak';
+
+export const UNDANGAN_FULFILLMENT_LABELS: Record<UndanganFulfillmentType, string> = {
+  digital: 'Digital saja (file digital/siap cetak — tidak termasuk cetak atau pengiriman fisik)',
+  cetak: 'Cetak saja (hasil fisik dikirim ke alamat pelanggan)',
+  'digital-dan-cetak': 'Digital + cetak (file digital dan hasil fisik dikirim)',
+};
+
+/**
+ * Konfigurasi khusus produk kategori Undangan & Desain. Disimpan sebagai
+ * satu objek (kolom `undangan_desain_details` jsonb pada products / field
+ * produk pada demo); produk kategori lain selalu null/tidak diisi.
+ * File digital/siap cetak tidak mencakup pencetakan atau pengiriman fisik
+ * kecuali fulfillmentType secara eksplisit menyatakan cetak.
+ */
+export interface UndanganDesainDetails {
+  /** Jenis acara/desain yang dilayani, mis. "Pernikahan, khitanan, ulang tahun". Wajib. */
+  eventTypes: string;
+  /** Format hasil, mis. "Gambar JPG/PNG, halaman web, video MP4". */
+  resultFormat: string;
+  /** Digital, cetak fisik, atau keduanya. Wajib. */
+  fulfillmentType: UndanganFulfillmentType;
+  /** Pilihan/varian desain yang tersedia untuk dipilih pelanggan. */
+  designVariants: string;
+  /** Spesifikasi cetak bila ada (bahan/ukuran/finishing file siap cetak). */
+  printSpecs: string;
+  /** Ketentuan jumlah revisi, mis. "2 kali revisi desain mayor". */
+  revisionLimit: string;
+  /** Pratinjau akhir wajib disetujui pelanggan sebelum produksi/cetak. */
+  requiresPreview: boolean;
+  /** Estimasi pengerjaan, mis. "3–5 hari kerja". */
+  estimatedDuration: string;
+}
+
 export interface Product {
   id: string;
   /** Slug publik untuk route `/produk/:slug`. Data demo memakai slug turunan nama. */
@@ -109,6 +144,8 @@ export interface Product {
   requiresConsultation?: boolean;
   /** Detail khusus ebook; hanya terisi pada produk kategori Ebook. */
   ebookDetails?: EbookDetails | null;
+  /** Konfigurasi khusus undangan/desain; hanya terisi pada kategori Undangan & Desain. */
+  undanganDesainDetails?: UndanganDesainDetails | null;
 }
 
 export const CATEGORIES: { id: ProductCategory; name: string; icon: string }[] = [
@@ -206,6 +243,16 @@ export const PRODUCTS: Product[] = [
     ],
     revisionPolicy: 'Termasuk 2 kali revisi desain mayor (tata letak, warna, foto). Revisi teks minor tidak terbatas. Revisi tambahan: Rp 50.000/kali.',
     deliveryMethod: 'Link undangan online dikirim via Email/WhatsApp. File sumber (HTML/CSS) dikirim via Google Drive setelah final.',
+    undanganDesainDetails: {
+      eventTypes: 'Pernikahan',
+      resultFormat: 'Halaman web undangan digital + gambar untuk WhatsApp',
+      fulfillmentType: 'digital',
+      designVariants: 'Tema elegan, rustic, modern minimalis',
+      printSpecs: '',
+      revisionLimit: '2 kali revisi desain mayor',
+      requiresPreview: false,
+      estimatedDuration: '3 hari kerja',
+    },
     tags: ['custom', 'rsvp-online', 'hosting-gratis'],
   },
   {
@@ -236,6 +283,16 @@ export const PRODUCTS: Product[] = [
     ],
     revisionPolicy: 'Termasuk 3 kali revisi desain. Revisi setelah file disetujui "siap cetak": biaya ulang desain 50%. File final dikirim setelah persetujuan tertulis via WhatsApp/Email.',
     deliveryMethod: 'File digital dikirim via Google Drive/WeTransfer. CATATAN: Hasil berupa file desain digital/siap cetak. TIDAK termasuk pencetakan, finishing, maupun pengiriman barang fisik.',
+    undanganDesainDetails: {
+      eventTypes: 'Pernikahan, acara resmi, ulang tahun',
+      resultFormat: 'File siap cetak PDF + file sumber desain',
+      fulfillmentType: 'digital',
+      designVariants: 'Premium UV/foil, klasik elegan',
+      printSpecs: 'A6 (105x148mm) atau 5x7 inch, PDF 300 DPI CMYK + bleed 3mm',
+      revisionLimit: '3 kali revisi desain',
+      requiresPreview: true,
+      estimatedDuration: '4 hari kerja',
+    },
     tags: ['siap-cetak', 'vektor', 'premium'],
   },
   {

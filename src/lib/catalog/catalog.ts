@@ -11,6 +11,8 @@ import {
   type Product,
   type ProductCategory,
   type ProductPlan,
+  type UndanganDesainDetails,
+  type UndanganFulfillmentType,
 } from '../../data/products'
 
 /**
@@ -46,6 +48,7 @@ const PRODUCT_SELECT = [
   'target_industries',
   'featured',
   'ebook_details',
+  'undangan_desain_details',
   'published_at',
   'category_id',
   'categories!inner(id,name,slug,is_active)',
@@ -79,6 +82,7 @@ export interface SupabaseProductRow {
   target_industries: string[] | null
   featured: boolean
   ebook_details?: unknown
+  undangan_desain_details?: unknown
   published_at: string | null
   status?: string
   category_id?: string
@@ -164,6 +168,36 @@ export function normalizeEbookDetails(value: unknown): EbookDetails | null {
   }
 }
 
+const UNDANGAN_FULFILLMENT_TYPES: UndanganFulfillmentType[] = [
+  'digital',
+  'cetak',
+  'digital-dan-cetak',
+]
+
+/**
+ * Normalisasi `undangan_desain_details` jsonb dari database. Mengembalikan
+ * null bila data tidak valid (jenis acara + tipe hasil wajib), bukan menebak.
+ */
+export function normalizeUndanganDesainDetails(value: unknown): UndanganDesainDetails | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const eventTypes = toTrimmedString(record.eventTypes, 200)
+  const fulfillmentType = record.fulfillmentType
+  if (!eventTypes || !UNDANGAN_FULFILLMENT_TYPES.includes(fulfillmentType as UndanganFulfillmentType)) {
+    return null
+  }
+  return {
+    eventTypes,
+    resultFormat: toTrimmedString(record.resultFormat, 200),
+    fulfillmentType: fulfillmentType as UndanganFulfillmentType,
+    designVariants: toTrimmedString(record.designVariants, 500),
+    printSpecs: toTrimmedString(record.printSpecs, 300),
+    revisionLimit: toTrimmedString(record.revisionLimit, 200),
+    requiresPreview: record.requiresPreview === true,
+    estimatedDuration: toTrimmedString(record.estimatedDuration, 100),
+  }
+}
+
 function normalizePriceAmount(value: number | string | null): number | null {
   if (value === null || value === '') return null
   const parsed = typeof value === 'number' ? value : Number(value)
@@ -234,6 +268,10 @@ export function mapSupabaseProductRow(row: SupabaseProductRow): Product | null {
     tags: industries,
     plans,
     ebookDetails: category.slug === 'ebook' ? normalizeEbookDetails(row.ebook_details) : null,
+    undanganDesainDetails:
+      category.slug === 'undangan-desain'
+        ? normalizeUndanganDesainDetails(row.undangan_desain_details)
+        : null,
   }
 }
 

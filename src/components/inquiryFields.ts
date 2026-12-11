@@ -1,4 +1,4 @@
-import type { OrderFlowType } from '../data/products'
+import type { OrderFlowType, UndanganDesainDetails } from '../data/products'
 
 export type InquiryMode = 'order' | 'consultation' | 'general'
 
@@ -157,4 +157,91 @@ export function getInquiryFields(orderFlow?: OrderFlowType): InquiryCategoryFiel
 
 export function getModeForProduct(needsConsultation: boolean): InquiryMode {
   return needsConsultation ? 'consultation' : 'order'
+}
+
+/**
+ * Field intake khusus kategori Undangan & Desain (mode order). Field cetak
+ * (bahan/ukuran/jumlah/alamat) hanya disertakan bila produk secara eksplisit
+ * menawarkan hasil cetak fisik; produk digital/siap cetak tidak menampilkannya.
+ * Unggah berkas nyata belum tersedia — foto memakai tautan yang sudah ada,
+ * tim meminta berkas melalui kontak setelah pesanan diterima.
+ */
+export function getUndanganDesainFields(
+  details: UndanganDesainDetails | null | undefined,
+): InquiryCategoryField[] {
+  const fields: InquiryCategoryField[] = [
+    {
+      key: 'jenis_acara',
+      label: 'Jenis acara *',
+      type: 'text',
+      required: true,
+      placeholder: 'Contoh: Pernikahan, khitanan, ulang tahun',
+    },
+    {
+      key: 'nama_dicantumkan',
+      label: 'Nama yang dicantumkan pada undangan *',
+      type: 'text',
+      required: true,
+      placeholder: 'Contoh: Akmal & Sinta',
+    },
+    {
+      key: 'tanggal_acara',
+      label: 'Tanggal & waktu acara *',
+      type: 'text',
+      required: true,
+      placeholder: 'Contoh: Sabtu, 14 Februari 2027, 10.00 WIB',
+    },
+    {
+      key: 'lokasi_acara',
+      label: 'Lokasi atau tautan acara *',
+      type: 'text',
+      required: true,
+      placeholder: 'Contoh: Gedung Serbaguna Melati, Bandung — atau tautan Google Maps',
+    },
+    {
+      key: 'teks_undangan',
+      label: 'Teks/detail tambahan pada undangan',
+      type: 'textarea',
+      required: false,
+      placeholder: 'Contoh: susunan acara, dress code, ucapan terima kasih',
+      fullWidth: true,
+    },
+    {
+      key: 'tautan_foto',
+      label: 'Tautan foto/referensi yang sudah ada',
+      type: 'text',
+      required: false,
+      placeholder: 'https://… (unggah berkas dilakukan setelah tim menghubungi Anda)',
+      fullWidth: true,
+    },
+  ]
+
+  if (details?.fulfillmentType === 'cetak' || details?.fulfillmentType === 'digital-dan-cetak') {
+    fields.push(
+      {
+        key: 'bahan_ukuran_cetak',
+        label: 'Bahan & ukuran cetak *',
+        type: 'text',
+        required: true,
+        placeholder: 'Contoh: Art carton 260gsm, A5',
+      },
+      {
+        key: 'jumlah_cetak',
+        label: 'Jumlah cetak *',
+        type: 'number',
+        required: true,
+        placeholder: 'Contoh: 300',
+      },
+      {
+        key: 'alamat_pengiriman',
+        label: 'Alamat pengiriman *',
+        type: 'textarea',
+        required: true,
+        placeholder: 'Nama penerima, jalan, kelurahan/kecamatan, kota, kode pos, nomor HP aktif',
+        fullWidth: true,
+      },
+    )
+  }
+
+  return fields
 }

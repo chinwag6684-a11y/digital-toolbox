@@ -6,6 +6,7 @@ import {
   getCategoryIcon,
   type EbookDetails,
   type OrderFlowType,
+  type UndanganDesainDetails,
   type Product,
   type ProductCategory,
 } from '../../data/products'
@@ -114,6 +115,10 @@ function buildDemoProduct(input: AdminProductInput, existing?: Product): Product
     plans,
     ebookDetails:
       input.categoryValue === 'ebook' && input.ebookDetails ? { ...input.ebookDetails } : null,
+    undanganDesainDetails:
+      input.categoryValue === 'undangan-desain' && input.undanganDesainDetails
+        ? { ...input.undanganDesainDetails }
+        : null,
   }
 }
 
@@ -142,6 +147,42 @@ function validateEbookDetails(details: EbookDetails | null | undefined): string 
   return null
 }
 
+const UNDANGAN_FULFILLMENT_TYPES = ['digital', 'cetak', 'digital-dan-cetak']
+
+function validateUndanganDesainDetails(
+  details: UndanganDesainDetails | null | undefined,
+): string | null {
+  if (!details) return 'Konfigurasi undangan/desain wajib diisi: jenis acara dan tipe hasil.'
+  if (!details.eventTypes?.trim() || details.eventTypes.trim().length > 200) {
+    return 'Jenis acara/desain wajib diisi (maksimal 200 karakter).'
+  }
+  if (!UNDANGAN_FULFILLMENT_TYPES.includes(details.fulfillmentType)) {
+    return 'Tipe hasil undangan/desain belum dipilih dengan benar.'
+  }
+  if (
+    (details.fulfillmentType === 'cetak' || details.fulfillmentType === 'digital-dan-cetak') &&
+    !details.printSpecs?.trim()
+  ) {
+    return 'Spesifikasi cetak wajib diisi untuk produk dengan hasil cetak fisik.'
+  }
+  if (details.resultFormat && details.resultFormat.length > 200) {
+    return 'Format hasil terlalu panjang (maksimal 200 karakter).'
+  }
+  if (details.designVariants && details.designVariants.length > 500) {
+    return 'Pilihan/varian desain terlalu panjang (maksimal 500 karakter).'
+  }
+  if (details.printSpecs && details.printSpecs.length > 300) {
+    return 'Spesifikasi cetak terlalu panjang (maksimal 300 karakter).'
+  }
+  if (details.revisionLimit && details.revisionLimit.length > 200) {
+    return 'Ketentuan revisi terlalu panjang (maksimal 200 karakter).'
+  }
+  if (details.estimatedDuration && details.estimatedDuration.length > 100) {
+    return 'Estimasi pengerjaan terlalu panjang (maksimal 100 karakter).'
+  }
+  return null
+}
+
 function validateProductInput(input: Partial<AdminProductInput>, excludeId?: string): string | null {
   if (!input.name?.trim()) return 'Nama produk wajib diisi.'
   if (!input.slug || !SLUG_RE.test(input.slug)) return 'Slug belum benar. Gunakan huruf kecil, angka, dan tanda hubung.'
@@ -153,6 +194,10 @@ function validateProductInput(input: Partial<AdminProductInput>, excludeId?: str
   if (input.categoryValue === 'ebook') {
     const ebookError = validateEbookDetails(input.ebookDetails)
     if (ebookError) return ebookError
+  }
+  if (input.categoryValue === 'undangan-desain') {
+    const undanganError = validateUndanganDesainDetails(input.undanganDesainDetails)
+    if (undanganError) return undanganError
   }
   if (adminProductStore.some((p) => p.slug === input.slug && p.id !== excludeId)) {
     return 'Slug sudah dipakai produk demo lain. Gunakan slug yang berbeda.'
