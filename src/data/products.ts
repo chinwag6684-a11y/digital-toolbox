@@ -103,6 +103,54 @@ export interface UndanganDesainDetails {
   estimatedDuration: string;
 }
 
+/** Jenis website yang ditawarkan. */
+export type WebsiteType =
+  | 'one-page'
+  | 'profil-usaha'
+  | 'link-in-bio'
+  | 'reservasi-sederhana'
+  | 'lainnya';
+
+export const WEBSITE_TYPE_LABELS: Record<WebsiteType, string> = {
+  'one-page': 'One-page / landing page',
+  'profil-usaha': 'Profil usaha / company profile',
+  'link-in-bio': 'Link-in-bio',
+  'reservasi-sederhana': 'Reservasi sederhana',
+  lainnya: 'Lainnya (diskusikan kebutuhan)',
+};
+
+/** Status domain/hosting pada paket. Tidak pernah menyimpan kredensial akses. */
+export type WebsiteDomainHostingStatus = 'termasuk' | 'tidak-termasuk' | 'opsional';
+
+export const WEBSITE_DOMAIN_HOSTING_LABELS: Record<WebsiteDomainHostingStatus, string> = {
+  termasuk: 'Domain/hosting termasuk dalam paket',
+  'tidak-termasuk': 'Domain/hosting tidak termasuk — pelanggan menyiapkan sendiri',
+  opsional: 'Domain/hosting opsional — dapat ditambahkan sesuai kebutuhan',
+};
+
+/**
+ * Konfigurasi khusus produk kategori Website. Disimpan sebagai satu objek
+ * (kolom `website_details` jsonb pada products / field produk pada demo);
+ * produk kategori lain selalu null/tidak diisi. Tidak ada field kata sandi,
+ * token, atau API key dalam konfigurasi ini.
+ */
+export interface WebsiteDetails {
+  /** Jenis website. Wajib. */
+  websiteType: WebsiteType;
+  /** Jumlah halaman bila berlaku; null = tidak dinyatakan sebagai angka tunggal. */
+  pageCount: number | null;
+  /** Fitur/ruang lingkup yang termasuk dalam paket. */
+  packageScope: string;
+  /** Materi yang perlu disediakan pelanggan (teks, gambar, logo, dll.). */
+  customerMaterials: string;
+  /** Status domain/hosting pada paket. Wajib. */
+  domainHostingStatus: WebsiteDomainHostingStatus;
+  /** Estimasi pengerjaan, mis. "7 hari kerja". */
+  estimatedDuration: string;
+  /** Ketentuan revisi, mis. "2x revisi per tahap". */
+  revisionLimit: string;
+}
+
 export interface Product {
   id: string;
   /** Slug publik untuk route `/produk/:slug`. Data demo memakai slug turunan nama. */
@@ -146,6 +194,8 @@ export interface Product {
   ebookDetails?: EbookDetails | null;
   /** Konfigurasi khusus undangan/desain; hanya terisi pada kategori Undangan & Desain. */
   undanganDesainDetails?: UndanganDesainDetails | null;
+  /** Konfigurasi khusus website; hanya terisi pada kategori Website. */
+  websiteDetails?: WebsiteDetails | null;
 }
 
 export const CATEGORIES: { id: ProductCategory; name: string; icon: string }[] = [
@@ -325,6 +375,15 @@ export const PRODUCTS: Product[] = [
     ],
     revisionPolicy: 'Phase 1 (Wireframe/Struktur): 2x revisi. Phase 2 (Desain UI): 2x revisi. Phase 3 (Development): revisi konten tidak terbatas, revisi fungsional tambahan ditagih per jam (Rp 150.000/jam).',
     deliveryMethod: 'Website di-deploy ke hosting gratis (Vercel/Netlify/Cloudflare Pages). Akses repo & CMS dikirim via Email. Domain custom dikonfigurasi bersama via call/remote.',
+    websiteDetails: {
+      websiteType: 'one-page',
+      pageCount: 1,
+      packageScope: 'Hero, Tentang, Layanan/Produk, Testimoni, Galeri, FAQ, Kontak/WhatsApp, Footer',
+      customerMaterials: 'Profil bisnis, daftar layanan/produk, foto produk, logo, testimoni',
+      domainHostingStatus: 'termasuk',
+      estimatedDuration: '7 hari kerja',
+      revisionLimit: '2x revisi per tahap (wireframe, desain UI)',
+    },
     tags: ['responsive', 'cms', 'seo-ready', 'deploy-gratis'],
   },
   {
@@ -358,6 +417,15 @@ export const PRODUCTS: Product[] = [
     ],
     revisionPolicy: 'Discovery & Sitemap: 1x revisi. Desain halaman kunci: 2x revisi. Development: revisi konten CMS tidak terbatas, perubahan struktur/halaman baru: Rp 500.000/halaman.',
     deliveryMethod: 'Deploy ke hosting cloud (Cloudflare/Vercel/Netlify) atau VPS klien. Handover via call + dokumentasi lengkap. Akses admin CMS & repo Git dikirim via Email.',
+    websiteDetails: {
+      websiteType: 'profil-usaha',
+      pageCount: null,
+      packageScope: '8–12 halaman: Beranda, Tentang, Layanan, Portofolio, Tim, Blog, Karir, Kontak + CMS + SEO on-page',
+      customerMaterials: 'Konten semua halaman, struktur organisasi, portofolio/case study, logo & brand guideline',
+      domainHostingStatus: 'opsional',
+      estimatedDuration: '14 hari kerja',
+      revisionLimit: '1x revisi discovery/sitemap, 2x revisi desain halaman kunci',
+    },
     tags: ['cms-penuh', 'seo', 'multi-halaman', 'pelatihan'],
   },
   {

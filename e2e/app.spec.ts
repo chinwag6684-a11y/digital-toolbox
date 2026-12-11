@@ -109,6 +109,26 @@ test.describe('Catalog Page', () => {
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
+
+  test('website card opens website order dialog with package summary and no credential fields', async ({
+    page,
+  }) => {
+    await page
+      .locator('.product-card:has-text("Landing Page UMKM Responsif")')
+      .getByRole('button', { name: /Pesan/ })
+      .click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.locator('.inquiry-order-summary')).toContainText('Ringkasan paket')
+    await expect(page.locator('.inquiry-order-summary')).toContainText('Harga:')
+    await expect(page.locator('.inquiry-order-summary')).toContainText('Jangan kirim kata sandi')
+    await expect(page.getByLabel(/Nama usaha\/brand/)).toBeVisible()
+    await expect(page.getByLabel(/Tujuan website/)).toBeVisible()
+    await expect(page.getByLabel(/Status domain/)).toBeVisible()
+    await expect(page.getByLabel(/Kata sandi/)).toHaveCount(0)
+    await expect(page.getByLabel(/Nama Bisnis/)).toHaveCount(0)
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
 })
 
 test.describe('Product Detail Page', () => {
@@ -455,6 +475,30 @@ test.describe('Admin product & category CRUD (demo)', () => {
     await renamedRow.getByRole('button', { name: /^Ubah / }).click()
     await expect(page.getByLabel(/Estimasi pengerjaan/)).toHaveValue('5 hari kerja')
     await expect(page.getByLabel(/Slug \(URL\)/)).toHaveValue('desain-kartu-undangan-cetak-premium')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  })
+
+  test('admin website details load and persist on edit (demo)', async ({ page }) => {
+    await loginAdmin(page)
+    await page.getByRole('link', { name: 'Produk', exact: true }).click()
+    await expect(page.locator('.admin-product-row').first()).toBeVisible({ timeout: 15000 })
+
+    const websiteRow = page.locator('.admin-product-row', {
+      hasText: 'Landing Page UMKM Responsif',
+    })
+    await websiteRow.scrollIntoViewIfNeeded()
+    await websiteRow.getByRole('button', { name: /^Ubah / }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByLabel(/Jenis website/)).toHaveValue('one-page')
+    await page.getByLabel(/Estimasi pengerjaan/).fill('8 hari kerja')
+    await page.getByRole('button', { name: 'Simpan Perubahan' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+
+    await websiteRow.scrollIntoViewIfNeeded()
+    await websiteRow.getByRole('button', { name: /^Ubah / }).click()
+    await expect(page.getByLabel(/Jenis website/)).toHaveValue('one-page')
+    await expect(page.getByLabel(/Estimasi pengerjaan/)).toHaveValue('8 hari kerja')
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })

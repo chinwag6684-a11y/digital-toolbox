@@ -1,4 +1,8 @@
-import type { OrderFlowType, UndanganDesainDetails } from '../data/products'
+import {
+  WEBSITE_TYPE_LABELS,
+  type OrderFlowType,
+  type UndanganDesainDetails,
+} from '../data/products'
 
 export type InquiryMode = 'order' | 'consultation' | 'general'
 
@@ -244,4 +248,56 @@ export function getUndanganDesainFields(
   }
 
   return fields
+}
+
+/**
+ * Field intake khusus kategori Website (mode order). Hanya status domain
+ * yang ditanyakan — tidak pernah kredensial domain/hosting/email/akun.
+ */
+export function getWebsiteOrderFields(): InquiryCategoryField[] {
+  return [
+    {
+      key: 'nama_usaha',
+      label: 'Nama usaha/brand *',
+      type: 'text',
+      required: true,
+      placeholder: 'Contoh: Kopi Senja',
+    },
+    {
+      key: 'tujuan_website',
+      label: 'Tujuan website *',
+      type: 'textarea',
+      required: true,
+      placeholder: 'Contoh: company profile untuk menarik calon klien jasa konstruksi',
+      fullWidth: true,
+    },
+    {
+      key: 'jenis_website',
+      label: 'Jenis website *',
+      type: 'select',
+      required: true,
+      options: Object.values(WEBSITE_TYPE_LABELS),
+    },
+    {
+      key: 'halaman_fitur',
+      label: 'Halaman/fitur dalam paket yang Anda butuhkan',
+      type: 'text',
+      required: false,
+      placeholder: 'Contoh: Beranda, Layanan, Galeri, Kontak/WhatsApp',
+    },
+    {
+      key: 'kesiapan_materi',
+      label: 'Kesiapan teks/gambar/logo *',
+      type: 'select',
+      required: true,
+      options: ['Sudah lengkap', 'Sebagian sudah ada', 'Belum — perlu bantuan'],
+    },
+    {
+      key: 'status_domain',
+      label: 'Status domain *',
+      type: 'select',
+      required: true,
+      options: ['Sudah punya domain', 'Belum punya domain', 'Tidak tahu — minta dibantu dicek'],
+    },
+  ]
 }

@@ -5,11 +5,18 @@ import { env } from '../lib/env'
 import {
   EBOOK_ACCESS_LABELS,
   UNDANGAN_FULFILLMENT_LABELS,
+  WEBSITE_DOMAIN_HOSTING_LABELS,
+  WEBSITE_TYPE_LABELS,
   formatRupiah,
   type OrderFlowType,
   type Product,
 } from '../data/products'
-import { getInquiryFields, getUndanganDesainFields, type InquiryMode } from './inquiryFields'
+import {
+  getInquiryFields,
+  getUndanganDesainFields,
+  getWebsiteOrderFields,
+  type InquiryMode,
+} from './inquiryFields'
 import './InquiryForm.css'
 
 interface InquiryFormProps {
@@ -45,7 +52,12 @@ export function InquiryForm({
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
   const [message, setMessage] = useState('')
-  const [answers, setAnswers] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useState<Record<string, string>>(
+    (): Record<string, string> =>
+      mode === 'order' && product?.category === 'website' && product.websiteDetails
+        ? { jenis_website: WEBSITE_TYPE_LABELS[product.websiteDetails.websiteType] }
+        : {},
+  )
   const [consent, setConsent] = useState(false)
   const [website, setWebsite] = useState('')
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -58,16 +70,21 @@ export function InquiryForm({
   // Undangan & Desain memakai field intake khusus kategori (bukan field
   // generik custom-design); kategori custom-design lain tidak berubah.
   const isUndanganOrder = isOrder && product?.category === 'undangan-desain'
+  // Website memakai field intake khusus kategori Website; Aplikasi dan
+  // kategori website-app-automation lain tetap memakai field generik lama.
+  const isWebsiteOrder = isOrder && product?.category === 'website'
   const categoryFields = isUndanganOrder
     ? getUndanganDesainFields(product?.undanganDesainDetails)
-    : getInquiryFields(orderFlow)
+    : isWebsiteOrder
+      ? getWebsiteOrderFields()
+      : getInquiryFields(orderFlow)
 
   // Ebook: ringkasan produk/paket/harga dari data katalog (bukan input klien)
   // dan hanya data nama/email/WhatsApp yang diminta. Harga tidak pernah
   // dikirim klien — yang dikirim hanya plan_id; server memvalidasi paket
   // milik produk (Edge Function create-inquiry) bila backend aktif.
   const isEbookOrder = isOrder && product?.category === 'ebook'
-  const pricedPlans = isEbookOrder || isUndanganOrder
+  const pricedPlans = isEbookOrder || isUndanganOrder || isWebsiteOrder
     ? (product?.plans ?? []).filter(
         (plan) => plan.billingType !== 'custom_quote' && plan.priceAmount !== null,
       )
@@ -98,7 +115,7 @@ export function InquiryForm({
     if (isOrder && !consent) {
       next.consent = 'Centang persetujuan kontak terlebih dahulu agar kami dapat menghubungi Anda.'
     }
-    if ((isEbookOrder || isUndanganOrder) && pricedPlans.length > 0 && !selectedPlan) {
+    if ((isEbookOrder || isUndanganOrder || isWebsiteOrder) && pricedPlans.length > 0 && !selectedPlan) {
       next.plan = 'Paket wajib dipilih.'
     }
     if (!isOrder) {
@@ -114,7 +131,7 @@ export function InquiryForm({
   function buildMessage(): string {
     const lines: string[] = []
     if (productName && isOrder) lines.push(`Formulir pesanan produk: ${productName}`)
-    if ((isEbookOrder || isUndanganOrder) && selectedPlan) lines.push(`Paket dipilih: ${selectedPlan.name}`)
+    if ((isEbookOrder || isUndanganOrder || isWebsiteOrder) && selectedPlan) lines.push(`Paket dipilih: ${selectedPlan.name}`)
     if (productName && mode === 'consultation') lines.push(`Permintaan konsultasi produk: ${productName}`)
     for (const field of categoryFields) {
       const value = (answers[field.key] ?? '').trim()
@@ -360,6 +377,84 @@ export function InquiryForm({
         </div>
       )}
 
+      {isWebsiteOrder && product && (
+        <div className="inquiry-order-summary">
+          <p>
+            <strong>Ringkasan paket</strong>
+          </p>
+          {pricedPlans.length > 1 ? (
+            <div className="inquiry-field">
+              <label htmlFor={fieldId('plan')}>Paket *</label>
+              <select
+                id={fieldId('plan')}
+                value={selectedPlan?.id ?? ''}
+                onChange={(e) => setSelectedPlanId(e.target.value)}
+                aria-invalid={Boolean(errors.plan)}
+                aria-describedby={errors.plan ? errorId('plan') : undefined}
+                required
+              >
+                {pricedPlans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name} — {formatRupiah(plan.priceAmount ?? 0)}
+                  </option>
+                ))}
+              </select>
+              {errors.plan && (
+                <p className="field-error" id={errorId('plan')} role="alert">{errors.plan}</p>
+              )}
+            </div>
+          ) : selectedPlan ? (
+            <p>Paket: <strong>{selectedPlan.name}</strong></p>
+          ) : null}
+          <p>
+            Harga:{' '}
+            <strong>
+              {selectedPlan ? formatRupiah(selectedPlan.priceAmount ?? 0) : (product.priceLabel ?? formatRupiah(product.price))}
+            </strong>
+          </p>
+          <ul>
+            {product.websiteDetails && (
+              <li>Jenis website: {WEBSITE_TYPE_LABELS[product.websiteDetails.websiteType]}</li>
+            )}
+            {product.websiteDetails?.pageCount !== null && product.websiteDetails?.pageCount !== undefined && (
+              <li>Jumlah halaman: {product.websiteDetails.pageCount} halaman</li>
+            )}
+            {product.websiteDetails?.packageScope && (
+              <li>Ruang lingkup paket: {product.websiteDetails.packageScope}</li>
+            )}
+            {product.websiteDetails?.customerMaterials && (
+              <li>Materi yang perlu Anda siapkan: {product.websiteDetails.customerMaterials}</li>
+            )}
+            {product.websiteDetails && (
+              <li>{WEBSITE_DOMAIN_HOSTING_LABELS[product.websiteDetails.domainHostingStatus]}</li>
+            )}
+            {product.websiteDetails?.estimatedDuration ? (
+              <li>Estimasi pengerjaan: {product.websiteDetails.estimatedDuration}</li>
+            ) : product.estimatedDays > 0 ? (
+              <li>Estimasi pengerjaan: ±{product.estimatedDays} hari</li>
+            ) : product.estimatedText ? (
+              <li>Estimasi pengerjaan: {product.estimatedText}</li>
+            ) : null}
+            <li>
+              Revisi:{' '}
+              {product.websiteDetails?.revisionLimit
+                ? product.websiteDetails.revisionLimit
+                : product.revisionPolicy}
+            </li>
+          </ul>
+          <p className="inquiry-order-summary-note">
+            Jangan kirim kata sandi atau kredensial domain, hosting, email, maupun akun pihak ketiga melalui
+            formulir ini. Bila akses diperlukan, pengaturannya akan dibahas lewat cara aman setelah pesanan
+            Anda diterima.
+          </p>
+          <p className="inquiry-order-summary-note">
+            Pembayaran dilakukan dengan transfer manual penuh setelah pesanan Anda diterima — instruksi
+            pembayaran resmi akan dikirim tim kami, dan pengerjaan dimulai setelah bukti transfer
+            diverifikasi admin. Tidak ada pembayaran otomatis pada formulir ini.
+          </p>
+        </div>
+      )}
+
       {requirements && requirements.length > 0 && (
         <div className="inquiry-requirements">
           <p>
@@ -397,7 +492,7 @@ export function InquiryForm({
           )}
         </div>
 
-        {!(isEbookOrder || isUndanganOrder) && (
+        {!(isEbookOrder || isUndanganOrder || isWebsiteOrder) && (
           <div className="inquiry-field">
             <label htmlFor={fieldId('business_name')}>Nama Bisnis / Usaha</label>
             <input
@@ -512,7 +607,7 @@ export function InquiryForm({
         </>
       )}
 
-      {!(isEbookOrder || isUndanganOrder) && (
+      {!(isEbookOrder || isUndanganOrder || isWebsiteOrder) && (
         <div className="inquiry-field">
           <label htmlFor={fieldId('message')}>
             {isOrder ? 'Catatan untuk tim kami (opsional)' : 'Ceritakan Kebutuhan Anda *'}

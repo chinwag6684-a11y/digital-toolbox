@@ -2,10 +2,14 @@ import { useId, useState, type FormEvent } from 'react'
 import {
   EBOOK_ACCESS_LABELS,
   UNDANGAN_FULFILLMENT_LABELS,
+  WEBSITE_DOMAIN_HOSTING_LABELS,
+  WEBSITE_TYPE_LABELS,
   type BillingType,
   type EbookAccessMethod,
   type Product,
   type UndanganFulfillmentType,
+  type WebsiteDomainHostingStatus,
+  type WebsiteType,
 } from '../../data/products'
 import type {
   AdminCategory,
@@ -50,6 +54,12 @@ const EBOOK_ACCESS_OPTIONS = (
 ).map(([value, label]) => ({ value, label }))
 const UNDANGAN_FULFILLMENT_OPTIONS = (
   Object.entries(UNDANGAN_FULFILLMENT_LABELS) as Array<[UndanganFulfillmentType, string]>
+).map(([value, label]) => ({ value, label }))
+const WEBSITE_TYPE_OPTIONS = (
+  Object.entries(WEBSITE_TYPE_LABELS) as Array<[WebsiteType, string]>
+).map(([value, label]) => ({ value, label }))
+const WEBSITE_DOMAIN_HOSTING_OPTIONS = (
+  Object.entries(WEBSITE_DOMAIN_HOSTING_LABELS) as Array<[WebsiteDomainHostingStatus, string]>
 ).map(([value, label]) => ({ value, label }))
 
 function parseOptionalPositiveInt(value: string): number | null {
@@ -151,6 +161,24 @@ export function AdminProductForm({
     existingUndangan?.estimatedDuration ?? '',
   )
 
+  const isWebsiteCategory = selectedCategorySlug === 'website'
+  const existingWebsite = product?.websiteDetails ?? null
+  const [websiteType, setWebsiteType] = useState<WebsiteType | ''>(existingWebsite?.websiteType ?? '')
+  const [websitePageCount, setWebsitePageCount] = useState(
+    existingWebsite?.pageCount === null || existingWebsite?.pageCount === undefined
+      ? ''
+      : String(existingWebsite.pageCount),
+  )
+  const [websiteScope, setWebsiteScope] = useState(existingWebsite?.packageScope ?? '')
+  const [websiteMaterials, setWebsiteMaterials] = useState(existingWebsite?.customerMaterials ?? '')
+  const [websiteDomainHosting, setWebsiteDomainHosting] = useState<WebsiteDomainHostingStatus | ''>(
+    existingWebsite?.domainHostingStatus ?? '',
+  )
+  const [websiteEstimatedDuration, setWebsiteEstimatedDuration] = useState(
+    existingWebsite?.estimatedDuration ?? '',
+  )
+  const [websiteRevisionLimit, setWebsiteRevisionLimit] = useState(existingWebsite?.revisionLimit ?? '')
+
   const fieldId = (field: string) => `admin-product-${uid}-${field}`
   const errorId = (field: string) => `admin-product-${uid}-${field}-error`
 
@@ -207,6 +235,20 @@ export function AdminProductForm({
         next.undangan_estimated = 'Estimasi pengerjaan maksimal 100 karakter.'
       }
     }
+    if (isWebsiteCategory) {
+      if (!websiteType) next.website_type = 'Jenis website wajib dipilih.'
+      if (!websiteDomainHosting) next.website_domain_hosting = 'Status domain/hosting wajib dipilih.'
+      if (websitePageCount.trim() && parseOptionalPositiveInt(websitePageCount) === null) {
+        next.website_page_count =
+          'Jumlah halaman harus bilangan bulat 1 atau lebih (kosongkan bila tidak berlaku).'
+      }
+      if (websiteScope.length > 500) next.website_scope = 'Ruang lingkup paket maksimal 500 karakter.'
+      if (websiteMaterials.length > 300) next.website_materials = 'Kebutuhan materi maksimal 300 karakter.'
+      if (websiteEstimatedDuration.length > 100) {
+        next.website_estimated = 'Estimasi pengerjaan maksimal 100 karakter.'
+      }
+      if (websiteRevisionLimit.length > 200) next.website_revision = 'Ketentuan revisi maksimal 200 karakter.'
+    }
     plans.forEach((plan, index) => {
       if (!meaningfulPlans.includes(plan)) return
       if (!plan.name.trim()) next[`plan_name_${index}`] = 'Nama paket wajib diisi.'
@@ -259,6 +301,17 @@ export function AdminProductForm({
             revisionLimit: undanganRevisionLimit.trim(),
             requiresPreview: undanganRequiresPreview,
             estimatedDuration: undanganEstimatedDuration.trim(),
+          }
+        : null,
+      websiteDetails: isWebsiteCategory
+        ? {
+            websiteType: websiteType as WebsiteType,
+            pageCount: parseOptionalPositiveInt(websitePageCount),
+            packageScope: websiteScope.trim(),
+            customerMaterials: websiteMaterials.trim(),
+            domainHostingStatus: websiteDomainHosting as WebsiteDomainHostingStatus,
+            estimatedDuration: websiteEstimatedDuration.trim(),
+            revisionLimit: websiteRevisionLimit.trim(),
           }
         : null,
       plans: meaningfulPlans.map((plan) => ({
@@ -677,6 +730,130 @@ export function AdminProductForm({
                 />
                 <span>Pratinjau akhir wajib disetujui pelanggan sebelum produksi/cetak dimulai</span>
               </label>
+            </div>
+          </div>
+        </>
+      )}
+
+      {isWebsiteCategory && (
+        <>
+          <h3 className="admin-form-subtitle">Konfigurasi Website</h3>
+          <p className="admin-form-hint">
+            Jangan meminta atau menyimpan kata sandi, token, API key, atau kredensial akses apa pun di sini.
+            Akses domain/hosting/akun dibahas dengan pelanggan lewat cara aman setelah pemesanan.
+          </p>
+          <div className="admin-form-grid">
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('website_type')}>Jenis website *</label>
+              <select
+                id={fieldId('website_type')}
+                value={websiteType}
+                onChange={(e) => setWebsiteType(e.target.value as WebsiteType)}
+                aria-invalid={Boolean(errors.website_type)}
+                aria-describedby={errors.website_type ? errorId('website_type') : undefined}
+                required
+              >
+                <option value="">— Pilih jenis website —</option>
+                {WEBSITE_TYPE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {renderError('website_type')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('website_page_count')}>Jumlah halaman (bila berlaku)</label>
+              <input
+                id={fieldId('website_page_count')}
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                placeholder="Kosongkan bila tidak dinyatakan"
+                value={websitePageCount}
+                onChange={(e) => setWebsitePageCount(e.target.value)}
+                aria-invalid={Boolean(errors.website_page_count)}
+                aria-describedby={errors.website_page_count ? errorId('website_page_count') : undefined}
+              />
+              {renderError('website_page_count')}
+            </div>
+
+            <div className="admin-form-field admin-form-field-full">
+              <label htmlFor={fieldId('website_scope')}>Fitur/ruang lingkup paket</label>
+              <textarea
+                id={fieldId('website_scope')}
+                rows={3}
+                placeholder="Contoh: Beranda, Tentang, Layanan, Galeri, Kontak/WhatsApp, formulir reservasi"
+                value={websiteScope}
+                onChange={(e) => setWebsiteScope(e.target.value)}
+                aria-invalid={Boolean(errors.website_scope)}
+                aria-describedby={errors.website_scope ? errorId('website_scope') : undefined}
+              />
+              {renderError('website_scope')}
+            </div>
+
+            <div className="admin-form-field admin-form-field-full">
+              <label htmlFor={fieldId('website_materials')}>Materi yang perlu disediakan pelanggan</label>
+              <input
+                id={fieldId('website_materials')}
+                type="text"
+                placeholder="Contoh: Teks profil & layanan, foto produk, logo"
+                value={websiteMaterials}
+                onChange={(e) => setWebsiteMaterials(e.target.value)}
+                aria-invalid={Boolean(errors.website_materials)}
+                aria-describedby={errors.website_materials ? errorId('website_materials') : undefined}
+              />
+              {renderError('website_materials')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('website_domain_hosting')}>Status domain/hosting *</label>
+              <select
+                id={fieldId('website_domain_hosting')}
+                value={websiteDomainHosting}
+                onChange={(e) => setWebsiteDomainHosting(e.target.value as WebsiteDomainHostingStatus)}
+                aria-invalid={Boolean(errors.website_domain_hosting)}
+                aria-describedby={errors.website_domain_hosting ? errorId('website_domain_hosting') : undefined}
+                required
+              >
+                <option value="">— Pilih status —</option>
+                {WEBSITE_DOMAIN_HOSTING_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {renderError('website_domain_hosting')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('website_estimated')}>Estimasi pengerjaan</label>
+              <input
+                id={fieldId('website_estimated')}
+                type="text"
+                placeholder="Contoh: 7 hari kerja"
+                value={websiteEstimatedDuration}
+                onChange={(e) => setWebsiteEstimatedDuration(e.target.value)}
+                aria-invalid={Boolean(errors.website_estimated)}
+                aria-describedby={errors.website_estimated ? errorId('website_estimated') : undefined}
+              />
+              {renderError('website_estimated')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('website_revision')}>Ketentuan revisi</label>
+              <input
+                id={fieldId('website_revision')}
+                type="text"
+                placeholder="Contoh: 2x revisi per tahap"
+                value={websiteRevisionLimit}
+                onChange={(e) => setWebsiteRevisionLimit(e.target.value)}
+                aria-invalid={Boolean(errors.website_revision)}
+                aria-describedby={errors.website_revision ? errorId('website_revision') : undefined}
+              />
+              {renderError('website_revision')}
             </div>
           </div>
         </>

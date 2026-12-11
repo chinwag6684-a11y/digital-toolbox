@@ -13,6 +13,9 @@ import {
   type ProductPlan,
   type UndanganDesainDetails,
   type UndanganFulfillmentType,
+  type WebsiteDetails,
+  type WebsiteDomainHostingStatus,
+  type WebsiteType,
 } from '../../data/products'
 
 /**
@@ -49,6 +52,7 @@ const PRODUCT_SELECT = [
   'featured',
   'ebook_details',
   'undangan_desain_details',
+  'website_details',
   'published_at',
   'category_id',
   'categories!inner(id,name,slug,is_active)',
@@ -83,6 +87,7 @@ export interface SupabaseProductRow {
   featured: boolean
   ebook_details?: unknown
   undangan_desain_details?: unknown
+  website_details?: unknown
   published_at: string | null
   status?: string
   category_id?: string
@@ -198,6 +203,47 @@ export function normalizeUndanganDesainDetails(value: unknown): UndanganDesainDe
   }
 }
 
+const WEBSITE_TYPES: WebsiteType[] = [
+  'one-page',
+  'profil-usaha',
+  'link-in-bio',
+  'reservasi-sederhana',
+  'lainnya',
+]
+
+const WEBSITE_DOMAIN_HOSTING_STATUSES: WebsiteDomainHostingStatus[] = [
+  'termasuk',
+  'tidak-termasuk',
+  'opsional',
+]
+
+/**
+ * Normalisasi `website_details` jsonb dari database. Mengembalikan null bila
+ * data tidak valid (jenis website + status domain/hosting wajib). Tidak ada
+ * kredensial apa pun dalam konfigurasi ini.
+ */
+export function normalizeWebsiteDetails(value: unknown): WebsiteDetails | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const websiteType = record.websiteType
+  const domainHostingStatus = record.domainHostingStatus
+  if (
+    !WEBSITE_TYPES.includes(websiteType as WebsiteType) ||
+    !WEBSITE_DOMAIN_HOSTING_STATUSES.includes(domainHostingStatus as WebsiteDomainHostingStatus)
+  ) {
+    return null
+  }
+  return {
+    websiteType: websiteType as WebsiteType,
+    pageCount: toPositiveIntOrNull(record.pageCount),
+    packageScope: toTrimmedString(record.packageScope, 500),
+    customerMaterials: toTrimmedString(record.customerMaterials, 300),
+    domainHostingStatus: domainHostingStatus as WebsiteDomainHostingStatus,
+    estimatedDuration: toTrimmedString(record.estimatedDuration, 100),
+    revisionLimit: toTrimmedString(record.revisionLimit, 200),
+  }
+}
+
 function normalizePriceAmount(value: number | string | null): number | null {
   if (value === null || value === '') return null
   const parsed = typeof value === 'number' ? value : Number(value)
@@ -272,6 +318,8 @@ export function mapSupabaseProductRow(row: SupabaseProductRow): Product | null {
       category.slug === 'undangan-desain'
         ? normalizeUndanganDesainDetails(row.undangan_desain_details)
         : null,
+    websiteDetails:
+      category.slug === 'website' ? normalizeWebsiteDetails(row.website_details) : null,
   }
 }
 

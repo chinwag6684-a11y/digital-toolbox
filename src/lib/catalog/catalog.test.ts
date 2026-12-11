@@ -11,6 +11,7 @@ import {
   mapSupabaseProductRow,
   normalizeEbookDetails,
   normalizeUndanganDesainDetails,
+  normalizeWebsiteDetails,
 } from './catalog'
 
 describe('Catalog slug helpers', () => {
@@ -245,5 +246,60 @@ describe('Undangan & Desain details normalization', () => {
       undangan_desain_details: validDetails,
     }
     expect(mapSupabaseProductRow(otherRow)?.undanganDesainDetails).toBeNull()
+  })
+})
+
+describe('Website details normalization', () => {
+  const validDetails = {
+    websiteType: 'profil-usaha',
+    pageCount: 8,
+    packageScope: 'Beranda, Tentang, Layanan, Kontak',
+    customerMaterials: 'Teks profil, foto, logo',
+    domainHostingStatus: 'opsional',
+    estimatedDuration: '14 hari kerja',
+    revisionLimit: '2x revisi per tahap',
+  }
+
+  it('normalizes a valid website_details object', () => {
+    expect(normalizeWebsiteDetails(validDetails)).toEqual(validDetails)
+  })
+
+  it('rejects invalid website type / domain-hosting status and non-objects', () => {
+    expect(normalizeWebsiteDetails(null)).toBeNull()
+    expect(normalizeWebsiteDetails({ ...validDetails, websiteType: 'toko-online' })).toBeNull()
+    expect(normalizeWebsiteDetails({ ...validDetails, domainHostingStatus: 'gratis' })).toBeNull()
+  })
+
+  it('drops out-of-range pageCount to null instead of forcing it', () => {
+    expect(normalizeWebsiteDetails({ ...validDetails, pageCount: 0 })?.pageCount).toBeNull()
+    expect(normalizeWebsiteDetails({ ...validDetails, pageCount: null })?.pageCount).toBeNull()
+  })
+
+  it('maps website_details only for the website category', () => {
+    const base = {
+      id: 'p-3',
+      name: 'Website Company Profile',
+      slug: 'website-company-profile',
+      short_description: 'Ringkas.',
+      description: 'Lengkap.',
+      product_type: 'web_app',
+      target_industries: [] as string[],
+      featured: false,
+      published_at: '2026-12-11T00:00:00.000Z',
+      product_plans: [],
+    }
+    const websiteRow = {
+      ...base,
+      categories: { id: 'c-4', name: 'Website', slug: 'website', is_active: true },
+      website_details: validDetails,
+    }
+    expect(mapSupabaseProductRow(websiteRow)?.websiteDetails).toEqual(validDetails)
+
+    const otherRow = {
+      ...base,
+      categories: { id: 'c-5', name: 'Aplikasi', slug: 'aplikasi', is_active: true },
+      website_details: validDetails,
+    }
+    expect(mapSupabaseProductRow(otherRow)?.websiteDetails).toBeNull()
   })
 })

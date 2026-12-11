@@ -7,6 +7,7 @@ import {
   type EbookDetails,
   type OrderFlowType,
   type UndanganDesainDetails,
+  type WebsiteDetails,
   type Product,
   type ProductCategory,
 } from '../../data/products'
@@ -119,6 +120,10 @@ function buildDemoProduct(input: AdminProductInput, existing?: Product): Product
       input.categoryValue === 'undangan-desain' && input.undanganDesainDetails
         ? { ...input.undanganDesainDetails }
         : null,
+    websiteDetails:
+      input.categoryValue === 'website' && input.websiteDetails
+        ? { ...input.websiteDetails }
+        : null,
   }
 }
 
@@ -183,6 +188,39 @@ function validateUndanganDesainDetails(
   return null
 }
 
+const WEBSITE_TYPES = ['one-page', 'profil-usaha', 'link-in-bio', 'reservasi-sederhana', 'lainnya']
+const WEBSITE_DOMAIN_HOSTING_STATUSES = ['termasuk', 'tidak-termasuk', 'opsional']
+
+function validateWebsiteDetails(details: WebsiteDetails | null | undefined): string | null {
+  if (!details) return 'Konfigurasi website wajib diisi: jenis website dan status domain/hosting.'
+  if (!WEBSITE_TYPES.includes(details.websiteType)) {
+    return 'Jenis website belum dipilih dengan benar.'
+  }
+  if (!WEBSITE_DOMAIN_HOSTING_STATUSES.includes(details.domainHostingStatus)) {
+    return 'Status domain/hosting belum dipilih dengan benar.'
+  }
+  if (
+    details.pageCount !== null &&
+    details.pageCount !== undefined &&
+    (!Number.isInteger(details.pageCount) || details.pageCount < 1)
+  ) {
+    return 'Jumlah halaman harus bilangan bulat 1 atau lebih (kosongkan bila tidak berlaku).'
+  }
+  if (details.packageScope && details.packageScope.length > 500) {
+    return 'Ruang lingkup paket terlalu panjang (maksimal 500 karakter).'
+  }
+  if (details.customerMaterials && details.customerMaterials.length > 300) {
+    return 'Kebutuhan materi terlalu panjang (maksimal 300 karakter).'
+  }
+  if (details.estimatedDuration && details.estimatedDuration.length > 100) {
+    return 'Estimasi pengerjaan terlalu panjang (maksimal 100 karakter).'
+  }
+  if (details.revisionLimit && details.revisionLimit.length > 200) {
+    return 'Ketentuan revisi terlalu panjang (maksimal 200 karakter).'
+  }
+  return null
+}
+
 function validateProductInput(input: Partial<AdminProductInput>, excludeId?: string): string | null {
   if (!input.name?.trim()) return 'Nama produk wajib diisi.'
   if (!input.slug || !SLUG_RE.test(input.slug)) return 'Slug belum benar. Gunakan huruf kecil, angka, dan tanda hubung.'
@@ -198,6 +236,10 @@ function validateProductInput(input: Partial<AdminProductInput>, excludeId?: str
   if (input.categoryValue === 'undangan-desain') {
     const undanganError = validateUndanganDesainDetails(input.undanganDesainDetails)
     if (undanganError) return undanganError
+  }
+  if (input.categoryValue === 'website') {
+    const websiteError = validateWebsiteDetails(input.websiteDetails)
+    if (websiteError) return websiteError
   }
   if (adminProductStore.some((p) => p.slug === input.slug && p.id !== excludeId)) {
     return 'Slug sudah dipakai produk demo lain. Gunakan slug yang berbeda.'
