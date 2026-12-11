@@ -13,9 +13,9 @@ File ini adalah **Decision Log kanonik** proyek. `DECISION_LOG.md` di root repo 
 | D-05 | Model bisnis | Katalog + inquiry/consultation terlebih dahulu | LOCKED | Keputusan pemilik proyek 2026-12-11. Order/pembayaran = masa depan (D-17). |
 | D-06 | Pembayaran online | Ditunda sampai alur penjualan dan legal/operasional jelas | OPEN | Tetap OPEN — belum diputuskan pada Phase 2. |
 | D-07 | Multi-tenant | Tidak masuk MVP | LOCKED | Konsekuensi scope MVP D-05. |
-| D-08 | Role | Admin, operator, customer; sederhanakan bila MVP belum perlu akun customer | OPEN | Tetap OPEN — diputus pada Phase 3 (Security Matrix). MVP inquiry awal dapat berjalan tanpa akun customer. |
-| D-09 | Currency | IDR sebagai default awal; konfirmasi kebutuhan multi-currency | OPEN | Tetap OPEN. Data demo saat ini memakai IDR. |
-| D-10 | Timezone | Simpan UTC; tampilan Asia/Jakarta untuk operasi Indonesia | PROPOSED | Tetap PROPOSED. |
+| D-08 | Role | MVP cukup **Admin**; tanpa akun customer dan tanpa policy operator aktif. Fungsi database `is_operator_or_admin()` disiapkan agar operator dapat diaktifkan kelak tanpa perubahan skema. Akun customer = pasca-MVP (P1) | LOCKED | Diputuskan atas delegasi eksplisit pemilik proyek 2026-12-11 untuk melanjutkan Phase 3–5 tanpa approval berulang. Rationale: inquiry-first tidak membutuhkan akun pelanggan; memperkecil permukaan keamanan MVP. `SECURITY_MATRIX.md` tetap menjadi desain target bila peran ditambah. |
+| D-09 | Currency | **IDR untuk MVP** (`currency_code` default `IDR`); multi-currency pasca-MVP bila kebutuhan bisnis terbukti | LOCKED | Diputuskan atas delegasi pemilik proyek 2026-12-11. |
+| D-10 | Timezone | Simpan UTC; tampilan Asia/Jakarta untuk operasi Indonesia | LOCKED | Dikunci atas delegasi pemilik proyek 2026-12-11 (sebelumnya PROPOSED sejak baseline). |
 | D-11 | File storage | Supabase Storage; bucket private untuk file pelanggan | LOCKED | Konsekuensi D-02. Menggantikan A-03 (storage Fase 10 lama). |
 | D-12 | Deployment | Static frontend + managed backend, tanpa Laravel/VPS pada tahap awal | LOCKED | Konsekuensi D-02 + D-03. |
 | D-13 | Secrets | Hanya server/secret manager; tidak ada secret privat di frontend/repo | LOCKED | Tidak berubah. |
@@ -33,3 +33,4 @@ File ini adalah **Decision Log kanonik** proyek. `DECISION_LOG.md` di root repo 
 
 ## Riwayat perubahan
 - **2026-12-11 (Phase 2):** D-01, D-03, D-04, D-07, D-11, D-12 disahkan LOCKED berdasarkan audit + konfigurasi aktual; D-02 dan D-05 dikunci berdasarkan keputusan eksplisit pemilik proyek; D-06, D-08, D-09 tetap OPEN; D-10 tetap PROPOSED; D-16 s.d. D-19 ditambahkan untuk merekonsiliasi log lama A-01 s.d. A-07 dan menegaskan scope MVP inquiry-first.
+- **2026-12-11 (Phase 3–5, delegasi lanjutan):** Pemilik proyek mendelegasikan seluruh kelanjutan pekerjaan tanpa approval per langkah. Atas delegasi itu D-08 dikunci (MVP Admin-only; customer pasca-MVP), D-09 dikunci (IDR), D-10 dikunci (UTC simpan, Asia/Jakarta tampil). D-06 (pembayaran) tetap OPEN karena bergantung pada keputusan legal/operasional di luar dokumen dan di luar MVP.

@@ -1,6 +1,6 @@
 # SECURITY_MATRIX — Digital Toolbox (Phase 3)
 
-**Status:** Final untuk MVP dengan satu keputusan terbuka: **D-08 (peran) masih OPEN**. Kolom peran yang bergantung pada D-08 ditandai dan berisi rekomendasi eksplisit — bukan keputusan yang sudah disetujui. Klausa normatif RLS: `DATABASE_SPECIFICATION.md` §6; jalur API: `API_CONTRACT.md`.
+**Status:** Final untuk MVP. **D-08 telah diputuskan (delegasi pemilik proyek, 2026-12-11): MVP Admin-only** — tidak ada akun customer dan tidak ada policy operator aktif; kolom Customer/Operator di bawah adalah desain target yang dipertahankan untuk aktivasi kelak, bukan hak akses aktif MVP. Klausa normatif RLS: `DATABASE_SPECIFICATION.md` §6; jalur API: `API_CONTRACT.md`.
 
 Legenda: **Boleh** · **Tidak** · **—** tidak berlaku/tidak ada akun · **Rencana\*** rekomendasi menunggu D-08.
 
@@ -59,5 +59,5 @@ Hasil uji dicatat pada `TEST_RESULTS.md` saat implementasi Fase 1 jalan (DT-005)
 
 | ID | Keputusan | Dampak pada matriks |
 |---|---|---|
-| D-08 | Perlu operator/customer pada MVP? | Mengaktifkan kolom Operator dan/atau Customer; rekomendasi Phase 3: MVP cukup Admin (+operator read/update inquiry bila tim operasional membutuhkannya sejak awal) |
+| D-08 | **TERPUTUS (delegasi 2026-12-11): MVP Admin-only**, customer pasca-MVP, operator disiapkan nonaktif | Kolom Customer/Operator tetap tertulis sebagai desain target; policy MVP hanya menerapkan kolom Anonim + Admin. Aktivasi operator/customer kelak cukup mengaktifkan policy terkait tanpa perubahan skema |
 | D-06 | Metode pembayaran (pasca-MVP) | Kelak menambah resource pembayaran dengan matriks baru — tidak dibuat sekarang |

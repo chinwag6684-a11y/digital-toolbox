@@ -132,3 +132,15 @@ Catatan verifikasi:
 - Sesi admin demo hanya di memori: navigasi langsung (`page.goto('/admin/produk')`) = reload penuh = sesi hilang = redirect ke `/admin/login`. Toggle harus dilakukan dalam satu sesi SPA (klik menu) — sesuai desain keputusan A-04.
 - Toggle nonaktif tidak persisten: setelah reload penuh, katalog kembali menampilkan 22 produk demo (store MSW reset). Ini keterbatasan mode DEMO, bukan bug.
 - Screenshot verifikasi tersimpan di folder temp (`verify-desktop.png`, `verify-mobile.png`, `verify-admin-dashboard.png`, `verify-admin-products.png`); script verifikasi sementara sudah dihapus.
+
+## Hasil Verifikasi 2026-12-11 — Phase 5 Batch 1 (IMP-01/02/06/07-parsial/10)
+
+| Pemeriksaan | Hasil |
+|---|---|
+| `npm run lint` | ✅ bersih |
+| `npm run test` | ✅ 2 file, 13/13 test lulus (termasuk `env.test.ts` dengan variabel Supabase) |
+| `npm run build` | ✅ lulus; bundle produksi satu chunk klien (353–361 kB, gzip ±112 kB) |
+| Pemindaian bundle produksi | ✅ Tidak ada string kredensial demo (`admin@demo…`, `admin-demo`, `demo-session`) di `dist/` — rute demo admin hanya terdaftar di development (TC-19 untuk sisi bundle) |
+| `npx playwright test --project=chromium` | ✅ **21/21 lulus** (sebelumnya 10/17): termasuk pencarian hero `?search=`, CTA konsultasi ke form, submit inquiry demo menampilkan reference code `INQ-…`, dan pesan validasi form |
+
+**Belum terverifikasi (menunggu project Supabase):** penerapan migration `supabase/migrations/0001–0004`, deploy Edge Function `create-inquiry`, uji RLS (TC-15..TC-18, TC-30), katalog/admin berbasis Supabase (IMP-05/08/09), staging (IMP-11). Kode migration dan Edge Function sudah ditulis mengikuti `DATABASE_SPECIFICATION.md`/`API_CONTRACT.md`, tetapi tidak diklaim berfungsi sebelum diterapkan dan diuji pada project nyata.
