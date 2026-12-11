@@ -1,9 +1,16 @@
 import { setupServer } from 'msw/node'
 import { handlers } from './handlers/catalog'
 import { adminHandlers, resetAdminMockStore } from './handlers/admin'
-import { inquiryHandlers, resetInquiryMockStore } from './handlers/inquiries'
+import { adminInquiryHandlers } from './handlers/adminInquiries'
+import { inquiryHandlers } from './handlers/inquiries'
+import { resetInquiryMockStore } from './inquiryStore'
 
-export const server = setupServer(...handlers, ...adminHandlers, ...inquiryHandlers)
+export const server = setupServer(
+  ...handlers,
+  ...adminHandlers,
+  ...adminInquiryHandlers,
+  ...inquiryHandlers,
+)
 
 export function resetMocks(): void {
   resetAdminMockStore()

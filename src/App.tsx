@@ -30,6 +30,9 @@ const AdminDashboard = ADMIN_ENABLED
 const AdminProducts = ADMIN_ENABLED
   ? lazy(() => import('./components/admin/AdminProducts').then((m) => ({ default: m.AdminProducts })))
   : null;
+const AdminInquiries = ADMIN_ENABLED
+  ? lazy(() => import('./components/admin/AdminInquiries').then((m) => ({ default: m.AdminInquiries })))
+  : null;
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -393,7 +396,7 @@ function App() {
           <Route path="/katalog" element={<CatalogPage />} />
           <Route path="/kategori/:category" element={<CatalogPage />} />
           <Route path="/produk/:slug" element={<ProductDetail />} />
-          {AdminLogin && AdminLayout && AdminDashboard && AdminProducts && [
+          {AdminLogin && AdminLayout && AdminDashboard && AdminProducts && AdminInquiries && [
             <Route
               key="admin-login"
               path="/admin/login"
@@ -420,6 +423,7 @@ function App() {
             >
               <Route index element={<AdminDashboard />} />
               <Route path="produk" element={<AdminProducts />} />
+              <Route path="inquiry" element={<AdminInquiries />} />
             </Route>,
           ]}
           <Route path="*" element={<NotFoundPage />} />

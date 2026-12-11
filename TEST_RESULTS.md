@@ -194,3 +194,28 @@ Catatan implementasi:
 - `.product-category` pada detail di-scope ke `.product-info` agar tidak membocorkan gaya ke kartu katalog/admin.
 
 **Belum terverifikasi (tetap menunggu project Supabase + `.env`):** penerapan migration `0001–0004`, deploy `create-inquiry`, uji RLS/auth/CRUD/workflow nyata (TC-15..TC-18, TC-27..TC-30), katalog/admin dengan data Supabase (IMP-05/08/09), dan staging (IMP-11).
+
+## Hasil Verifikasi 2026-12-11 — Phase 5 Batch 4 (IMP-09 admin workflow inquiry)
+
+| Pemeriksaan | Hasil aktual |
+|---|---|
+| `npm run lint` | ✅ bersih (`oxlint`, tanpa temuan) |
+| `npm run test` | ✅ **5 file, 27/27 test lulus** (tambahan `src/lib/admin/inquiries.test.ts`: status kontrak, label, hitungan, filter status/pencarian) |
+| `npm run build` | ✅ lulus; chunk `AdminInquiries` terpisah `8,31 kB` (gzip `2,61 kB`), client `394,82 kB` (gzip `122,14 kB`), CSS `48,26 kB` (gzip `9,02 kB`) |
+| Pemindaian bundle produksi (TC-19) | ✅ `rg -l "admin@demo|DEMO_ADMIN_CREDENTIALS|demo-session|admin-demo\.local" dist/client/assets` → tanpa hasil (`BUNDLE_CLEAN`) |
+| `npx playwright test --project=chromium` | ✅ **30/30 lulus** (3,3 mnt) — tambahan 3 skenario admin: daftar + filter status, ubah status + catatan + riwayat, dan penugasan ke admin yang login |
+
+Cakupan IMP-09 yang terverifikasi di mode demo:
+
+- `/admin/inquiry`: filter status berhitung (Semua/Baru/Dihubungi/Terkualifikasi/Penawaran/Menang/Gagal), pencarian kode/nama/bisnis/email/pesan, master-detail desktop dan stack mobile.
+- Detail: data kontak (email sebagai `mailto:`), produk, penanggung jawab, ubah status, catatan internal (maks. 2000 karakter), tombol "Tugaskan ke saya"/"Lepas penugasan", state sukses/error.
+- Riwayat event append-only dengan aktor (sistem/Anda/admin) dan waktu `Asia/Jakarta` (WIB) melalui `formatJakartaDateTime`; timestamp internal tetap UTC.
+- Dashboard: statistik permintaan (baru, sedang ditangani, penawaran, menang) dan lima permintaan terbaru dengan tautan langsung ke detail.
+- Store demo `src/mocks/inquiryStore.ts` dipakai bersama oleh form publik (`POST /api/v1/inquiries`) dan handler admin (`GET/PATCH /api/v1/admin/inquiries…`), sehingga inquiry yang dikirim pengunjung muncul di antrean admin dalam sesi yang sama.
+- Guard sesi demo: endpoint admin menolak permintaan tanpa login demo (`401`).
+
+**Belum terverifikasi (tetap menunggu project Supabase + `.env`):**
+
+- Penerapan `supabase/migrations/0005_inquiry_workflow.sql` (trigger catatan + RPC `admin_update_inquiry`) dan verifikasi grant/RLS nyata.
+- TC-27..TC-33 terhadap data Supabase: perubahan status/penugasan tercatat sebagai event beraktor, PII hanya terbaca admin, dan dashboard akurat.
+- Alur lintas sesi pengunjung → inquiry → admin dengan backend nyata (di demo hanya berlaku dalam satu sesi MSW di memori).

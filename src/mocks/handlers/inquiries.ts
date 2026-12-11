@@ -1,5 +1,10 @@
 import { http, HttpResponse } from 'msw'
 import { PRODUCTS } from '../../data/products'
+import {
+  countDemoInquiriesSince,
+  findDemoDuplicate,
+  recordDemoInquiry,
+} from '../inquiryStore'
 
 /**
  * Handler MSW demo untuk pembuatan inquiry — development lokal SAJA.
@@ -12,20 +17,6 @@ import { PRODUCTS } from '../../data/products'
 const API_BASE = '/api/v1'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_RE = /^[+0-9][0-9\s\-()]{4,29}$/
-
-interface StoredInquiry {
-  reference_code: string
-  email: string
-  message: string
-  productId: string | null
-  createdAt: number
-}
-
-let inquiries: StoredInquiry[] = []
-
-export function resetInquiryMockStore(): void {
-  inquiries = []
-}
 
 const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
@@ -92,23 +83,15 @@ export const inquiryHandlers = [
     if (Object.keys(fields).length > 0) return validationError(fields)
 
     const now = Date.now()
-    const duplicate = inquiries.find(
-      (item) =>
-        item.email === email &&
-        item.message === message &&
-        item.productId === productId &&
-        now - item.createdAt < 5 * 60 * 1000,
-    )
+    const duplicate = findDemoDuplicate(email, message, productId, 5 * 60 * 1000)
     if (duplicate) {
       return HttpResponse.json({
         data: { reference_code: duplicate.reference_code, status: 'new', deduplicated: true },
       })
     }
 
-    const lastHour = inquiries.filter(
-      (item) => item.email === email && now - item.createdAt < 60 * 60 * 1000,
-    )
-    if (lastHour.length >= 5) {
+    const lastHour = countDemoInquiriesSince(email, now - 60 * 60 * 1000)
+    if (lastHour >= 5) {
       return HttpResponse.json(
         { error: { code: 'RATE_LIMITED', message: 'Terlalu banyak percobaan pengiriman. Coba lagi sebentar lagi.' } },
         { status: 429 },
@@ -116,7 +99,15 @@ export const inquiryHandlers = [
     }
 
     const referenceCode = makeReferenceCode()
-    inquiries.push({ reference_code: referenceCode, email, message, productId, createdAt: now })
+    recordDemoInquiry({
+      reference_code: referenceCode,
+      contact_name: contactName,
+      business_name: businessName,
+      email,
+      phone,
+      message,
+      product_id: productId,
+    })
     return HttpResponse.json(
       { data: { reference_code: referenceCode, status: 'new' } },
       { status: 201 },

@@ -24,6 +24,11 @@ export function resetAdminMockStore(): void {
   adminProductStore = PRODUCTS.map((p) => ({ ...p }))
 }
 
+/** Dipakai handler admin lain (mis. workflow inquiry) untuk cek sesi demo. */
+export function isDemoAdminLoggedIn(): boolean {
+  return demoAdminLoggedIn
+}
+
 function unauthorized() {
   return HttpResponse.json({ error: 'Sesi demo tidak aktif. Silakan login.' }, { status: 401 })
 }

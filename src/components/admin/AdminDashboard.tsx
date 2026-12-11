@@ -1,18 +1,33 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useAdminProducts } from '../../lib/api/hooks'
+import { useAdminInquiries, useAdminProducts } from '../../lib/api/hooks'
 import { CATEGORIES } from '../../data/products'
+import {
+  getInquiryStatusCounts,
+  getInquiryStatusLabel,
+  type AdminInquiry,
+} from '../../lib/admin/inquiries'
+import { formatJakartaDateTime } from '../../lib/datetime'
 import { useAdminAuth } from './adminSession'
 import { ErrorState } from '../ErrorBoundary'
 import './Admin.css'
 
 export function AdminDashboard() {
   const { mode } = useAdminAuth()
-  const { data, isLoading, isError, error, refetch } = useAdminProducts(true)
-  const products = useMemo(() => data?.data ?? [], [data])
+  const productsQuery = useAdminProducts(true)
+  const inquiriesQuery = useAdminInquiries(true)
+
+  const products = useMemo(() => productsQuery.data?.data ?? [], [productsQuery.data])
+  const inquiries = useMemo<AdminInquiry[]>(
+    () => inquiriesQuery.data?.data ?? [],
+    [inquiriesQuery.data],
+  )
 
   const activeCount = products.filter((p) => p.isActive).length
   const inactiveCount = products.length - activeCount
+  const inquiryCounts = useMemo(() => getInquiryStatusCounts(inquiries), [inquiries])
+  const handledCount = inquiryCounts.contacted + inquiryCounts.qualified
+  const recentInquiries = inquiries.slice(0, 5)
 
   const categoryCounts = useMemo(() => {
     const counts = new Map<string, number>()
@@ -24,7 +39,7 @@ export function AdminDashboard() {
       .sort((a, b) => b.count - a.count)
   }, [products])
 
-  if (isLoading) {
+  if (productsQuery.isLoading || inquiriesQuery.isLoading) {
     return (
       <div aria-live="polite">
         <h1 className="admin-title">Dashboard</h1>
@@ -33,12 +48,16 @@ export function AdminDashboard() {
     )
   }
 
-  if (isError) {
+  if (productsQuery.isError || inquiriesQuery.isError) {
+    const error = productsQuery.error ?? inquiriesQuery.error
     return (
       <ErrorState
         title="Gagal Memuat Dashboard"
         message={error instanceof Error ? error.message : 'Terjadi kesalahan.'}
-        onRetry={() => void refetch()}
+        onRetry={() => {
+          if (productsQuery.isError) void productsQuery.refetch()
+          if (inquiriesQuery.isError) void inquiriesQuery.refetch()
+        }}
       />
     )
   }
@@ -48,10 +67,68 @@ export function AdminDashboard() {
       <h1 className="admin-title">Dashboard</h1>
       <p className="admin-subtitle">
         {mode === 'demo'
-          ? 'Ringkasan katalog contoh (MSW). Angka ini bukan data penjualan/transaksi nyata.'
-          : 'Ringkasan katalog dari database Supabase. Data ditampilkan sesuai hak akses admin (RLS).'}
+          ? 'Ringkasan katalog dan permintaan contoh (MSW). Angka ini bukan data penjualan/transaksi nyata.'
+          : 'Ringkasan katalog dan permintaan dari database Supabase. Data ditampilkan sesuai hak akses admin (RLS).'}
       </p>
 
+      <h2 className="admin-section-title">Ringkasan Permintaan</h2>
+      <div className="admin-stats" aria-label="Statistik permintaan">
+        <div className="admin-stat">
+          <span className="admin-stat-value">{inquiryCounts.new}</span>
+          <span className="admin-stat-label">Permintaan Baru</span>
+        </div>
+        <div className="admin-stat">
+          <span className="admin-stat-value">{handledCount}</span>
+          <span className="admin-stat-label">Sedang Ditangani</span>
+        </div>
+        <div className="admin-stat">
+          <span className="admin-stat-value">{inquiryCounts.proposal_sent}</span>
+          <span className="admin-stat-label">Penawaran Terkirim</span>
+        </div>
+        <div className="admin-stat">
+          <span className="admin-stat-value">{inquiryCounts.won}</span>
+          <span className="admin-stat-label">Menang</span>
+        </div>
+      </div>
+
+      <section className="admin-card" aria-labelledby="admin-recent-inquiry-title">
+        <div className="admin-card-head">
+          <h2 id="admin-recent-inquiry-title" className="admin-card-title">
+            Permintaan Terbaru
+          </h2>
+          <Link to="/admin/inquiry" className="admin-card-link">
+            Lihat semua →
+          </Link>
+        </div>
+        {recentInquiries.length === 0 ? (
+          <p className="admin-card-text">
+            Belum ada permintaan masuk. Formulir publik akan mengisi antrean ini.
+          </p>
+        ) : (
+          <ul className="admin-recent-list">
+            {recentInquiries.map((inquiry) => (
+              <li key={inquiry.id}>
+                <Link
+                  to={`/admin/inquiry?inquiry=${inquiry.id}`}
+                  className="admin-recent-link"
+                >
+                  <span className={`admin-status admin-status-${inquiry.status}`}>
+                    {getInquiryStatusLabel(inquiry.status)}
+                  </span>
+                  <span className="admin-recent-main">
+                    <strong>{inquiry.contact_name}</strong>
+                    <span>
+                      {inquiry.reference_code} · {formatJakartaDateTime(inquiry.created_at)}
+                    </span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <h2 className="admin-section-title">Ringkasan Katalog</h2>
       <div className="admin-stats" aria-label="Statistik katalog">
         <div className="admin-stat">
           <span className="admin-stat-value">{products.length}</span>
@@ -90,9 +167,9 @@ export function AdminDashboard() {
           Langkah Berikutnya
         </h2>
         <p className="admin-card-text">
-          Dashboard ini menampilkan status katalog. Pengelolaan kategori, formulir produk lengkap,
-          dan workflow permintaan (status, penugasan, catatan, riwayat) dikerjakan pada IMP-08/IMP-09.{' '}
-          <Link to="/admin/produk">Kelola status produk</Link>.
+          Workflow permintaan (status, penugasan, catatan, riwayat) tersedia di{' '}
+          <Link to="/admin/inquiry">halaman Permintaan</Link>. Pengelolaan kategori dan formulir
+          produk lengkap dikerjakan pada IMP-08. <Link to="/admin/produk">Kelola status produk</Link>.
         </p>
       </section>
     </div>

@@ -1,4 +1,5 @@
 import type { Product, ProductCategory, OrderFlowType } from '../../data/products'
+import type { AdminInquiry, InquiryEvent, InquiryUpdateInput } from '../admin/inquiries'
 
 export interface ApiResponse<T> {
   data: T
@@ -106,6 +107,17 @@ export const adminApi = {
     fetchApi<Product>(`/admin/products/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ isActive }),
+    }),
+
+  listInquiries: () => fetchApi<AdminInquiry[]>('/admin/inquiries'),
+
+  listInquiryEvents: (id: string) =>
+    fetchApi<InquiryEvent[]>(`/admin/inquiries/${id}/events`),
+
+  updateInquiry: (id: string, input: InquiryUpdateInput) =>
+    fetchApi<AdminInquiry>(`/admin/inquiries/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
     }),
 }
 

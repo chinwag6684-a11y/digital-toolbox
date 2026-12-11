@@ -3,6 +3,12 @@ import { catalogApi, orderApi, authApi, downloadApi, adminApi } from './client'
 import type { ProductsQueryParams, ProductCategory } from './client'
 import { isSupabaseConfigured } from '../env'
 import { listAdminProducts, setAdminProductStatus } from '../admin/products'
+import {
+  listAdminInquiries,
+  listAdminInquiryEvents,
+  updateAdminInquiry,
+  type InquiryUpdateInput,
+} from '../admin/inquiries'
 
 export function useCategories() {
   return useQuery({
@@ -148,6 +154,44 @@ export function useSetProductActive() {
       queryClient.invalidateQueries({ queryKey: ['products'] })
       queryClient.invalidateQueries({ queryKey: ['categories'] })
       queryClient.invalidateQueries({ queryKey: ['catalog'] })
+    },
+  })
+}
+
+/** IMP-09 — workflow permintaan admin (demo MSW atau Supabase). */
+export function useAdminInquiries(enabled: boolean) {
+  const supabaseMode = isSupabaseConfigured()
+  return useQuery({
+    queryKey: ['admin', 'inquiries', supabaseMode ? 'supabase' : 'demo'],
+    queryFn: supabaseMode ? listAdminInquiries : adminApi.listInquiries,
+    enabled,
+    staleTime: 15 * 1000,
+  })
+}
+
+export function useAdminInquiryEvents(inquiryId: string | null) {
+  const supabaseMode = isSupabaseConfigured()
+  return useQuery({
+    queryKey: ['admin', 'inquiry-events', inquiryId, supabaseMode ? 'supabase' : 'demo'],
+    queryFn: () =>
+      supabaseMode
+        ? listAdminInquiryEvents(inquiryId as string)
+        : adminApi.listInquiryEvents(inquiryId as string),
+    enabled: Boolean(inquiryId),
+    staleTime: 10 * 1000,
+  })
+}
+
+export function useUpdateInquiry() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, ...input }: InquiryUpdateInput & { id: string }) =>
+      isSupabaseConfigured()
+        ? updateAdminInquiry(id, input)
+        : adminApi.updateInquiry(id, input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'inquiries'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'inquiry-events'] })
     },
   })
 }

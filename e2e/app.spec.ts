@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test'
+import { test, expect, type Page } from '@playwright/test'
 
 test.describe('Homepage', () => {
   test.beforeEach(async ({ page }) => {
@@ -215,5 +215,71 @@ test.describe('Empty State', () => {
     await page.locator('.search-bar input.search-input').fill('kata-kunci-yang-tidak-ada-xyz')
     await expect(page.locator('.empty-state')).toBeVisible()
     await expect(page.locator('.empty-state h3')).toContainText('Belum ada produk tersedia')
+  })
+})
+
+test.describe('Admin inquiry workflow (demo)', () => {
+  async function loginAndOpenInquiries(page: Page) {
+    await page.goto('/admin/login')
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(async () => {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((resolve) => setTimeout(resolve, 10000)),
+      ])
+    })
+    await page.getByRole('button', { name: 'Isi Kredensial Demo' }).click()
+    await page.getByRole('button', { name: 'Masuk Admin' }).click()
+    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({
+      timeout: 20000,
+    })
+    await page.getByRole('link', { name: 'Permintaan', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Permintaan', exact: true })).toBeVisible()
+    await expect(page.locator('.admin-inquiry-row').first()).toBeVisible({ timeout: 15000 })
+  }
+
+  test('lists seeded inquiries and filters by status', async ({ page }) => {
+    await loginAndOpenInquiries(page)
+
+    await expect(page.locator('.admin-inquiry-row')).toHaveCount(5)
+    await page.locator('.admin-filters').getByRole('button', { name: /^Menang/ }).click()
+    await expect(page.locator('.admin-inquiry-row')).toHaveCount(1)
+    await expect(page.locator('.admin-inquiry-row')).toContainText('Andi Pratama')
+  })
+
+  test('updates status, adds a note, and records history', async ({ page }) => {
+    await loginAndOpenInquiries(page)
+
+    await page.locator('.admin-inquiry-row').first().click()
+    const detail = page.locator('.admin-inquiry-detail')
+    await expect(detail).toBeVisible()
+
+    await detail.getByLabel('Status').selectOption('contacted')
+    await detail.getByLabel('Catatan internal').fill('Sudah dihubungi melalui telepon.')
+    await detail.getByRole('button', { name: 'Simpan perubahan' }).click()
+
+    await expect(detail.locator('.admin-success')).toContainText('Perubahan tersimpan')
+    await expect(detail.locator('.admin-inquiry-detail-head .admin-status')).toHaveText(
+      'Dihubungi',
+    )
+    await expect(detail.locator('.admin-timeline')).toContainText(
+      'Sudah dihubungi melalui telepon.',
+    )
+    await expect(
+      page.locator('.admin-inquiry-row').first().locator('.admin-status'),
+    ).toHaveText('Dihubungi')
+  })
+
+  test('assigns an inquiry to the signed-in admin', async ({ page }) => {
+    await loginAndOpenInquiries(page)
+
+    await page.locator('.admin-inquiry-row').first().click()
+    const detail = page.locator('.admin-inquiry-detail')
+    await expect(detail.locator('.admin-inquiry-contact')).toContainText('Belum ditugaskan')
+
+    await detail.getByRole('button', { name: 'Tugaskan ke saya' }).click()
+
+    await expect(detail.locator('.admin-inquiry-contact')).toContainText('Anda')
+    await expect(detail.getByRole('button', { name: 'Lepas penugasan' })).toBeVisible()
   })
 })

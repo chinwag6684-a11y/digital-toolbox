@@ -42,6 +42,8 @@ Pencarian teks katalog dilakukan di client atas hasil query di atas untuk MVP (k
 | Ubah status/penugasan inquiry | `PATCH /rest/v1/inquiries?id=eq.:id` body `{status?, assigned_to?}` | Admin (operator per D-08); trigger mencatat `inquiry_events` |
 | Riwayat inquiry | `GET /rest/v1/inquiry_events?inquiry_id=eq.:id&order=created_at.asc` | Admin (operator per D-08) |
 
+**Implementasi workflow (2026-12-11, IMP-09):** karena `inquiries` tidak memiliki kolom catatan dan `inquiry_events` bersifat append-only (INSERT hanya lewat trigger), perubahan status + catatan + penugasan dari UI admin dikirim melalui RPC `public.admin_update_inquiry(p_inquiry_id, p_status, p_note, p_assign_to, p_clear_assignee)` (migration `0005_inquiry_workflow.sql`, `SECURITY DEFINER`, hanya `authenticated` + `is_admin()`). RPC menitipkan catatan pada setting transaksi `app.inquiry_note`; trigger `record_inquiry_event()` mencatat satu event beraktor berisi status lama/baru dan catatan. PATCH langsung ke `inquiries` tetap tersedia untuk status/penugasan saja (tanpa catatan).
+
 ### 2.4 Pembuatan inquiry (Edge Function)
 
 `POST /functions/v1/create-inquiry`

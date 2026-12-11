@@ -39,6 +39,12 @@ export function AdminLayout() {
             >
               Produk
             </NavLink>
+            <NavLink
+              to="/admin/inquiry"
+              className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`}
+            >
+              Permintaan
+            </NavLink>
             <Link to="/" className="admin-nav-link">
               Beranda
             </Link>

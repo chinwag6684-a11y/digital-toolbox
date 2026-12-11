@@ -94,6 +94,7 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 - **Acceptance criteria:** Alur status tercatat sebagai event beraktor; dashboard akurat; PII hanya untuk role berhak.
 - **Test:** e2e alur pengunjung→inquiry→status berubah (TEST_STRATEGY §1).
 - **Risiko:** Sedang (privasi data kontak).
+- **Status 2026-12-11:** **Dilaksanakan (kode + demo MSW); verifikasi Supabase nyata menunggu project.** UI `/admin/inquiry` (daftar/filter/cari, panel detail, ubah status, tugaskan, catatan, riwayat WIB) dan dashboard nyata (statistik + permintaan terbaru) berjalan penuh di mode demo. Jalur Supabase memakai `inquiries`/`inquiry_events` + RPC `admin_update_inquiry` (migration `0005_inquiry_workflow.sql`, catatan dititipkan lewat setting `app.inquiry_note`). Belum diuji: penerapan `0005`, RLS/RPC nyata, akurasi PII dengan Supabase Auth.
 
 ## IMP-10 — Perbaikan e2e spec & QA penuh
 
@@ -122,10 +123,23 @@ Disusun 2026-12-11 dari `AUDIT_REPORT.md` (gap G-01..G-26) dan spesifikasi Phase
 | 4 | IMP-04 Edge Function (kode) | Dilaksanakan (kode); deploy menunggu project |
 | 5 | IMP-06 Form inquiry | Dilaksanakan (UI + demo handler) |
 | 6 | IMP-07 (auth Supabase + demo-guard) | Dilaksanakan (kode); uji auth/RLS nyata menunggu project |
-| 7 | IMP-10 e2e UI | Dilaksanakan untuk cakupan UI aktual (27/27 Chromium) |
+| 7 | IMP-10 e2e UI | Dilaksanakan untuk cakupan UI aktual (30/30 Chromium) |
 | 8 | IMP-05 (adapter + slug) | Dilaksanakan (kode); verifikasi terhadap data Supabase menunggu project |
 | 9 | IMP-08 (daftar + status + filter produk) | Dilaksanakan sebagian; form CRUD lengkap menunggu project |
-| 10 | IMP-09 workflow inquiry | Menunggu project Supabase |
+| 10 | IMP-09 workflow inquiry | Dilaksanakan (demo MSW + jalur Supabase); uji Supabase nyata menunggu project |
 | 11 | IMP-11 Staging | Menunggu project + akun hosting |
 
 DT-001 dan DT-002 selesai pada Phase 1–2; DT-003 selesai melalui IMP-02; DT-004 = IMP-03; DT-005 = IMP-03+IMP-11 verifikasi; DT-006/DT-007/DT-008 = IMP-05; DT-009 = IMP-06; DT-010 = IMP-08; DT-011 = IMP-09; DT-012 = IMP-10+IMP-11.
+
+## Future — Alur beli per kategori (requirement captured 2026-12-11)
+
+**Status: belum masuk scope MVP.** Detail lengkap: `docs/ORDER_FLOWS_BY_CATEGORY.md`. Keputusan D-20..D-24 masih OPEN; D-05/D-17 tetap LOCKED sampai pemilik menyetujui aktivasi checkout.
+
+| ID | Task | Bergantung pada |
+|---|---|---|
+| IMP-12 | Skema `orders`, `order_events`, `order_files`, `order_notifications` + RLS + Edge Function `create-order` | D-22, project Supabase |
+| IMP-13 | Intake form dinamis per `orderFlow`: ebook (data pembeli → link) vs undangan (wizard varian/desain/bahan/foto/data acara) vs brief proyek | IMP-12 |
+| IMP-14 | Unggah berkas privat + signed URL unduhan (D-21) | IMP-12 |
+| IMP-15 | Notifikasi WA + email, template, retry, consent (D-20) | IMP-12 |
+| IMP-16 | Admin order queue: status, resi, tanggal paling lambat, kirim ulang notifikasi | IMP-12..IMP-15 |
+| IMP-17 | E2E alur beli per kategori + security/privacy review | semua di atas |
