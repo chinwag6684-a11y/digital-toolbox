@@ -40,6 +40,12 @@ export function AdminLayout() {
               Produk
             </NavLink>
             <NavLink
+              to="/admin/kategori"
+              className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`}
+            >
+              Kategori
+            </NavLink>
+            <NavLink
               to="/admin/inquiry"
               className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`}
             >

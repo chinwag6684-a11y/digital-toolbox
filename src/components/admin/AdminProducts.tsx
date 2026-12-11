@@ -1,5 +1,12 @@
 import { useMemo, useState } from 'react'
-import { useAdminProducts, useSetProductActive } from '../../lib/api/hooks'
+import {
+  useAdminCategories,
+  useAdminProducts,
+  useCreateProduct,
+  useSetProductActive,
+  useUpdateProduct,
+} from '../../lib/api/hooks'
+import type { AdminProductInput } from '../../lib/admin/products'
 import {
   CATEGORIES,
   getOrderFlowLabel,
@@ -9,6 +16,8 @@ import {
 } from '../../data/products'
 import { useAdminAuth } from './adminSession'
 import { ErrorState } from '../ErrorBoundary'
+import { InquiryDialog } from '../InquiryDialog'
+import { AdminProductForm } from './AdminProductForm'
 import './Admin.css'
 
 type StatusFilter = 'all' | 'published' | 'draft' | 'archived'
@@ -20,9 +29,43 @@ function getProductStatus(product: Product): Exclude<StatusFilter, 'all'> {
 export function AdminProducts() {
   const { mode } = useAdminAuth()
   const { data, isLoading, isError, error, refetch } = useAdminProducts(true)
+  const categoriesQuery = useAdminCategories(true)
   const setActive = useSetProductActive()
+  const createProduct = useCreateProduct()
+  const updateProduct = useUpdateProduct()
   const [searchQuery, setSearchQuery] = useState('')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
+  const [formOpen, setFormOpen] = useState(false)
+  const [editing, setEditing] = useState<Product | null>(null)
+  const [formError, setFormError] = useState<string | null>(null)
+
+  const categories = useMemo(() => categoriesQuery.data?.data ?? [], [categoriesQuery.data])
+
+  function openCreate() {
+    setEditing(null)
+    setFormError(null)
+    setFormOpen(true)
+  }
+
+  function openEdit(product: Product) {
+    setEditing(product)
+    setFormError(null)
+    setFormOpen(true)
+  }
+
+  function handleSubmitProduct(input: AdminProductInput) {
+    const onSuccess = () => {
+      setFormOpen(false)
+      setEditing(null)
+      setFormError(null)
+    }
+    const onError = (mutationError: Error) => setFormError(mutationError.message)
+    if (editing) {
+      updateProduct.mutate({ id: editing.id, input }, { onSuccess, onError })
+    } else {
+      createProduct.mutate(input, { onSuccess, onError })
+    }
+  }
 
   const products = useMemo(() => data?.data ?? [], [data])
 
@@ -73,12 +116,24 @@ export function AdminProducts() {
 
   return (
     <div>
-      <h1 className="admin-title">Produk</h1>
-      <p className="admin-subtitle">
-        {mode === 'demo'
-          ? 'Aktif/nonaktifkan produk contoh. Perubahan hanya di memori MSW sesi ini — hilang saat halaman dimuat ulang dan tidak tersimpan ke database.'
-          : 'Aktif/nonaktifkan produk. Perubahan tersimpan ke database Supabase dan langsung memengaruhi katalog publik sesuai RLS.'}
-      </p>
+      <div className="admin-head-row">
+        <div>
+          <h1 className="admin-title">Produk</h1>
+          <p className="admin-subtitle">
+            {mode === 'demo'
+              ? 'Kelola produk contoh (tambah, ubah, aktif/nonaktifkan, arsipkan). Perubahan hanya di memori MSW sesi ini — hilang saat halaman dimuat ulang dan tidak tersimpan ke database.'
+              : 'Kelola produk, paket, dan status tampil. Perubahan tersimpan ke database Supabase dan langsung memengaruhi katalog publik sesuai RLS.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn-primary"
+          aria-haspopup="dialog"
+          onClick={openCreate}
+        >
+          + Tambah Produk
+        </button>
+      </div>
 
       {setActive.isError && (
         <div className="admin-error" role="alert">
@@ -166,21 +221,52 @@ export function AdminProducts() {
                     )}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className={`admin-toggle-btn ${product.isActive ? 'is-active' : 'is-inactive'}`}
-                  disabled={isPending}
-                  aria-pressed={product.isActive}
-                  aria-label={`${product.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${product.name}`}
-                  onClick={() => setActive.mutate({ id: product.id, isActive: !product.isActive })}
-                >
-                  {isPending ? 'Menyimpan…' : product.isActive ? 'Nonaktifkan' : 'Aktifkan'}
-                </button>
+                <div className="admin-row-actions">
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    aria-haspopup="dialog"
+                    aria-label={`Ubah ${product.name}`}
+                    onClick={() => openEdit(product)}
+                  >
+                    Ubah
+                  </button>
+                  <button
+                    type="button"
+                    className={`admin-toggle-btn ${product.isActive ? 'is-active' : 'is-inactive'}`}
+                    disabled={isPending}
+                    aria-pressed={product.isActive}
+                    aria-label={`${product.isActive ? 'Nonaktifkan' : 'Aktifkan'} ${product.name}`}
+                    onClick={() => setActive.mutate({ id: product.id, isActive: !product.isActive })}
+                  >
+                    {isPending ? 'Menyimpan…' : product.isActive ? 'Nonaktifkan' : 'Aktifkan'}
+                  </button>
+                </div>
               </article>
             )
           })}
         </div>
       )}
+
+      <InquiryDialog
+        open={formOpen}
+        onClose={() => {
+          setFormOpen(false)
+          setEditing(null)
+          setFormError(null)
+        }}
+        title={editing ? `Ubah produk: ${editing.name}` : 'Tambah produk baru'}
+      >
+        <AdminProductForm
+          key={editing ? editing.id : 'create'}
+          title={editing ? 'Ubah Produk' : 'Tambah Produk Baru'}
+          product={editing}
+          categories={categories}
+          submitting={createProduct.isPending || updateProduct.isPending}
+          serverError={formError}
+          onSubmit={handleSubmitProduct}
+        />
+      </InquiryDialog>
     </div>
   )
 }

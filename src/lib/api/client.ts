@@ -1,5 +1,10 @@
 import type { Product, ProductCategory, OrderFlowType } from '../../data/products'
 import type { AdminInquiry, InquiryEvent, InquiryUpdateInput } from '../admin/inquiries'
+import type {
+  AdminCategory,
+  AdminCategoryInput,
+  AdminProductInput,
+} from '../admin/products'
 
 export interface ApiResponse<T> {
   data: T
@@ -105,6 +110,32 @@ export const adminApi = {
 
   setProductActive: (id: string, isActive: boolean) =>
     fetchApi<Product>(`/admin/products/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ isActive }),
+    }),
+
+  createProduct: (input: AdminProductInput) =>
+    fetchApi<Product>('/admin/products', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  updateProduct: (id: string, input: AdminProductInput) =>
+    fetchApi<Product>(`/admin/products/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(input),
+    }),
+
+  listCategories: () => fetchApi<AdminCategory[]>('/admin/categories'),
+
+  createCategory: (input: AdminCategoryInput) =>
+    fetchApi<AdminCategory>('/admin/categories', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    }),
+
+  setCategoryActive: (id: string, isActive: boolean) =>
+    fetchApi<AdminCategory>(`/admin/categories/${id}`, {
       method: 'PATCH',
       body: JSON.stringify({ isActive }),
     }),

@@ -2,7 +2,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { catalogApi, orderApi, authApi, downloadApi, adminApi } from './client'
 import type { ProductsQueryParams, ProductCategory } from './client'
 import { isSupabaseConfigured } from '../env'
-import { listAdminProducts, setAdminProductStatus } from '../admin/products'
+import {
+  listAdminProducts,
+  setAdminProductStatus,
+  createAdminProduct,
+  updateAdminProduct,
+  listAdminCategories,
+  createAdminCategory,
+  setAdminCategoryActive,
+  type AdminProductInput,
+  type AdminCategoryInput,
+} from '../admin/products'
 import {
   listAdminInquiries,
   listAdminInquiryEvents,
@@ -155,6 +165,61 @@ export function useSetProductActive() {
       queryClient.invalidateQueries({ queryKey: ['categories'] })
       queryClient.invalidateQueries({ queryKey: ['catalog'] })
     },
+  })
+}
+
+/** IMP-08 — CRUD produk, paket, kategori (demo MSW atau Supabase). */
+function invalidateCatalog(queryClient: ReturnType<typeof useQueryClient>) {
+  queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
+  queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] })
+  queryClient.invalidateQueries({ queryKey: ['products'] })
+  queryClient.invalidateQueries({ queryKey: ['categories'] })
+  queryClient.invalidateQueries({ queryKey: ['catalog'] })
+}
+
+export function useAdminCategories(enabled: boolean) {
+  const supabaseMode = isSupabaseConfigured()
+  return useQuery({
+    queryKey: ['admin', 'categories', supabaseMode ? 'supabase' : 'demo'],
+    queryFn: supabaseMode ? listAdminCategories : adminApi.listCategories,
+    enabled,
+    staleTime: 30 * 1000,
+  })
+}
+
+export function useCreateProduct() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: AdminProductInput) =>
+      isSupabaseConfigured() ? createAdminProduct(input) : adminApi.createProduct(input),
+    onSuccess: () => invalidateCatalog(queryClient),
+  })
+}
+
+export function useUpdateProduct() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: AdminProductInput }) =>
+      isSupabaseConfigured() ? updateAdminProduct(id, input) : adminApi.updateProduct(id, input),
+    onSuccess: () => invalidateCatalog(queryClient),
+  })
+}
+
+export function useCreateCategory() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: AdminCategoryInput) =>
+      isSupabaseConfigured() ? createAdminCategory(input) : adminApi.createCategory(input),
+    onSuccess: () => invalidateCatalog(queryClient),
+  })
+}
+
+export function useSetCategoryActive() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
+      isSupabaseConfigured() ? setAdminCategoryActive(id, isActive) : adminApi.setCategoryActive(id, isActive),
+    onSuccess: () => invalidateCatalog(queryClient),
   })
 }
 

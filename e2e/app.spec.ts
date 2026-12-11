@@ -310,3 +310,81 @@ test.describe('Admin inquiry workflow (demo)', () => {
     await expect(detail.getByRole('button', { name: 'Lepas penugasan' })).toBeVisible()
   })
 })
+
+test.describe('Admin product & category CRUD (demo)', () => {
+  async function loginAdmin(page: Page) {
+    await page.goto('/admin/login')
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(async () => {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((resolve) => setTimeout(resolve, 10000)),
+      ])
+    })
+    await page.getByRole('button', { name: 'Isi Kredensial Demo' }).click()
+    await page.getByRole('button', { name: 'Masuk Admin' }).click()
+    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({
+      timeout: 20000,
+    })
+  }
+
+  test('creates a product with a plan from the dialog form', async ({ page }) => {
+    await loginAdmin(page)
+    await page.getByRole('link', { name: 'Produk', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Produk', exact: true })).toBeVisible()
+
+    await page.getByRole('button', { name: '+ Tambah Produk' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByLabel(/Nama produk/).fill('Produk Uji E2E')
+    await expect(page.getByLabel(/Slug \(URL\)/)).toHaveValue('produk-uji-e2e')
+    await page.getByLabel(/^Kategori/).selectOption({ label: 'Ebook' })
+    await page.getByLabel(/Jenis produk/).selectOption({ label: 'Template / unduhan instan' })
+    await page.getByLabel(/Deskripsi singkat/).fill('Produk uji untuk verifikasi CRUD admin.')
+    await page.getByLabel(/Deskripsi lengkap/).fill('Deskripsi lengkap produk uji untuk verifikasi CRUD admin.')
+    await page.getByLabel(/^Status/).selectOption({ value: 'published' })
+    await page.getByLabel(/Nama paket/).fill('Standalone')
+    await page.getByLabel(/Harga \(Rp\)/).fill('99000')
+    await page.getByLabel(/Fitur paket/).fill('Fitur uji satu')
+    await page.getByRole('button', { name: 'Buat Produk' }).click()
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(
+      page.locator('.admin-product-row', { hasText: 'Produk Uji E2E' }),
+    ).toBeVisible({ timeout: 15000 })
+  })
+
+  test('edits an existing product name', async ({ page }) => {
+    await loginAdmin(page)
+    await page.getByRole('link', { name: 'Produk', exact: true }).click()
+    await expect(page.locator('.admin-product-row').first()).toBeVisible({ timeout: 15000 })
+
+    await page.locator('.admin-product-row').first().getByRole('button', { name: /^Ubah / }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.getByLabel(/Nama produk/).fill('Produk Diedit E2E')
+    await page.getByRole('button', { name: 'Simpan Perubahan' }).click()
+
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(
+      page.locator('.admin-product-row', { hasText: 'Produk Diedit E2E' }),
+    ).toBeVisible({ timeout: 15000 })
+  })
+
+  test('category with products cannot be deactivated; empty category can', async ({ page }) => {
+    await loginAdmin(page)
+    await page.getByRole('link', { name: 'Kategori', exact: true }).click()
+    await expect(page.getByRole('heading', { name: 'Kategori', exact: true })).toBeVisible()
+    await expect(page.locator('.admin-product-row').first()).toBeVisible({ timeout: 15000 })
+
+    await page.getByLabel(/Nama kategori/).fill('Kategori Uji E2E')
+    await page.getByRole('button', { name: 'Buat Kategori' }).click()
+    const newRow = page.locator('.admin-product-row', { hasText: 'Kategori Uji E2E' })
+    await expect(newRow).toBeVisible({ timeout: 15000 })
+
+    const ebookRow = page.locator('.admin-product-row', { hasText: 'Ebook' }).first()
+    await ebookRow.getByRole('button', { name: /Nonaktifkan kategori/ }).click()
+    await expect(page.getByRole('alert')).toContainText('masih berisi')
+
+    await newRow.getByRole('button', { name: /Nonaktifkan kategori/ }).click()
+    await expect(newRow).toContainText('Nonaktif', { timeout: 15000 })
+  })
+})
