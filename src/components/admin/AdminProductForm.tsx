@@ -1,5 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
-import type { BillingType, Product } from '../../data/products'
+import { EBOOK_ACCESS_LABELS, type BillingType, type EbookAccessMethod, type Product } from '../../data/products'
 import type {
   AdminCategory,
   AdminProductInput,
@@ -38,6 +38,16 @@ const TYPE_OPTIONS: Array<{ value: AdminProductType; label: string }> = [
   { value: 'web_app', label: 'Website / aplikasi' },
   { value: 'saas', label: 'SaaS / berlangganan' },
 ]
+const EBOOK_ACCESS_OPTIONS = (
+  Object.entries(EBOOK_ACCESS_LABELS) as Array<[EbookAccessMethod, string]>
+).map(([value, label]) => ({ value, label }))
+
+function parseOptionalPositiveInt(value: string): number | null {
+  const trimmed = value.trim()
+  if (!trimmed) return null
+  const parsed = Number(trimmed)
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : null
+}
 
 function emptyPlan(): PlanDraft {
   return { name: '', billingType: 'one_time', price: '', features: '' }
@@ -83,6 +93,30 @@ export function AdminProductForm({
   )
   const [errors, setErrors] = useState<Record<string, string>>({})
 
+  const selectedCategorySlug = categories.find((c) => c.id === categoryValue)?.slug ?? ''
+  const isEbookCategory = selectedCategorySlug === 'ebook'
+  const existingEbook = product?.ebookDetails ?? null
+  const [ebookFormat, setEbookFormat] = useState(existingEbook?.fileFormat ?? '')
+  const [ebookContents, setEbookContents] = useState(existingEbook?.packageContents ?? '')
+  const [ebookFileCount, setEbookFileCount] = useState(
+    existingEbook?.fileCount === null || existingEbook?.fileCount === undefined ? '' : String(existingEbook.fileCount),
+  )
+  const [ebookLanguage, setEbookLanguage] = useState(existingEbook?.language ?? '')
+  const [ebookVersion, setEbookVersion] = useState(existingEbook?.version ?? '')
+  const [ebookAccessMethod, setEbookAccessMethod] = useState<EbookAccessMethod | ''>(
+    existingEbook?.accessMethod ?? '',
+  )
+  const [ebookMaxDownloads, setEbookMaxDownloads] = useState(
+    existingEbook?.maxDownloads === null || existingEbook?.maxDownloads === undefined
+      ? ''
+      : String(existingEbook.maxDownloads),
+  )
+  const [ebookExpiryDays, setEbookExpiryDays] = useState(
+    existingEbook?.downloadExpiryDays === null || existingEbook?.downloadExpiryDays === undefined
+      ? ''
+      : String(existingEbook.downloadExpiryDays),
+  )
+
   const fieldId = (field: string) => `admin-product-${uid}-${field}`
   const errorId = (field: string) => `admin-product-${uid}-${field}-error`
 
@@ -105,6 +139,20 @@ export function AdminProductForm({
     if (!categoryValue) next.category = 'Kategori wajib dipilih. Buat kategori dulu bila belum ada.'
     if (!shortDescription.trim()) next.short_description = 'Deskripsi singkat wajib diisi.'
     if (!description.trim()) next.description = 'Deskripsi lengkap wajib diisi.'
+    if (isEbookCategory) {
+      if (!ebookFormat.trim()) next.ebook_format = 'Format file ebook wajib diisi. Contoh: PDF.'
+      else if (ebookFormat.trim().length > 50) next.ebook_format = 'Format file maksimal 50 karakter.'
+      if (!ebookAccessMethod) next.ebook_access = 'Cara akses ebook wajib dipilih.'
+      const numericChecks: Array<[string, string, string]> = [
+        [ebookFileCount, 'ebook_file_count', 'Jumlah file harus bilangan bulat 1 atau lebih (kosongkan bila tidak dinyatakan).'],
+        [ebookMaxDownloads, 'ebook_max_downloads', 'Batas unduhan harus bilangan bulat 1 atau lebih (kosongkan bila tanpa batas).'],
+        [ebookExpiryDays, 'ebook_expiry_days', 'Masa unduh harus bilangan bulat 1 atau lebih (kosongkan bila tanpa batas waktu).'],
+      ]
+      for (const [value, key, message] of numericChecks) {
+        if (value.trim() && parseOptionalPositiveInt(value) === null) next[key] = message
+      }
+      if (ebookContents.length > 500) next.ebook_contents = 'Isi paket maksimal 500 karakter.'
+    }
     plans.forEach((plan, index) => {
       if (!meaningfulPlans.includes(plan)) return
       if (!plan.name.trim()) next[`plan_name_${index}`] = 'Nama paket wajib diisi.'
@@ -135,6 +183,18 @@ export function AdminProductForm({
       status,
       featured,
       targetIndustries: industriesText.split(',').map((item) => item.trim()).filter(Boolean),
+      ebookDetails: isEbookCategory
+        ? {
+            fileFormat: ebookFormat.trim(),
+            packageContents: ebookContents.trim(),
+            fileCount: parseOptionalPositiveInt(ebookFileCount),
+            language: ebookLanguage.trim(),
+            version: ebookVersion.trim(),
+            accessMethod: ebookAccessMethod as EbookAccessMethod,
+            maxDownloads: parseOptionalPositiveInt(ebookMaxDownloads),
+            downloadExpiryDays: parseOptionalPositiveInt(ebookExpiryDays),
+          }
+        : null,
       plans: meaningfulPlans.map((plan) => ({
         name: plan.name.trim(),
         billingType: plan.billingType,
@@ -298,6 +358,135 @@ export function AdminProductForm({
           </label>
         </div>
       </div>
+
+      {isEbookCategory && (
+        <>
+          <h3 className="admin-form-subtitle">Detail Ebook</h3>
+          <div className="admin-form-grid">
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('ebook_format')}>Format file *</label>
+              <input
+                id={fieldId('ebook_format')}
+                type="text"
+                placeholder="Contoh: PDF"
+                value={ebookFormat}
+                onChange={(e) => setEbookFormat(e.target.value)}
+                aria-invalid={Boolean(errors.ebook_format)}
+                aria-describedby={errors.ebook_format ? errorId('ebook_format') : undefined}
+                required
+              />
+              {renderError('ebook_format')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('ebook_access')}>Cara akses *</label>
+              <select
+                id={fieldId('ebook_access')}
+                value={ebookAccessMethod}
+                onChange={(e) => setEbookAccessMethod(e.target.value as EbookAccessMethod)}
+                aria-invalid={Boolean(errors.ebook_access)}
+                aria-describedby={errors.ebook_access ? errorId('ebook_access') : undefined}
+                required
+              >
+                <option value="">— Pilih cara akses —</option>
+                {EBOOK_ACCESS_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              {renderError('ebook_access')}
+            </div>
+
+            <div className="admin-form-field admin-form-field-full">
+              <label htmlFor={fieldId('ebook_contents')}>Isi paket ebook</label>
+              <textarea
+                id={fieldId('ebook_contents')}
+                rows={3}
+                placeholder="Contoh: 1 file PDF ebook (120 halaman) + 1 file workbook pendamping"
+                value={ebookContents}
+                onChange={(e) => setEbookContents(e.target.value)}
+                aria-invalid={Boolean(errors.ebook_contents)}
+                aria-describedby={errors.ebook_contents ? errorId('ebook_contents') : undefined}
+              />
+              {renderError('ebook_contents')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('ebook_file_count')}>Jumlah file dalam paket</label>
+              <input
+                id={fieldId('ebook_file_count')}
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                placeholder="Kosongkan bila tidak dinyatakan"
+                value={ebookFileCount}
+                onChange={(e) => setEbookFileCount(e.target.value)}
+                aria-invalid={Boolean(errors.ebook_file_count)}
+                aria-describedby={errors.ebook_file_count ? errorId('ebook_file_count') : undefined}
+              />
+              {renderError('ebook_file_count')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('ebook_language')}>Bahasa</label>
+              <input
+                id={fieldId('ebook_language')}
+                type="text"
+                placeholder="Contoh: Bahasa Indonesia"
+                value={ebookLanguage}
+                onChange={(e) => setEbookLanguage(e.target.value)}
+              />
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('ebook_version')}>Versi / edisi</label>
+              <input
+                id={fieldId('ebook_version')}
+                type="text"
+                placeholder="Contoh: Edisi 2026"
+                value={ebookVersion}
+                onChange={(e) => setEbookVersion(e.target.value)}
+              />
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('ebook_max_downloads')}>Batas jumlah unduhan</label>
+              <input
+                id={fieldId('ebook_max_downloads')}
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                placeholder="Kosongkan = tanpa batas"
+                value={ebookMaxDownloads}
+                onChange={(e) => setEbookMaxDownloads(e.target.value)}
+                aria-invalid={Boolean(errors.ebook_max_downloads)}
+                aria-describedby={errors.ebook_max_downloads ? errorId('ebook_max_downloads') : undefined}
+              />
+              {renderError('ebook_max_downloads')}
+            </div>
+
+            <div className="admin-form-field">
+              <label htmlFor={fieldId('ebook_expiry_days')}>Masa unduh (hari)</label>
+              <input
+                id={fieldId('ebook_expiry_days')}
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                placeholder="Kosongkan = tanpa batas waktu"
+                value={ebookExpiryDays}
+                onChange={(e) => setEbookExpiryDays(e.target.value)}
+                aria-invalid={Boolean(errors.ebook_expiry_days)}
+                aria-describedby={errors.ebook_expiry_days ? errorId('ebook_expiry_days') : undefined}
+              />
+              {renderError('ebook_expiry_days')}
+            </div>
+          </div>
+        </>
+      )}
 
       <h3 className="admin-form-subtitle">Paket &amp; harga</h3>
       {plans.map((plan, index) => (

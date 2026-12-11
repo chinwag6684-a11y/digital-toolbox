@@ -2,13 +2,20 @@ import { useId, useState, type FormEvent } from 'react'
 import { submitInquiry, InquiryApiError, type InquiryResult } from '../lib/api/inquiry'
 import { formatJakartaDateTime } from '../lib/datetime'
 import { env } from '../lib/env'
-import type { OrderFlowType } from '../data/products'
+import {
+  EBOOK_ACCESS_LABELS,
+  formatRupiah,
+  type OrderFlowType,
+  type Product,
+} from '../data/products'
 import { getInquiryFields, type InquiryMode } from './inquiryFields'
 import './InquiryForm.css'
 
 interface InquiryFormProps {
   productId?: string | null
   productName?: string
+  /** Produk terpilih (mode order); dipakai ringkasan khusus Ebook. */
+  product?: Product | null
   title: string
   description?: string
   orderFlow?: OrderFlowType
@@ -24,6 +31,7 @@ const PHONE_RE = /^[+0-9][0-9\s\-()]{4,29}$/
 export function InquiryForm({
   productId = null,
   productName,
+  product = null,
   title,
   description,
   orderFlow,
@@ -48,6 +56,19 @@ export function InquiryForm({
   const isOrder = mode === 'order'
   const categoryFields = getInquiryFields(orderFlow)
 
+  // Ebook: ringkasan produk/paket/harga dari data katalog (bukan input klien)
+  // dan hanya data nama/email/WhatsApp yang diminta. Harga tidak pernah
+  // dikirim klien — yang dikirim hanya plan_id; server memvalidasi paket
+  // milik produk (Edge Function create-inquiry) bila backend aktif.
+  const isEbookOrder = isOrder && product?.category === 'ebook'
+  const pricedPlans = isEbookOrder
+    ? (product?.plans ?? []).filter(
+        (plan) => plan.billingType !== 'custom_quote' && plan.priceAmount !== null,
+      )
+    : []
+  const [selectedPlanId, setSelectedPlanId] = useState(pricedPlans[0]?.id ?? '')
+  const selectedPlan = pricedPlans.find((plan) => plan.id === selectedPlanId) ?? pricedPlans[0]
+
   const fieldId = (name: string) => `inquiry-${uid}-${name}`
   const errorId = (name: string) => `inquiry-${uid}-${name}-error`
 
@@ -71,6 +92,9 @@ export function InquiryForm({
     if (isOrder && !consent) {
       next.consent = 'Centang persetujuan kontak terlebih dahulu agar kami dapat menghubungi Anda.'
     }
+    if (isEbookOrder && pricedPlans.length > 0 && !selectedPlan) {
+      next.plan = 'Paket ebook wajib dipilih.'
+    }
     if (!isOrder) {
       if (!message.trim()) next.message = 'Ceritakan kebutuhan Anda terlebih dahulu.'
       else if (message.trim().length < 10) next.message = 'Ceritakan kebutuhan Anda minimal 10 karakter agar kami bisa membantu dengan tepat.'
@@ -84,6 +108,7 @@ export function InquiryForm({
   function buildMessage(): string {
     const lines: string[] = []
     if (productName && isOrder) lines.push(`Formulir pesanan produk: ${productName}`)
+    if (isEbookOrder && selectedPlan) lines.push(`Paket dipilih: ${selectedPlan.name}`)
     if (productName && mode === 'consultation') lines.push(`Permintaan konsultasi produk: ${productName}`)
     for (const field of categoryFields) {
       const value = (answers[field.key] ?? '').trim()
@@ -109,7 +134,7 @@ export function InquiryForm({
     try {
       const result = await submitInquiry({
         product_id: productId,
-        plan_id: null,
+        plan_id: isEbookOrder ? selectedPlan?.id ?? null : null,
         contact_name: contactName.trim(),
         business_name: businessName.trim() ? businessName.trim() : null,
         email: email.trim(),
@@ -149,6 +174,7 @@ export function InquiryForm({
     setPhone('')
     setMessage('')
     setAnswers({})
+    setSelectedPlanId(pricedPlans[0]?.id ?? '')
     setConsent(false)
     setWebsite('')
   }
@@ -193,6 +219,65 @@ export function InquiryForm({
         </p>
       )}
 
+      {isEbookOrder && product && (
+        <div className="inquiry-order-summary">
+          <p>
+            <strong>Ringkasan pesanan</strong>
+          </p>
+          {pricedPlans.length > 1 ? (
+            <div className="inquiry-field">
+              <label htmlFor={fieldId('plan')}>Paket *</label>
+              <select
+                id={fieldId('plan')}
+                value={selectedPlan?.id ?? ''}
+                onChange={(e) => setSelectedPlanId(e.target.value)}
+                aria-invalid={Boolean(errors.plan)}
+                aria-describedby={errors.plan ? errorId('plan') : undefined}
+                required
+              >
+                {pricedPlans.map((plan) => (
+                  <option key={plan.id} value={plan.id}>
+                    {plan.name} — {formatRupiah(plan.priceAmount ?? 0)}
+                  </option>
+                ))}
+              </select>
+              {errors.plan && (
+                <p className="field-error" id={errorId('plan')} role="alert">{errors.plan}</p>
+              )}
+            </div>
+          ) : selectedPlan ? (
+            <p>Paket: <strong>{selectedPlan.name}</strong></p>
+          ) : null}
+          <p>
+            Harga:{' '}
+            <strong>
+              {selectedPlan ? formatRupiah(selectedPlan.priceAmount ?? 0) : (product.priceLabel ?? formatRupiah(product.price))}
+            </strong>
+          </p>
+          {product.ebookDetails && (
+            <ul>
+              <li>Format file: {product.ebookDetails.fileFormat}</li>
+              {product.ebookDetails.packageContents && <li>Isi paket: {product.ebookDetails.packageContents}</li>}
+              {product.ebookDetails.fileCount !== null && <li>Jumlah file: {product.ebookDetails.fileCount}</li>}
+              {product.ebookDetails.language && <li>Bahasa: {product.ebookDetails.language}</li>}
+              {product.ebookDetails.version && <li>Versi: {product.ebookDetails.version}</li>}
+              <li>Cara akses: {EBOOK_ACCESS_LABELS[product.ebookDetails.accessMethod]}</li>
+              {product.ebookDetails.maxDownloads !== null && (
+                <li>Batas unduhan: {product.ebookDetails.maxDownloads} kali</li>
+              )}
+              {product.ebookDetails.downloadExpiryDays !== null && (
+                <li>Masa unduh: {product.ebookDetails.downloadExpiryDays} hari sejak akses diberikan</li>
+              )}
+            </ul>
+          )}
+          <p className="inquiry-order-summary-note">
+            Pembayaran dilakukan dengan transfer manual penuh setelah pesanan Anda diterima — instruksi
+            pembayaran resmi akan dikirim tim kami, dan akses ebook diberikan setelah bukti transfer
+            diverifikasi admin. Tidak ada pembayaran otomatis pada formulir ini.
+          </p>
+        </div>
+      )}
+
       {requirements && requirements.length > 0 && (
         <div className="inquiry-requirements">
           <p>
@@ -230,21 +315,23 @@ export function InquiryForm({
           )}
         </div>
 
-        <div className="inquiry-field">
-          <label htmlFor={fieldId('business_name')}>Nama Bisnis / Usaha</label>
-          <input
-            id={fieldId('business_name')}
-            type="text"
-            autoComplete="organization"
-            value={businessName}
-            onChange={(e) => setBusinessName(e.target.value)}
-            aria-invalid={Boolean(errors.business_name)}
-            aria-describedby={errors.business_name ? errorId('business_name') : undefined}
-          />
-          {errors.business_name && (
-            <p className="field-error" id={errorId('business_name')} role="alert">{errors.business_name}</p>
-          )}
-        </div>
+        {!isEbookOrder && (
+          <div className="inquiry-field">
+            <label htmlFor={fieldId('business_name')}>Nama Bisnis / Usaha</label>
+            <input
+              id={fieldId('business_name')}
+              type="text"
+              autoComplete="organization"
+              value={businessName}
+              onChange={(e) => setBusinessName(e.target.value)}
+              aria-invalid={Boolean(errors.business_name)}
+              aria-describedby={errors.business_name ? errorId('business_name') : undefined}
+            />
+            {errors.business_name && (
+              <p className="field-error" id={errorId('business_name')} role="alert">{errors.business_name}</p>
+            )}
+          </div>
+        )}
 
         <div className="inquiry-field">
           <label htmlFor={fieldId('email')}>Email *</label>
@@ -343,10 +430,11 @@ export function InquiryForm({
         </>
       )}
 
-      <div className="inquiry-field">
-        <label htmlFor={fieldId('message')}>
-          {isOrder ? 'Catatan untuk tim kami (opsional)' : 'Ceritakan Kebutuhan Anda *'}
-        </label>
+      {!isEbookOrder && (
+        <div className="inquiry-field">
+          <label htmlFor={fieldId('message')}>
+            {isOrder ? 'Catatan untuk tim kami (opsional)' : 'Ceritakan Kebutuhan Anda *'}
+          </label>
         <textarea
           id={fieldId('message')}
           rows={isOrder ? 3 : 5}
@@ -359,7 +447,8 @@ export function InquiryForm({
         {errors.message && (
           <p className="field-error" id={errorId('message')} role="alert">{errors.message}</p>
         )}
-      </div>
+        </div>
+      )}
 
       <div className="inquiry-field inquiry-consent">
         <label htmlFor={fieldId('consent')}>

@@ -410,6 +410,7 @@ export function ProductDetail() {
         <InquiryForm
           productId={product.id}
           productName={product.name}
+          product={product}
           orderFlow={product.orderFlow}
           mode={getModeForProduct(needsConsultation)}
           requirements={product.requirements}

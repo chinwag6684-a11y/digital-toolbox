@@ -6,7 +6,7 @@ import {
   getProductSlug,
   isConsultationProduct,
 } from '../../data/products'
-import { filterDemoProducts, mapSupabaseProductRow } from './catalog'
+import { filterDemoProducts, mapSupabaseProductRow, normalizeEbookDetails } from './catalog'
 
 describe('Catalog slug helpers', () => {
   it('creates a unique, URL-safe slug for every demo product', () => {
@@ -119,5 +119,69 @@ describe('Supabase product mapping', () => {
 
   it('returns null when the category relation is missing', () => {
     expect(mapSupabaseProductRow({ ...baseRow, categories: null })).toBeNull()
+  })
+})
+
+describe('Ebook details normalization', () => {
+  const validDetails = {
+    fileFormat: 'PDF',
+    packageContents: '1 ebook + workbook',
+    fileCount: 2,
+    language: 'Bahasa Indonesia',
+    version: 'Edisi 2026',
+    accessMethod: 'tautan-google-drive',
+    maxDownloads: 5,
+    downloadExpiryDays: 30,
+  }
+
+  it('normalizes a valid ebook_details object', () => {
+    expect(normalizeEbookDetails(validDetails)).toEqual(validDetails)
+  })
+
+  it('rejects missing format/access method and non-object values', () => {
+    expect(normalizeEbookDetails(null)).toBeNull()
+    expect(normalizeEbookDetails('PDF')).toBeNull()
+    expect(normalizeEbookDetails({ ...validDetails, fileFormat: ' ' })).toBeNull()
+    expect(normalizeEbookDetails({ ...validDetails, accessMethod: 'kurir' })).toBeNull()
+  })
+
+  it('drops out-of-range numbers to null instead of forcing them', () => {
+    const normalized = normalizeEbookDetails({
+      ...validDetails,
+      fileCount: 0,
+      maxDownloads: -1,
+      downloadExpiryDays: 1.5,
+    })
+    expect(normalized?.fileCount).toBeNull()
+    expect(normalized?.maxDownloads).toBeNull()
+    expect(normalized?.downloadExpiryDays).toBeNull()
+  })
+
+  it('maps ebook_details only for the ebook category', () => {
+    const base = {
+      id: 'p-1',
+      name: 'Panduan UMKM',
+      slug: 'ebook-panduan',
+      short_description: 'Ringkas.',
+      description: 'Lengkap.',
+      product_type: 'template',
+      target_industries: [] as string[],
+      featured: false,
+      published_at: '2026-12-11T00:00:00.000Z',
+      product_plans: [],
+    }
+    const ebookRow = {
+      ...base,
+      categories: { id: 'c-2', name: 'Ebook', slug: 'ebook', is_active: true },
+      ebook_details: validDetails,
+    }
+    expect(mapSupabaseProductRow(ebookRow)?.ebookDetails).toEqual(validDetails)
+
+    const otherRow = {
+      ...base,
+      categories: { id: 'c-1', name: 'Analisis & Strategi', slug: 'analisis-strategi', is_active: true },
+      ebook_details: validDetails,
+    }
+    expect(mapSupabaseProductRow(otherRow)?.ebookDetails).toBeNull()
   })
 })

@@ -92,6 +92,29 @@
   margin-bottom: 1.25rem;
 }
 
+.inquiry-order-summary {
+  background: var(--accent-bg, #f6f0ff);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+  color: var(--text-h);
+}
+
+.inquiry-order-summary p {
+  margin: 0 0 0.4rem;
+}
+
+.inquiry-order-summary ul {
+  margin: 0.4rem 0 0.6rem;
+  padding-left: 1.15rem;
+}
+
+.inquiry-order-summary-note {
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
 .inquiry-requirements p {
   margin: 0 0 0.4rem;
   color: var(--text-h);

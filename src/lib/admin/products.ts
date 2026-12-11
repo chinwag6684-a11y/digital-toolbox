@@ -1,5 +1,5 @@
 import type { ApiResponse } from '../api/client'
-import type { BillingType, Product } from '../../data/products'
+import type { BillingType, EbookDetails, Product } from '../../data/products'
 import { mapSupabaseProductRow, type SupabaseProductRow } from '../catalog/catalog'
 
 export type AdminProductStatus = 'draft' | 'published' | 'archived'
@@ -23,6 +23,8 @@ export interface AdminProductInput {
   featured: boolean
   targetIndustries: string[]
   plans: AdminProductPlanInput[]
+  /** Detail khusus ebook; wajib null untuk kategori selain Ebook. */
+  ebookDetails: EbookDetails | null
 }
 
 export interface AdminCategory {
@@ -50,6 +52,7 @@ const ADMIN_PRODUCT_SELECT = [
   'product_type',
   'target_industries',
   'featured',
+  'ebook_details',
   'published_at',
   'status',
   'category_id',
@@ -126,6 +129,7 @@ function toProductRow(input: AdminProductInput) {
     description: input.description.trim(),
     status: input.status,
     featured: input.featured,
+    ebook_details: input.ebookDetails,
     target_industries: input.targetIndustries,
   }
 }

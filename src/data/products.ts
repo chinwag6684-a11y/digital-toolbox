@@ -30,6 +30,44 @@ export interface ProductPlan {
   features: string[];
 }
 
+/** Cara akses file ebook setelah pembayaran terverifikasi admin. */
+export type EbookAccessMethod =
+  | 'unduhan-langsung'
+  | 'tautan-google-drive'
+  | 'email'
+  | 'tautan-wetransfer';
+
+/**
+ * Detail khusus produk kategori Ebook saja. Disimpan sebagai satu objek
+ * (kolom `ebook_details` jsonb pada products / field produk pada demo);
+ * produk kategori lain selalu null/tidak diisi.
+ */
+export interface EbookDetails {
+  /** Format file utama, mis. "PDF". Wajib untuk ebook. */
+  fileFormat: string;
+  /** Isi paket: apa saja yang diterima pembeli. */
+  packageContents: string;
+  /** Jumlah file dalam paket; null = tidak dinyatakan. */
+  fileCount: number | null;
+  /** Bahasa isi ebook; string kosong = tidak dinyatakan. */
+  language: string;
+  /** Versi/edis ebook; string kosong = tidak dinyatakan. */
+  version: string;
+  /** Cara pembeli menerima akses file. Wajib untuk ebook. */
+  accessMethod: EbookAccessMethod;
+  /** Batas jumlah unduhan; null = tanpa batas yang dinyatakan. */
+  maxDownloads: number | null;
+  /** Masa berlaku akses unduh (hari); null = tanpa batas waktu yang dinyatakan. */
+  downloadExpiryDays: number | null;
+}
+
+export const EBOOK_ACCESS_LABELS: Record<EbookAccessMethod, string> = {
+  'unduhan-langsung': 'Unduhan langsung setelah pembayaran terverifikasi',
+  'tautan-google-drive': 'Tautan Google Drive privat setelah pembayaran terverifikasi',
+  email: 'Lampiran email setelah pembayaran terverifikasi',
+  'tautan-wetransfer': 'Tautan WeTransfer setelah pembayaran terverifikasi',
+};
+
 export interface Product {
   id: string;
   /** Slug publik untuk route `/produk/:slug`. Data demo memakai slug turunan nama. */
@@ -69,6 +107,8 @@ export interface Product {
    * `analysis-consultation` atau paket `custom_quote`.
    */
   requiresConsultation?: boolean;
+  /** Detail khusus ebook; hanya terisi pada produk kategori Ebook. */
+  ebookDetails?: EbookDetails | null;
 }
 
 export const CATEGORIES: { id: ProductCategory; name: string; icon: string }[] = [

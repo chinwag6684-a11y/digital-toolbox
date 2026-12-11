@@ -79,6 +79,7 @@ export function ProductCard({ product }: ProductCardProps) {
         <InquiryForm
           productId={product.id}
           productName={product.name}
+          product={product}
           orderFlow={product.orderFlow}
           mode={mode}
           requirements={product.requirements}

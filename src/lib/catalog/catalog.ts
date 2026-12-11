@@ -5,6 +5,8 @@ import {
   getCategoryIcon,
   getProductBySlug,
   type BillingType,
+  type EbookAccessMethod,
+  type EbookDetails,
   type OrderFlowType,
   type Product,
   type ProductCategory,
@@ -43,6 +45,7 @@ const PRODUCT_SELECT = [
   'product_type',
   'target_industries',
   'featured',
+  'ebook_details',
   'published_at',
   'category_id',
   'categories!inner(id,name,slug,is_active)',
@@ -75,6 +78,7 @@ export interface SupabaseProductRow {
   product_type: string
   target_industries: string[] | null
   featured: boolean
+  ebook_details?: unknown
   published_at: string | null
   status?: string
   category_id?: string
@@ -118,6 +122,46 @@ function firstRelation<T>(relation: T | T[] | null): T | null {
 function normalizeFeatures(value: unknown): string[] {
   if (!Array.isArray(value)) return []
   return value.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
+}
+
+const EBOOK_ACCESS_METHODS: EbookAccessMethod[] = [
+  'unduhan-langsung',
+  'tautan-google-drive',
+  'email',
+  'tautan-wetransfer',
+]
+
+function toPositiveIntOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null
+  const parsed = typeof value === 'number' ? value : Number(value)
+  return Number.isInteger(parsed) && parsed >= 1 ? parsed : null
+}
+
+function toTrimmedString(value: unknown, maxLength: number): string {
+  return typeof value === 'string' ? value.trim().slice(0, maxLength) : ''
+}
+
+/**
+ * Normalisasi `ebook_details` jsonb dari database. Mengembalikan null bila
+ * data tidak valid (format/cara akses wajib), bukan menebak nilai. Angka di
+ * luar rentang valid dibuang ke null, bukan dipaksa.
+ */
+export function normalizeEbookDetails(value: unknown): EbookDetails | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null
+  const record = value as Record<string, unknown>
+  const fileFormat = toTrimmedString(record.fileFormat, 50)
+  const accessMethod = record.accessMethod
+  if (!fileFormat || !EBOOK_ACCESS_METHODS.includes(accessMethod as EbookAccessMethod)) return null
+  return {
+    fileFormat,
+    packageContents: toTrimmedString(record.packageContents, 500),
+    fileCount: toPositiveIntOrNull(record.fileCount),
+    language: toTrimmedString(record.language, 50),
+    version: toTrimmedString(record.version, 50),
+    accessMethod: accessMethod as EbookAccessMethod,
+    maxDownloads: toPositiveIntOrNull(record.maxDownloads),
+    downloadExpiryDays: toPositiveIntOrNull(record.downloadExpiryDays),
+  }
 }
 
 function normalizePriceAmount(value: number | string | null): number | null {
@@ -189,6 +233,7 @@ export function mapSupabaseProductRow(row: SupabaseProductRow): Product | null {
     deliveryMethod: 'Detail penyerahan disepakati saat konsultasi.',
     tags: industries,
     plans,
+    ebookDetails: category.slug === 'ebook' ? normalizeEbookDetails(row.ebook_details) : null,
   }
 }
 

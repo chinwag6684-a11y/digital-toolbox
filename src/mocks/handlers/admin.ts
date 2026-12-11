@@ -4,6 +4,7 @@ import {
   PRODUCTS,
   formatRupiah,
   getCategoryIcon,
+  type EbookDetails,
   type OrderFlowType,
   type Product,
   type ProductCategory,
@@ -111,7 +112,34 @@ function buildDemoProduct(input: AdminProductInput, existing?: Product): Product
     deliveryMethod: existing?.deliveryMethod ?? 'Detail penyerahan disepakati saat konsultasi.',
     tags: industries,
     plans,
+    ebookDetails:
+      input.categoryValue === 'ebook' && input.ebookDetails ? { ...input.ebookDetails } : null,
   }
+}
+
+const EBOOK_ACCESS_METHODS = ['unduhan-langsung', 'tautan-google-drive', 'email', 'tautan-wetransfer']
+
+function validateEbookDetails(details: EbookDetails | null | undefined): string | null {
+  if (!details) return 'Detail ebook wajib diisi: format file dan cara akses.'
+  if (!details.fileFormat?.trim() || details.fileFormat.trim().length > 50) {
+    return 'Format file ebook wajib diisi (maksimal 50 karakter).'
+  }
+  if (!EBOOK_ACCESS_METHODS.includes(details.accessMethod)) {
+    return 'Cara akses ebook belum dipilih dengan benar.'
+  }
+  for (const [value, label] of [
+    [details.fileCount, 'Jumlah file'],
+    [details.maxDownloads, 'Batas unduhan'],
+    [details.downloadExpiryDays, 'Masa unduh'],
+  ] as const) {
+    if (value !== null && value !== undefined && (!Number.isInteger(value) || value < 1)) {
+      return `${label} ebook harus bilangan bulat 1 atau lebih (kosongkan bila tanpa batas).`
+    }
+  }
+  if (details.packageContents && details.packageContents.length > 500) {
+    return 'Isi paket ebook terlalu panjang (maksimal 500 karakter).'
+  }
+  return null
 }
 
 function validateProductInput(input: Partial<AdminProductInput>, excludeId?: string): string | null {
@@ -122,6 +150,10 @@ function validateProductInput(input: Partial<AdminProductInput>, excludeId?: str
   }
   if (!input.shortDescription?.trim()) return 'Deskripsi singkat wajib diisi.'
   if (!input.description?.trim()) return 'Deskripsi lengkap wajib diisi.'
+  if (input.categoryValue === 'ebook') {
+    const ebookError = validateEbookDetails(input.ebookDetails)
+    if (ebookError) return ebookError
+  }
   if (adminProductStore.some((p) => p.slug === input.slug && p.id !== excludeId)) {
     return 'Slug sudah dipakai produk demo lain. Gunakan slug yang berbeda.'
   }

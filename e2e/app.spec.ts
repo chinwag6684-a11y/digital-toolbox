@@ -86,6 +86,10 @@ test.describe('Catalog Page', () => {
       .click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Formulir Pesanan' })).toBeVisible()
+    // Ebook: ringkasan paket/harga tampil sebelum kirim; hanya nama/email/WhatsApp yang diminta.
+    await expect(page.locator('.inquiry-order-summary')).toBeVisible()
+    await expect(page.locator('.inquiry-order-summary')).toContainText('Harga:')
+    await expect(page.getByLabel(/Nama Bisnis/)).toHaveCount(0)
     await page.keyboard.press('Escape')
     await expect(page.getByRole('dialog')).toHaveCount(0)
   })
@@ -353,6 +357,10 @@ test.describe('Admin product & category CRUD (demo)', () => {
     await page.getByLabel(/Nama produk/).fill('Produk Uji E2E')
     await expect(page.getByLabel(/Slug \(URL\)/)).toHaveValue('produk-uji-e2e')
     await page.getByLabel(/^Kategori/).selectOption({ label: 'Ebook' })
+    await page.getByLabel(/Format file/).fill('PDF')
+    await page
+      .getByLabel(/Cara akses/)
+      .selectOption({ label: 'Tautan Google Drive privat setelah pembayaran terverifikasi' })
     await page.getByLabel(/Jenis produk/).selectOption({ label: 'Template / unduhan instan' })
     await page.getByLabel(/Deskripsi singkat/).fill('Produk uji untuk verifikasi CRUD admin.')
     await page.getByLabel(/Deskripsi lengkap/).fill('Deskripsi lengkap produk uji untuk verifikasi CRUD admin.')
@@ -366,6 +374,16 @@ test.describe('Admin product & category CRUD (demo)', () => {
     await expect(
       page.locator('.admin-product-row', { hasText: 'Produk Uji E2E' }),
     ).toBeVisible({ timeout: 15000 })
+
+    // Detail ebook tersimpan dan termuat kembali saat produk diedit.
+    await page
+      .locator('.admin-product-row', { hasText: 'Produk Uji E2E' })
+      .getByRole('button', { name: /^Ubah / })
+      .click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await expect(page.getByLabel(/Format file/)).toHaveValue('PDF')
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
   })
 
   test('edits an existing product name', async ({ page }) => {
@@ -376,6 +394,13 @@ test.describe('Admin product & category CRUD (demo)', () => {
     await page.locator('.admin-product-row').first().getByRole('button', { name: /^Ubah / }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.getByLabel(/Nama produk/).fill('Produk Diedit E2E')
+    const ebookFormat = page.getByLabel(/Format file/)
+    if (await ebookFormat.isVisible()) {
+      await ebookFormat.fill('EPUB')
+      await page
+        .getByLabel(/Cara akses/)
+        .selectOption({ label: 'Lampiran email setelah pembayaran terverifikasi' })
+    }
     await page.getByRole('button', { name: 'Simpan Perubahan' }).click()
 
     await expect(page.getByRole('dialog')).toHaveCount(0)
