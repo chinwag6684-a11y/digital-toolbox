@@ -1,7 +1,7 @@
 # API & Integration Contract — Digital Toolbox (Phase 3)
 
 **Status:** Final untuk MVP inquiry-first pada platform Supabase (D-02, D-05). Schema data: `DATABASE_SPECIFICATION.md`. Hak akses: `SECURITY_MATRIX.md`.
-**Catatan scope:** Kontrak terimplementasi di dokumen ini terbatas pada MVP inquiry-first (D-17 masih LOCKED). Kebutuhan aktif pemilik proyek 2026-12-11 (order katalog langsung + Request Layanan + pembayaran manual) dicatat sebagai **rancangan konseptual** pada §8 — belum ada endpoint, tabel, atau fungsi untuk ketiganya, dan §8 tidak boleh dibaca sebagai kontrak yang sudah berlaku sebelum D-17 disupersede dan backend dikonfirmasi (D-25 s.d. D-29). Draft lama `OPENAPI_CONTRACT.yaml` yang memuat Orders/Downloads berstatus future dan bukan acuan implementasi.
+**Catatan scope:** Kontrak terimplementasi di dokumen ini terbatas pada MVP inquiry-first (fondasi yang sudah dibangun; D-05/D-17 kini SUPERSEDED hanya sebagai keputusan scope). Keputusan pemilik 2026-12-11 mengunci rancangan order katalog langsung + Request Layanan + pembayaran manual penuh (§8) — **belum ada endpoint, tabel, atau fungsi untuk ketiganya**, dan §8 tidak boleh dibaca sebagai kontrak yang sudah berlaku atau sudah terimplementasi; eksekusi mengikuti tahapan `ROADMAP.md`. Backend untuk semua fase adalah Supabase tunggal (D-29 LOCKED). Draft lama `OPENAPI_CONTRACT.yaml` yang memuat Orders/Downloads berstatus future dan bukan acuan implementasi.
 
 ## 1. Prinsip
 
@@ -116,19 +116,19 @@ Pembayaran, email, WhatsApp, analytics, dan AI **belum diaktifkan** dan bukan ba
 
 ## 8. Rancangan kontrak order katalog, Request Layanan & pembayaran manual (BELUM DIIMPLEMENTASIKAN)
 
-> Bagian ini adalah rancangan konseptual kebutuhan aktif 2026-12-11 (`ORDER_FLOWS_BY_CATEGORY.md`, `DATA_MODEL.md` §6, `ERD.md` diagram kedua). **Tidak ada endpoint, tabel, Edge Function, bucket, atau kredensial berikut yang tersedia hari ini.** Jangan mengimplementasikan nama/parameter di bawah sebagai fakta; nama final diputuskan pada spesifikasi implementasi setelah D-29 (backend) dan supersede D-17.
+> Bagian ini adalah rancangan konseptual untuk keputusan terkunci pemilik proyek 2026-12-11 (`ORDER_FLOWS_BY_CATEGORY.md`, `DATA_MODEL.md` §6, `ERD.md` diagram kedua; D-21 s.d. D-30). **Tidak ada endpoint, tabel, Edge Function, bucket, atau kredensial berikut yang tersedia hari ini.** Jangan mengimplementasikan nama/parameter di bawah sebagai fakta; nama final diputuskan pada spesifikasi implementasi Tahap 2–7 `ROADMAP.md` terhadap project Supabase nyata.
 
 | Operasi konseptual | Aktor | Prinsip kontrak |
 |---|---|---|
-| Buat order katalog (Alur A) | Pelanggan (anon, Edge Function) | Validasi intake per `orderFlow`/kategori di server; hitung harga & bekukan snapshot di server; `order_code` unik; idempotency key + dedupe + rate limit (pola §2.4); respons hanya kode + instruksi transfer + ringkasan |
+| Buat order katalog (Alur A) | Pelanggan (anon, Edge Function) | Validasi intake per `orderFlow`/kategori di server; hitung harga, estimasi (dari `estimated_duration_days` paket, D-23), dan bekukan snapshot di server; `order_code` unik; idempotency key + dedupe + rate limit (pola §2.4); respons hanya kode + instruksi transfer + ringkasan termasuk estimasi selesai |
 | Buat Request Layanan (Alur B) | Pelanggan (anon, Edge Function) | Kontak + ringkasan + consent + jawaban kategori; nomor referensi request (bukan order); tanpa harga/tagihan; dedupe + rate limit; tidak menerima kata sandi/API key/secret apa pun |
 | Kirim penawaran | Admin (RLS) | Ruang lingkup, harga, estimasi, ketentuan, masa berlaku; tercatat di audit request |
-| Setujui penawaran | Pelanggan (token tautan request, mekanisme final pada implementasi) | Hanya penawaran `sent` yang dapat disetujui; persetujuan melahirkan order + snapshot + instruksi transfer; penolakan/kedaluwarsa menutup tanpa order |
-| Klaim pembayaran | Pelanggan di luar sistem (WhatsApp dengan kode order) | Di luar sistem tidak mengubah status apa pun; klaim dicatat admin sebagai `claimed` |
-| Verifikasi pembayaran | **Admin saja** (RLS/RPC) | Satu-satunya transisi ke `verified`/`paid_at`; wajib audit (aktor, waktu, nominal diterima, catatan); tidak ada endpoint publik untuk melunaskan |
-| Perbarui pengerjaan/pengiriman | Admin (RLS) | Empat dimensi status (§DATA_MODEL 6.2) berubah independen; setiap perubahan tercatat di `order_events`; resi dicatat di `shipments` |
-| Berkas pelanggan & hasil | Pelanggan via Edge Function unggah tervalidasi; admin baca | Bucket privat; unduh hanya signed URL berumur terbatas; tidak ada URL publik permanen |
-| Status order tamu | Pelanggan dengan `order_code` + token (D-24) | Baca-saja; token di-hash di server; tidak ada endpoint baca order lain |
-| Notifikasi | Sistem internal setelah event | WA/email dari templat server setelah transisi status penting; secret provider hanya di Edge Function; kegagalan kirim tidak mengubah status bisnis |
+| Setujui penawaran | Pelanggan (token tautan request, mekanisme final pada implementasi) | Hanya penawaran `sent` yang dapat disetujui; persetujuan melahirkan order + snapshot (termasuk estimasi yang disetujui) + instruksi transfer manual penuh; penolakan/kedaluwarsa menutup tanpa order |
+| Klaim & bukti pembayaran | Pelanggan (unggah bukti tervalidasi + konfirmasi WA berkode order di luar sistem) | Bukti transfer **wajib** dan tersimpan privat; klaim saja **bukan** bukti lunas; tidak ada endpoint publik yang melunaskan |
+| Verifikasi / tolak pembayaran | **Admin saja** (RLS/RPC) | Satu-satunya transisi ke `verified`/`paid_at` setelah review bukti; penolakan wajib `rejection_reason` terstruktur + notifikasi perbaikan; semua tercatat audit (aktor, waktu, nominal, alasan) |
+| Perbarui pengerjaan/pengiriman & jadwal | Admin (RLS) | Empat dimensi status (§DATA_MODEL 6.2) berubah independen; perubahan estimasi/jadwal wajib alasan + memicu notifikasi; tanggal tiba hanya dari data ekspedisi; setiap perubahan tercatat di `order_events`; resi dicatat di `shipments` |
+| Berkas pelanggan & hasil | Pelanggan via Edge Function unggah tervalidasi; admin baca | Bucket privat; unduh hanya signed URL berumur terbatas; hasil digital dikirim via email + WhatsApp setelah pembayaran terverifikasi (D-21); tidak ada URL publik permanen |
+| Status order tamu | Pelanggan dengan `order_code` + token (D-24 belum diputus) | Baca-saja; token di-hash di server; tidak ada endpoint baca order lain |
+| Notifikasi | Sistem internal setelah event status backend | WhatsApp pada setiap perubahan status penting; email untuk bukti order & penyerahan file; log pengiriman + retry terbatas; secret provider hanya di Edge Function; provider belum tersedia (D-20) sehingga tidak ada pengiriman yang diklaim/dipalsukan; AI tidak menetapkan status |
 
 Format error, idempotency, dan konvensi §3/§5 berlaku sama untuk rancangan ini bila kelak diimplementasikan.

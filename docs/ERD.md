@@ -46,6 +46,7 @@ erDiagram
         numeric price_amount
         text currency_code "default IDR (D-09 OPEN)"
         jsonb features
+        int estimated_duration_days "wajib per paket (D-23); konseptual utk order"
         boolean is_active
         timestamptz created_at
         timestamptz updated_at
@@ -107,9 +108,9 @@ Status produk: `draft → published → archived` (arsip dapat kembali ke `draft
 
 Status inquiry (BRD_SRS §4): `new → contacted → qualified → proposal_sent → won | lost`. Perpindahan oleh siapa pun selain sistem dicatat `inquiry_events` oleh trigger (actor = pengguna login). Inquiry baru selalu lahir dengan event awal `old_status = NULL → new_status = 'new'`, actor NULL (sistem).
 
-## Rancangan konseptual order & Request (2026-12-11 — BELUM ADA TABEL)
+## Rancangan konseptual order & Request (2026-12-11 — keputusan terkunci, BELUM ADA TABEL)
 
-Diagram kedua ini adalah **rancangan** untuk kebutuhan aktif pemilik proyek (Alur A/B pada `ORDER_FLOWS_BY_CATEGORY.md`). Tidak ada migration, tabel, atau relasi berikut yang ada di `supabase/migrations/` saat ini, dan diagram ini **bukan** dasar pembuatan SQL sebelum D-29 (konfirmasi backend) dan supersede D-17 diputus. Rincian entitas/status: `DATA_MODEL.md` §6.
+Diagram kedua ini adalah rancangan untuk keputusan terkunci pemilik proyek (Alur A/B pada `ORDER_FLOWS_BY_CATEGORY.md`; D-22 s.d. D-30). Tidak ada migration, tabel, atau relasi berikut yang ada di `supabase/migrations/` saat ini, dan diagram ini **bukan** dasar pembuatan SQL langsung — spesifikasi `DATABASE_SPECIFICATION.md` harus diperbarui lebih dulu dan eksekusi mengikuti tahapan `ROADMAP.md`. Rincian entitas/status: `DATA_MODEL.md` §6.
 
 ```mermaid
 erDiagram
@@ -124,6 +125,10 @@ erDiagram
         text plan_name_snapshot
         numeric total_amount "IDR, dibekukan server"
         jsonb intake_data "form dibekukan saat order lahir"
+        int estimated_duration_days_snapshot
+        timestamptz estimated_completion_at "disetujui pelanggan (D-23)"
+        timestamptz estimated_ship_at "khusus fisik"
+        timestamptz estimated_arrival_at "hanya bila didukung data ekspedisi"
         text order_status "created|confirmed|completed|cancelled"
         text payment_status "unpaid|claimed|verified|failed"
         text work_status "queued|in_progress|awaiting_preview_approval|done"
@@ -140,6 +145,8 @@ erDiagram
         numeric amount_expected
         numeric amount_received "nullable"
         text customer_claim "klaim pelanggan — bukan bukti lunas"
+        uuid proof_file_id FK "wajib sebelum verifikasi (bukti transfer)"
+        text rejection_reason "wajib bila pembayaran ditolak"
         uuid verified_by FK "FK -> profiles.id (admin)"
         timestamptz verified_at
         text note
@@ -222,6 +229,8 @@ erDiagram
         text channel "wa|email"
         text template
         text status
+        int attempts
+        timestamptz next_retry_at
         timestamptz sent_at
         text error_code
     }

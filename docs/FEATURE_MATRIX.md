@@ -27,17 +27,17 @@ Pemetaan per kelompok fitur (prioritas: P0 = gate MVP/fondasi, P1 = diperlukan a
 | Storefront katalog/detail (A) | 1 + 2 (UI nyata, data demo) — jalur Supabase = 3 menunggu 4 | `App.tsx`, `ProductCard/Detail/Grid`, `lib/catalog/*` | P0 | D-29 → project Supabase (E) | Produk `published` tampil publik; draft/archived tidak tampil; pencarian/filter benar (TC katalog) |
 | Dialog form Pesan/Konsultasi inquiry (B1–B7) | 1 + 2; jalur Supabase = 3 menunggu 4 | `InquiryDialog/Form`, `inquiryFields.ts`, `lib/api/inquiry.ts` | P0 | E + G1 terdeploy | Submit valid menghasilkan kode referensi unik; invalid ditolak server; field per kategori sesuai §B |
 | Admin katalog & inquiry (C) | 1 + 2; jalur Supabase = 3 menunggu 4 | `components/admin/*`, `lib/admin/*`, hooks | P0 | H1 + F (RLS) | CRUD + workflow bekerja sebagai admin; non-admin ditolak (TC-15..19) |
-| Order katalog langsung (baru, §L) | 3 | — (hanya draft `orderApi` di `client.ts`, tidak dirutekan) | P1 | D-25/D-27/D-28/D-29, E-orders, G-order, pembayaran manual | Order tercipta dengan snapshot; transfer hanya berstatus lunas setelah admin verifikasi; tanpa konfirmasi ulang ke pelanggan |
-| Request Layanan & penawaran (baru, §L) | 3 (pola inquiry saat ini adalah pendahuluan parsial, bukan Request) | — (inquiry generik `inquiries` ≠ request berpenawaran) | P1 | D-26, entitas request/penawaran konseptual (§DATA_MODEL 6) | Request bernomor; tidak ada tagihan sebelum penawaran disetujui; konversi ke order hanya dari penawaran disetujui |
-| Pembayaran manual (baru) | 3 | — | P1 | D-27 (+rekening operasional pemilik = 4) | Status bayar terpisah dari order; lunas hanya oleh admin; klik/WA pelanggan tidak melunasi |
+| Order katalog langsung (baru, §L) | 3 (spesifikasi terkunci) | — (hanya draft `orderApi` di `client.ts`, tidak dirutekan) | P1 | Tahap 1 fondasi (project Supabase) → entitas order konseptual → Tahap 2 roadmap | Order tercipta dengan snapshot; transfer hanya berstatus lunas setelah admin verifikasi bukti; tanpa konfirmasi ulang ke pelanggan |
+| Request Layanan & penawaran (baru, §L) | 3 (spesifikasi terkunci; pola inquiry saat ini adalah pendahuluan parsial, bukan Request) | — (inquiry generik `inquiries` ≠ request berpenawaran) | P1 | Entitas request/penawaran konseptual (§DATA_MODEL 6) → Tahap 3 roadmap | Request bernomor; tidak ada tagihan sebelum penawaran disetujui; konversi ke order hanya dari penawaran disetujui |
+| Pembayaran manual (baru) | 3 (spesifikasi terkunci) | — | P1 | Tahap 4 roadmap; data rekening operasional pemilik | Status bayar terpisah dari order; bukti wajib; lunas hanya oleh admin; penolakan beralasan; klik/WA/AI tidak melunasi |
 | Fulfillment & pengiriman (baru) | 3 | — | P1 | Order + pembayaran + D-21/D-23 | File privat/berumur terbatas; produksi+resi tercatat; status kerja & kirim terpisah |
 | Notifikasi WA/email (B9) | 4 (provider/kredensial belum dipilih, D-20) | — | P1 | D-20 + kredensial pemilik | Event penting terkirim via WA+email dengan consent & opt-out; kegagalan tidak mengubah status bisnis secara salah |
 | Database/RLS/Auth/Edge inquiry (E–H) | 3 (file tertulis) + 4 (project belum ada) | `supabase/migrations/0001–0005`, `functions/create-inquiry`, `lib/supabase/client.ts` | P0 | Akun Supabase pemilik | `db push` bersih; TC-09..19 lulus terhadap project nyata |
 | DevOps/staging (K) | 1 (workflow tertulis) + 4 (akun Cloudflare/secret) | `.github/workflows/*`, `wrangler.jsonc`, runbook | P0 untuk staging | Project Supabase + akun Cloudflare | Smoke runbook §5 lulus di staging; rollback teruji |
 
-**Konflik backend (ringkas; lengkap di `ARCHITECTURE.md` §3.2):** dokumen arsip root menyebut API eksternal + MySQL tanpa implementasi apa pun; kode dan dokumen kanonik menunjuk Supabase yang belum terhubung. Keduanya tidak diaktifkan bersamaan. Implementasi order menunggu konfirmasi ulang backend/database (D-29).
+**Konflik backend — terselesaikan (ringkas; lengkap di `ARCHITECTURE.md` §3.2):** keputusan pemilik 2026-12-11 (D-29 LOCKED) menetapkan **Supabase sebagai backend tunggal**; dokumen arsip API eksternal/MySQL dinyatakan superseded untuk proyek ini — riwayat dipertahankan, tidak diaktifkan, dan tidak ada backend kedua yang dibangun. Keputusan terkunci bukan berarti project sudah ada: pembuatan project + penerapan migration tetap Tahap 1 milik pemilik akun.
 
-**Arah kebutuhan aktif 2026-12-11** (menggantikan bacaan inquiry-first untuk produk katalog; lihat `ORDER_FLOWS_BY_CATEGORY.md` dan D-25..D-30): (A) order katalog langsung diproses setelah pembayaran manual terverifikasi admin — tanpa konfirmasi ulang pembelian; (B) Request Layanan untuk kebutuhan di luar etalase dengan penawaran sebelum order. Selama D-17 belum disupersede formal, fitur (A)/(B) berstatus rancangan dan **belum boleh diimplementasikan**.
+**Keputusan terkunci 2026-12-11 (spesifikasi disetujui, implementasi belum berjalan):** D-22 mengaktifkan scope order katalog + Request Layanan + pembayaran manual (D-05/D-17 SUPERSEDED); Alur A order katalog langsung diproses setelah bukti transfer diverifikasi admin tanpa konfirmasi ulang; Alur B Request Layanan berpenawaran sebelum order; pembayaran transfer manual penuh + bukti wajib (D-27); estimasi wajib per paket dengan tanggal produksi/kirim/tiba terpisah untuk cetak (D-23); status terpisah + snapshot (D-28); notifikasi WhatsApp setiap perubahan status penting yang dipicu event backend dengan log + retry, email untuk bukti order & penyerahan file, AI dilarang menetapkan status (D-30); file privat + tautan terbatas (D-21). Eksekusi mengikuti Tahap 1–10 pada `ROADMAP.md`; lihat `ORDER_FLOWS_BY_CATEGORY.md` untuk rincian alur.
 
 ## A. Frontend — Storefront publik
 
@@ -152,7 +152,7 @@ Pemetaan per kelompok fitur (prioritas: P0 = gate MVP/fondasi, P1 = diperlukan a
 | K3 | Deploy staging Cloudflare via `workflow_dispatch` (secret milik pemilik) | ⏳ Menunggu akun Cloudflare + secret repo |
 | K4 | Runbook: build, env saat build (wajib rebuild bila `VITE_*` berubah), smoke §5, rollback `wrangler rollback`, export CSV cadangan | ✅ Dokumen (`docs/DEPLOYMENT_RUNBOOK.md`) |
 
-## L. Future — belum dikerjakan (perlu keputusan D-20..D-30; rancangan konseptual di ORDER_FLOWS/DATA_MODEL/API_CONTRACT)
+## L. Future — belum dikerjakan (keputusan D-22 s.d. D-30 terkunci sebagai spesifikasi; rancangan konseptual di ORDER_FLOWS/DATA_MODEL/API_CONTRACT)
 
 | ID | Fitur | Syarat |
 |---|---|---|
@@ -176,4 +176,4 @@ Semua pekerjaan yang dapat dilakukan dari dalam repo telah selesai. Urutan berik
 5. **Uji penerimaan terhadap project nyata** — TC-15..TC-19 (RLS/auth), TC-09..TC-14 (Edge Function), TC-27..TC-33 (workflow), dan alur pengunjung→inquiry→admin end-to-end (`docs/ACCEPTANCE_CRITERIA.md`).
 6. **Staging Cloudflare** — isi secret GitHub Actions, jalankan `deploy-staging.yml`, smoke test runbook §5, catat hasil rollback (§6). Production deployment memerlukan persetujuan eksplisit terpisah.
 
-Setelah langkah 1–6 lulus, gate Fase 1–3 pada `docs/ROADMAP.md` dinyatakan terpenuhi. Fitur L (checkout/order/pembayaran) hanya dimulai bila D-20..D-24 dan D-06 diputuskan.
+Setelah langkah 1–6 lulus, gate Fase 1–3 pada `docs/ROADMAP.md` dinyatakan terpenuhi. Keputusan scope fitur §L sudah terkunci (D-22); eksekusinya mengikuti **Tahap 1–10 pada `ROADMAP.md`** (fondasi → order katalog → Request → pembayaran manual → fulfillment → admin order → notifikasi → pengujian lokal → staging → production), dengan pilihan provider WhatsApp/email (D-20) sebagai dependensi eksternal Tahap 7 yang belum tersedia.
