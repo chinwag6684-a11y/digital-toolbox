@@ -1,0 +1,33 @@
+name: Deploy Staging (Cloudflare)
+
+# Manualisasi: workflow ini hanya berjalan saat dijalankan dari tab Actions.
+# Secret yang wajib disiapkan pemilik repo (Settings > Secrets and variables > Actions):
+#   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY  — variabel publik frontend (tertanam saat build)
+#   CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID — kredensial deploy Wrangler
+# Jangan isi nilai secret ke file ini atau ke repository.
+
+on:
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: staging
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run test
+      - run: npm run build
+      - name: Deploy ke Cloudflare (Worker + aset statis)
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

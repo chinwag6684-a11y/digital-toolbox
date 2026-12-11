@@ -1,6 +1,6 @@
 # Deployment Runbook — Static Hosting + Supabase
 
-**Status:** Proposed; sesuaikan setelah akun dan repository aktual diverifikasi.
+**Status:** Siap dijalankan untuk staging setelah project Supabase dan akun Cloudflare pemilik tersedia (IMP-11). Langkah deployment frontend sudah terotomatisasi sebagian lewat GitHub Actions (`.github/workflows/ci.yml` untuk pemeriksaan, `deploy-staging.yml` manual untuk staging); penerapan migration, pembuatan admin pertama, dan deploy Edge Function mengikuti `docs/SUPABASE_SETUP_AND_VERIFICATION.md`.
 
 ## 1. Prasyarat
 - Repository GitHub.
@@ -16,14 +16,14 @@ Perintah standar Vite (verifikasi `package.json`):
 npm ci
 npm run build
 ```
-Output umumnya `dist/`. Jangan mengasumsikan sebelum memeriksa konfigurasi proyek.
+Output aktual Vite: `dist/client/` (aset statis + `index.html`) dan `dist/digital_toolbox/` (bundle Worker dari `worker/index.ts` + `wrangler.json`). Variabel `VITE_*` tertanam ke bundle **saat build** — mengubah `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` mengharuskan build ulang dan deploy ulang. Tanpa keduanya, build produksi tetap dapat dibuat (mode demo nonaktif di produksi; etalase/katalog kosong sampai Supabase terhubung dan berisi produk `published`).
 
 ## 3. Deploy frontend
-- Hubungkan repository ke Cloudflare Pages.
-- Set build command dan output directory sesuai project.
-- Masukkan hanya environment variable frontend yang memang aman untuk browser.
-- Atur SPA fallback/redirect agar deep link dapat di-refresh.
-- Gunakan subdomain platform untuk tahap awal; custom domain dapat ditambahkan kemudian.
+Deploy dilakukan sebagai **Cloudflare Worker + aset statis** sesuai `wrangler.jsonc` (`assets.not_found_handling = "single-page-application"` mengurus SPA fallback/deep link; `run_worker_first` untuk `/api/*`):
+
+- Otomatis (staging): GitHub Actions → tab **Actions** → jalankan workflow `Deploy Staging (Cloudflare)` secara manual. Workflow ini membangun dengan secret `VITE_SUPABASE_URL`/`VITE_SUPABASE_ANON_KEY` lalu menjalankan `npx wrangler deploy` memakai secret `CLOUDFLARE_API_TOKEN`/`CLOUDFLARE_ACCOUNT_ID`. Nilai secret hanya milik pemilik repo.
+- Manual lokal (pemilik, setelah `npx wrangler login`): `npm run build` lalu `npx wrangler deploy`.
+- Gunakan subdomain/URL platform untuk tahap awal; custom domain dapat ditambahkan kemudian di Dashboard Cloudflare.
 
 ## 4. Supabase
 - Jalankan migration ke project target setelah backup/approval.
@@ -42,7 +42,8 @@ Output umumnya `dist/`. Jangan mengasumsikan sebelum memeriksa konfigurasi proye
 - Tidak ada secret di bundle frontend atau log.
 
 ## 6. Rollback
-- Rollback frontend ke deployment sebelumnya.
+- Frontend/Worker: jalankan ulang workflow staging dari commit sebelumnya, atau `npx wrangler rollback` untuk kembali ke versi Worker terakhir (pemilik, terautentikasi).
+- Export cadangan data kontak: halaman admin **Permintaan → Unduh CSV (sesuai filter)** menghasilkan CSV permintaan (semua kolom tampil admin) untuk arsip/offline; ekspor tabel Supabase lewat Dashboard juga dapat dipakai sebagai cadangan berkala.
 - Untuk perubahan database, gunakan migration forward-fix atau prosedur restore yang telah diuji; jangan menghapus data produksi secara manual.
 - Catat insiden, waktu, perubahan, dampak, dan tindakan pemulihan.
 

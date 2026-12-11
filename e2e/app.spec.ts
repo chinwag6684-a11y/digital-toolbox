@@ -309,6 +309,21 @@ test.describe('Admin inquiry workflow (demo)', () => {
     await expect(detail.locator('.admin-inquiry-contact')).toContainText('Anda')
     await expect(detail.getByRole('button', { name: 'Lepas penugasan' })).toBeVisible()
   })
+
+  test('exports filtered inquiries as CSV', async ({ page }) => {
+    await loginAndOpenInquiries(page)
+
+    const downloadPromise = page.waitForEvent('download')
+    await page.getByRole('button', { name: 'Unduh CSV (sesuai filter)' }).click()
+    const download = await downloadPromise
+    expect(download.suggestedFilename()).toMatch(/^permintaan-\d{4}-\d{2}-\d{2}\.csv$/)
+
+    const exportPath = await download.path()
+    const { readFileSync } = await import('node:fs')
+    const csv = readFileSync(exportPath, 'utf8')
+    expect(csv).toContain('Kode Referensi')
+    expect(csv).toContain('INQ-')
+  })
 })
 
 test.describe('Admin product & category CRUD (demo)', () => {

@@ -16,6 +16,7 @@ import {
   type InquiryStatus,
 } from '../../lib/admin/inquiries'
 import { formatJakartaDateTime } from '../../lib/datetime'
+import { downloadInquiriesCsv } from '../../lib/admin/exportInquiries'
 import type { Product } from '../../data/products'
 import { useAdminAuth, type AdminAuthMode } from './adminSession'
 import { ErrorState } from '../ErrorBoundary'
@@ -85,12 +86,26 @@ export function AdminInquiries() {
 
   return (
     <div>
-      <h1 className="admin-title">Permintaan</h1>
-      <p className="admin-subtitle">
-        {mode === 'demo'
-          ? 'Workflow permintaan contoh (MSW). Perubahan hanya di memori sesi ini — hilang saat halaman dimuat ulang. Bukan data pelanggan nyata.'
-          : 'Workflow permintaan dari database Supabase. Data kontak hanya tampil untuk admin sesuai RLS.'}
-      </p>
+      <div className="admin-head-row">
+        <div>
+          <h1 className="admin-title">Permintaan</h1>
+          <p className="admin-subtitle">
+            {mode === 'demo'
+              ? 'Workflow permintaan contoh (MSW). Perubahan hanya di memori sesi ini — hilang saat halaman dimuat ulang. Bukan data pelanggan nyata.'
+              : 'Workflow permintaan dari database Supabase. Data kontak hanya tampil untuk admin sesuai RLS.'}
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn-outline"
+          disabled={filtered.length === 0}
+          onClick={() =>
+            downloadInquiriesCsv(filtered, (productId) => getProductLabel(productId, productsById))
+          }
+        >
+          Unduh CSV (sesuai filter)
+        </button>
+      </div>
 
       <div className="admin-filters" role="group" aria-label="Filter status permintaan">
         {FILTER_OPTIONS.map((option) => (
