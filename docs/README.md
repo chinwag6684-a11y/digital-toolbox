@@ -27,6 +27,7 @@ Dokumentasi ini adalah sumber acuan proyek (source of truth) untuk analisis, des
 - `CHANGELOG.md` — catatan perubahan proyek.
 - `AUDIT_REPORT.md` — hasil audit repository Phase 1 (kondisi aktual, gap, risiko) beserta tanggal auditnya.
 - `SUPABASE_SETUP_AND_VERIFICATION.md` — prosedur menerapkan migration `0001–0005`, deploy Edge Function, dan verifikasi RLS pada project Supabase nyata (menunggu project pemilik).
+- `FEATURE_MATRIX.md` — matriks fitur frontend/backend per modul (storefront, dialog form, admin, database/RLS, Edge Function, auth, data layer, demo MSW, DevOps, future) dengan status bukti per fitur dan urutan langkah berikutnya.
 - `ORDER_FLOWS_BY_CATEGORY.md` — requirement alur beli per kategori produk (future checkout; D-17 tetap LOCKED).
 - `ERD.md` — diagram relasi entitas Mermaid (Phase 3).
 - `DATABASE_SPECIFICATION.md` — spesifikasi tabel, kolom, constraint, indeks, RLS, dan migration plan (Phase 3).
