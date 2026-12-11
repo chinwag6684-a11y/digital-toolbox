@@ -11,6 +11,34 @@
 | ⏳ | Persiapan di repo selesai; eksekusi membutuhkan akun/layanan eksternal milik pemilik |
 | 🔲 | Future / belum masuk scope MVP — memerlukan keputusan baru (D-xx) sebelum dikerjakan |
 
+## Klasifikasi bukti audit (2026-12-11)
+
+Setiap fitur dibedakan menurut bukti aktual di repo — laporan/dokumen lama tidak dianggap bukti fitur berjalan:
+
+1. **Sudah ada dan dibuktikan dalam kode** — kode ada dan perilaku teramati lewat test/e2e lokal.
+2. **Hanya berjalan sebagai demo/mock** — perilaku terlihat, tetapi data/agennya MSW in-memory (hilang saat reload, bukan produksi).
+3. **Baru berupa rancangan/dokumen** — hanya tertulis di dokumen (termasuk draft `orderApi` tak terpakai dan stub Worker); tidak ada perilaku yang dapat dijalankan.
+4. **Membutuhkan eksternal** — akun/kredensial/layanan/keputusan pemilik yang belum tersedia.
+
+Pemetaan per kelompok fitur (prioritas: P0 = gate MVP/fondasi, P1 = diperlukan agar alur baru usable, P2 = nyaman/berikutnya):
+
+| Kelompok | Kelas bukti | Bukti kode utama | Prioritas | Dependensi | Kriteria penerimaan (ringkas; rincian di dokumen terkait) |
+|---|---|---|---|---|---|
+| Storefront katalog/detail (A) | 1 + 2 (UI nyata, data demo) — jalur Supabase = 3 menunggu 4 | `App.tsx`, `ProductCard/Detail/Grid`, `lib/catalog/*` | P0 | D-29 → project Supabase (E) | Produk `published` tampil publik; draft/archived tidak tampil; pencarian/filter benar (TC katalog) |
+| Dialog form Pesan/Konsultasi inquiry (B1–B7) | 1 + 2; jalur Supabase = 3 menunggu 4 | `InquiryDialog/Form`, `inquiryFields.ts`, `lib/api/inquiry.ts` | P0 | E + G1 terdeploy | Submit valid menghasilkan kode referensi unik; invalid ditolak server; field per kategori sesuai §B |
+| Admin katalog & inquiry (C) | 1 + 2; jalur Supabase = 3 menunggu 4 | `components/admin/*`, `lib/admin/*`, hooks | P0 | H1 + F (RLS) | CRUD + workflow bekerja sebagai admin; non-admin ditolak (TC-15..19) |
+| Order katalog langsung (baru, §L) | 3 | — (hanya draft `orderApi` di `client.ts`, tidak dirutekan) | P1 | D-25/D-27/D-28/D-29, E-orders, G-order, pembayaran manual | Order tercipta dengan snapshot; transfer hanya berstatus lunas setelah admin verifikasi; tanpa konfirmasi ulang ke pelanggan |
+| Request Layanan & penawaran (baru, §L) | 3 (pola inquiry saat ini adalah pendahuluan parsial, bukan Request) | — (inquiry generik `inquiries` ≠ request berpenawaran) | P1 | D-26, entitas request/penawaran konseptual (§DATA_MODEL 6) | Request bernomor; tidak ada tagihan sebelum penawaran disetujui; konversi ke order hanya dari penawaran disetujui |
+| Pembayaran manual (baru) | 3 | — | P1 | D-27 (+rekening operasional pemilik = 4) | Status bayar terpisah dari order; lunas hanya oleh admin; klik/WA pelanggan tidak melunasi |
+| Fulfillment & pengiriman (baru) | 3 | — | P1 | Order + pembayaran + D-21/D-23 | File privat/berumur terbatas; produksi+resi tercatat; status kerja & kirim terpisah |
+| Notifikasi WA/email (B9) | 4 (provider/kredensial belum dipilih, D-20) | — | P1 | D-20 + kredensial pemilik | Event penting terkirim via WA+email dengan consent & opt-out; kegagalan tidak mengubah status bisnis secara salah |
+| Database/RLS/Auth/Edge inquiry (E–H) | 3 (file tertulis) + 4 (project belum ada) | `supabase/migrations/0001–0005`, `functions/create-inquiry`, `lib/supabase/client.ts` | P0 | Akun Supabase pemilik | `db push` bersih; TC-09..19 lulus terhadap project nyata |
+| DevOps/staging (K) | 1 (workflow tertulis) + 4 (akun Cloudflare/secret) | `.github/workflows/*`, `wrangler.jsonc`, runbook | P0 untuk staging | Project Supabase + akun Cloudflare | Smoke runbook §5 lulus di staging; rollback teruji |
+
+**Konflik backend (ringkas; lengkap di `ARCHITECTURE.md` §3.2):** dokumen arsip root menyebut API eksternal + MySQL tanpa implementasi apa pun; kode dan dokumen kanonik menunjuk Supabase yang belum terhubung. Keduanya tidak diaktifkan bersamaan. Implementasi order menunggu konfirmasi ulang backend/database (D-29).
+
+**Arah kebutuhan aktif 2026-12-11** (menggantikan bacaan inquiry-first untuk produk katalog; lihat `ORDER_FLOWS_BY_CATEGORY.md` dan D-25..D-30): (A) order katalog langsung diproses setelah pembayaran manual terverifikasi admin — tanpa konfirmasi ulang pembelian; (B) Request Layanan untuk kebutuhan di luar etalase dengan penawaran sebelum order. Selama D-17 belum disupersede formal, fitur (A)/(B) berstatus rancangan dan **belum boleh diimplementasikan**.
+
 ## A. Frontend — Storefront publik
 
 | # | Fitur | Frontend | Backend yang menopang | Status |
@@ -124,17 +152,18 @@
 | K3 | Deploy staging Cloudflare via `workflow_dispatch` (secret milik pemilik) | ⏳ Menunggu akun Cloudflare + secret repo |
 | K4 | Runbook: build, env saat build (wajib rebuild bila `VITE_*` berubah), smoke §5, rollback `wrangler rollback`, export CSV cadangan | ✅ Dokumen (`docs/DEPLOYMENT_RUNBOOK.md`) |
 
-## L. Future — belum dikerjakan (perlu keputusan D-20..D-24 / D-06)
+## L. Future — belum dikerjakan (perlu keputusan D-20..D-30; rancangan konseptual di ORDER_FLOWS/DATA_MODEL/API_CONTRACT)
 
 | ID | Fitur | Syarat |
 |---|---|---|
-| IMP-12 | Skema order (`orders`, `order_events`, `order_files`, `order_notifications`) + RLS + Edge Function `create-order` | D-22 + project Supabase |
-| IMP-13 | Intake/wizard beli per kategori (bukan sekadar form dialog inquiry) | IMP-12 |
+| IMP-12 | Skema order katalog langsung (`orders`+snapshot, `order_events`, `order_files`, `order_notifications`) + RLS + Edge Function `create-order` — **rancangan**, belum ada migration/kode | Konfirmasi backend D-29, supersede D-17 (D-22/D-25), project Supabase |
+| IMP-13 | Form order katalog per produk/kategori + ringkasan persetujuan sebelum order dibuat (bukan konfirmasi ulang admin) | IMP-12 |
 | IMP-14 | Unggah berkas privat + signed URL unduhan/pengiriman | IMP-12, D-21 |
-| IMP-15 | Notifikasi WA/email (template, retry, consent tercatat) | IMP-12, D-20 |
-| IMP-16 | Admin order queue (status, resi, tenggat, kirim ulang notifikasi) | IMP-12..15 |
-| IMP-17 | E2E alur beli + security/privacy review | Semua IMP di atas |
-| D-06 | Pembayaran (gateway/transfer manual, provider, rekonsiliasi) | Keputusan pembayaran tersendiri; di luar MVP inquiry-first (D-17 tetap LOCKED) |
+| IMP-15 | Request Layanan: form per kategori → nomor referensi → penawaran admin → persetujuan pelanggan → konversi ke order | D-26, IMP-12 |
+| IMP-16 | Pembayaran manual: instruksi transfer, klaim pelanggan (kode order via WA), verifikasi admin, status bayar terpisah | D-27, rekening operasional pemilik |
+| IMP-17 | Fulfillment: unduhan privat, produksi undangan cetak + resi, admin order queue, notifikasi WA/email | IMP-12..16, D-20/D-23 |
+| IMP-18 | E2E alur beli/request + security/privacy review (termasuk larangan meminta secret via form) | Semua IMP di atas |
+| D-06 | Payment gateway online | Tahap berikutnya setelah manual MVP; keputusan tersendiri |
 
 ## M. Urutan pengerjaan berikutnya (satu-satunya pekerjaan tersisa untuk MVP)
 

@@ -75,8 +75,11 @@
 - Terapkan foreign key, index, constraint, dan RLS.
 - Jangan menambahkan tabel hanya karena mungkin berguna kelak.
 
-## 3. Belum termasuk MVP
-Subscriptions, invoices, payments, entitlements, tenant/workspace, usage metering, coupons, affiliate commissions, vendor payouts. Tambahkan hanya setelah model bisnis memerlukannya.
+## 3. Belum termasuk MVP inquiry-first saat ini
+
+Subscriptions, invoices, entitlements, tenant/workspace, usage metering, coupons, affiliate commissions, vendor payouts. Tambahkan hanya setelah model bisnis memerlukannya.
+
+> **Catatan 2026-12-11:** `payments` disebut pada §3 versi lama sebagai future. Kebutuhan aktif pemilik (D-27) merancang pembayaran **manual** (bukan gateway) untuk order katalog & Request — entitas konseptualnya ada di §6 dokumen ini. Keduanya tidak bertentangan: gateway tetap future; transfer manual terverifikasi admin adalah rancangan alur baru yang menunggu D-25/D-27/D-29.
 
 ## 4. Gate sebelum migration
 ERD final, aturan delete/archive, role matrix, status lifecycle, indeks, RLS matrix, dan strategi backup harus direview sebelum migration production.
@@ -95,3 +98,39 @@ Belum ada tabel database apa pun. Keadaan saat ini adalah data demo lokal di fro
 | `profiles` | Simulasi demo saja (`DemoUser` role `admin`/`customer` di MSW) | Bentuk final mengikuti keputusan D-08 (OPEN) dan Supabase Auth (D-02) |
 
 Implikasi: tipe `Product` demo tidak boleh disalin mentah menjadi schema. Phase 3 wajib memetakan field demo yang dipertahankan (nama, deskripsi, harga IDR, tag, alur layanan) ke kolom `products`/`product_plans` final dengan UUID, slug unik, status publikasi, dan timestamp UTC sesuai §1–§2.
+
+## 6. Rancangan konseptual order & Request Layanan (2026-12-11 — BELUM ADA migration)
+
+Bagian ini adalah desain konseptual untuk kebutuhan aktif pemilik proyek (Alur A order katalog langsung; Alur B Request Layanan dengan penawaran). **Tidak ada tabel berikut di database mana pun hari ini**; rincian field mengikuti `ORDER_FLOWS_BY_CATEGORY.md` §5/§5A. Pembuatan migration menuntut: D-29 (konfirmasi backend) terputus, D-17 disupersede (D-22/D-25), lalu spesifikasi kolom/constraint/indeks/RLS ditulis ulang di `DATABASE_SPECIFICATION.md` sebelum SQL apa pun dibuat.
+
+### 6.1 Entitas konseptual
+
+| Entitas | Inti (konseptual) | Catatan kunci |
+|---|---|---|
+| `orders` | `order_code` unik, `source` (`catalog`/`request`), `request_id` nullable, FK produk/paket nullable (order asal-request dapat tanpa paket katalog), snapshot nama/harga/total IDR, `intake_data jsonb` dibekukan, estimasi & tanggal paling lambat, empat kolom status terpisah (§6.2), `access_token_hash` | Snapshot = teks/angka yang disalin saat lahirnya order; FK tetap untuk integritas katalog tetapi snapshot yang menjadi kebenaran historis |
+| `payments` | `order_id`, metode `bank_transfer`, nominal ditagih/diterima, klaim pelanggan, `verified_by`/`verified_at` (admin), catatan | Satu order dapat memiliki catatan klaim; status bayar pada `orders.payment_status` hanya maju ke `verified` oleh admin |
+| `service_requests` | `reference_code` unik (ruang nama terpisah dari `order_code`), `category_slug`, kontak + consent, ringkasan, jawaban kategori `jsonb`, status request | Lahir dari form Request Layanan setiap kategori; inquiry generik saat ini bukan penggantinya |
+| `quotations` | `request_id`, ruang lingkup, harga, estimasi, ketentuan, `valid_until`, status penawaran | Hanya `approved` yang boleh melahirkan order |
+| `order_events` / `request_events` | Append-only: dimensi/event, status lama→baru, actor (null = sistem), catatan, waktu | Audit perubahan; tidak ada UPDATE/DELETE oleh aplikasi |
+| `order_files` | `order_id`, jenis (`photo`/`reference`/`proof`/`result`), path storage privat, mime, ukuran | Metadata saja di DB; berkas di storage privat, akses signed URL berumur terbatas |
+| `shipments` | `order_id`, kurir, nomor resi, waktu kirim/terima | Hanya fulfillment fisik (mis. undangan cetak); diisi admin |
+| `order_notifications` | `order_id`/`request_id`, kanal WA/email, templat, status kirim, error | Consent pelanggan disimpan di order/request asal; kegagalan notif tidak mengubah status bisnis |
+
+### 6.2 Status terpisah (tidak boleh dilebur)
+
+- **Order:** `created → confirmed → completed | cancelled` (lahir hanya dari persetujuan ringkasan katalog Alur A atau penawaran disetujui Alur B).
+- **Pembayaran:** `unpaid → claimed → verified | failed`. `claimed` dicatat sistem saat pelanggan menyatakan sudah transfer (mis. via WA dengan kode order); `verified` hanya aksi admin setelah memeriksa transfer. Klik/pesan pelanggan dan AI **tidak pernah** menetapkan `verified`.
+- **Pengerjaan:** `queued → in_progress → awaiting_preview_approval → done` (`awaiting_preview_approval` hanya cetak yang menyatakannya di produk; itu persetujuan hasil desain, bukan pembelian).
+- **Pengiriman:** `not_sent → sent → delivered` (digital: link privat terkirim; fisik: resi tercatat).
+- **Request:** `received → reviewing → quotation_sent → approved_converted | rejected | expired`.
+- **Penawaran:** `draft → sent → approved | rejected | expired`.
+
+### 6.3 Hak akses & audit (konseptual, mengikuti `SECURITY_MATRIX.md`)
+
+| Aktor | Order katalog | Request & penawaran | Pembayaran | Berkas |
+|---|---|---|---|---|
+| Anonim/pelanggan (guest) | Membuat order lewat Edge Function tervalidasi; melihat status lewat `order_code` + token acak (D-24); tidak dapat membaca order orang lain | Membuat request lewat Edge Function; menyetujui/menolak penawaran milik request-nya via tautan/token (mekanisme pada implementasi) | Mengklaim (menyampaikan kode order) — tidak dapat menetapkan status bayar | Mengunggah berkas milik order-nya via jalur tervalidasi; mengunduh hasil lewat signed URL berumur terbatas |
+| Admin | Semua transisi status order/pengerjaan/pengiriman | Meninjau, mengirim penawaran | **Satu-satunya** yang menetapkan `verified` | Semua |
+| AI/automasi | Tidak menetapkan status apa pun | Tidak menetapkan status apa pun | Dilarang menetapkan status bayar | Tidak ada akses berkas pelanggan |
+
+Prinsip lintas entitas: validasi & hitung harga di server; pencegahan order ganda (idempotency key) + rate limit + dedupe seperti inquiry; consent komunikasi tersimpan; semua perubahan status teraudit append-only; PII (email/WA/alamat/bukti transfer) tidak masuk log aplikasi; tidak ada kredensial (kata sandi/API key) yang pernah disimpan dari form.

@@ -106,3 +106,142 @@ Produk/kategori yang pernah dirujuk inquiry **diarsipkan, tidak dihapus**, sesua
 Status produk: `draft → published → archived` (arsip dapat kembali ke `draft` untuk revisi; hanya `published` yang terlihat publik).
 
 Status inquiry (BRD_SRS §4): `new → contacted → qualified → proposal_sent → won | lost`. Perpindahan oleh siapa pun selain sistem dicatat `inquiry_events` oleh trigger (actor = pengguna login). Inquiry baru selalu lahir dengan event awal `old_status = NULL → new_status = 'new'`, actor NULL (sistem).
+
+## Rancangan konseptual order & Request (2026-12-11 — BELUM ADA TABEL)
+
+Diagram kedua ini adalah **rancangan** untuk kebutuhan aktif pemilik proyek (Alur A/B pada `ORDER_FLOWS_BY_CATEGORY.md`). Tidak ada migration, tabel, atau relasi berikut yang ada di `supabase/migrations/` saat ini, dan diagram ini **bukan** dasar pembuatan SQL sebelum D-29 (konfirmasi backend) dan supersede D-17 diputus. Rincian entitas/status: `DATA_MODEL.md` §6.
+
+```mermaid
+erDiagram
+    orders {
+        uuid id PK
+        text order_code UK "unik, ruang nama order"
+        text source "catalog | request"
+        uuid request_id FK "nullable; wajib bila source=request"
+        uuid product_id FK "nullable (asal-request tanpa paket)"
+        uuid plan_id FK "nullable"
+        text product_name_snapshot
+        text plan_name_snapshot
+        numeric total_amount "IDR, dibekukan server"
+        jsonb intake_data "form dibekukan saat order lahir"
+        text order_status "created|confirmed|completed|cancelled"
+        text payment_status "unpaid|claimed|verified|failed"
+        text work_status "queued|in_progress|awaiting_preview_approval|done"
+        text delivery_status "not_sent|sent|delivered"
+        timestamptz paid_at "hanya saat admin verifikasi"
+        text access_token_hash "guest order (D-24)"
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    payments {
+        uuid id PK
+        uuid order_id FK
+        text method "bank_transfer (manual MVP)"
+        numeric amount_expected
+        numeric amount_received "nullable"
+        text customer_claim "klaim pelanggan — bukan bukti lunas"
+        uuid verified_by FK "FK -> profiles.id (admin)"
+        timestamptz verified_at
+        text note
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    service_requests {
+        uuid id PK
+        text reference_code UK "unik, ruang nama request"
+        text category_slug "salah satu 12 kategori katalog"
+        text contact_name
+        text email
+        text phone
+        text summary
+        jsonb category_answers "pertanyaan khusus kategori"
+        boolean consent_to_contact
+        text request_status "received|reviewing|quotation_sent|approved_converted|rejected|expired"
+        uuid assigned_to FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    quotations {
+        uuid id PK
+        uuid request_id FK
+        text scope_text
+        numeric price_amount "IDR"
+        int estimated_days
+        text terms_text
+        timestamptz valid_until
+        text quotation_status "draft|sent|approved|rejected|expired"
+        timestamptz approved_at
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    order_events {
+        uuid id PK
+        uuid order_id FK
+        uuid actor_id FK "nullable = sistem"
+        text dimension "order|payment|work|delivery"
+        text old_status
+        text new_status
+        text note
+        timestamptz created_at
+    }
+    request_events {
+        uuid id PK
+        uuid request_id FK
+        uuid quotation_id FK "nullable"
+        uuid actor_id FK "nullable = sistem"
+        text event_type
+        text old_status
+        text new_status
+        text note
+        timestamptz created_at
+    }
+    order_files {
+        uuid id PK
+        uuid order_id FK
+        text kind "photo|reference|proof|result"
+        text storage_path "bucket privat (metadata saja di DB)"
+        text mime_type
+        bigint size_bytes
+        timestamptz created_at
+    }
+    shipments {
+        uuid id PK
+        uuid order_id FK
+        text carrier
+        text tracking_number
+        timestamptz shipped_at
+        timestamptz delivered_at
+        text note
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    order_notifications {
+        uuid id PK
+        uuid order_id FK "nullable bila request"
+        uuid request_id FK "nullable bila order"
+        text channel "wa|email"
+        text template
+        text status
+        timestamptz sent_at
+        text error_code
+    }
+
+    products ||--o{ orders : "dibeli (opsional, snapshot membeku)"
+    product_plans ||--o{ orders : "dipilih (opsional, snapshot membeku)"
+    service_requests ||--o{ quotations : "memiliki penawaran"
+    service_requests ||--o{ orders : "dikonversi setelah penawaran disetujui"
+    orders ||--o{ payments : "pembayaran manual"
+    orders ||--o{ order_events : "riwayat audit"
+    service_requests ||--o{ request_events : "riwayat audit"
+    orders ||--o{ order_files : "berkas privat"
+    orders ||--o{ shipments : "pengiriman fisik (resi)"
+    orders ||--o{ order_notifications : "notifikasi"
+    service_requests ||--o{ order_notifications : "notifikasi request"
+    profiles ||--o{ payments : "memverifikasi (admin)"
+```
+
+Catatan relasi konseptual:
+
+- Snapshot pada `orders` adalah salinan teks/angka yang dibekukan server saat order lahir; FK ke `products`/`product_plans` hanya untuk integritas asal-usul dan boleh `SET NULL` bila katalog berubah (order historis tetap terbaca dari snapshot) — pola sama seperti `inquiries` pada diagram pertama.
+- `service_requests → orders` hanya terjadi dari penawaran berstatus `approved`; tidak ada FK dari penawaran yang belum/tidak disetujui ke order.
+- `payments.verified_by` terikat admin; `customer_claim` tidak pernah mengubah `payment_status` menjadi `verified`.

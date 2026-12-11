@@ -24,8 +24,60 @@
 Stack ini adalah hasil finalisasi Phase 2. Perubahan stack setelah ini memerlukan pembaruan `DECISION_LOG.md` (D-16 menjadi preseden konflik yang diselesaikan).
 
 ## 3. Diagram alur
+
 Browser → Static frontend hosting → Supabase Auth/API → PostgreSQL/Storage  
 Browser → Edge Function (aksi sensitif/integrasi) → layanan pihak ketiga
+
+### 3.1 Diagram arsitektur sistem (update 2026-12-11)
+
+Diagram berikut disesuaikan dari usulan pemilik proyek agar mencerminkan kondisi repo aktual. Komponen yang belum aktif ditandai eksplisit — diagram ini **bukan** klaim bahwa semua kotak sudah berjalan.
+
+```mermaid
+flowchart LR
+    C[Pelanggan: web mobile/desktop<br/>✅ frontend ada, mode demo] --> FE[Frontend React]
+    A[Admin: panel web<br/>✅ demo lokal; 🟡 Supabase Auth menunggu project] --> FE
+    FE --> API[API aplikasi / backend]
+
+    API --> CAT[Katalog & paket<br/>✅ demo; 🟡 PostgREST menunggu project]
+    API --> ORD[Order katalog & form per produk<br/>🔲 RANCANGAN — belum ada kode order]
+    API --> REQ[Request Layanan & penawaran<br/>🔲 RANCANGAN]
+    API --> PAY[Pembayaran manual<br/>🔲 RANCANGAN — verifikasi admin]
+    API --> FUL[Pemenuhan & status<br/>🔲 RANCANGAN]
+    API --> ADM[Admin & hak akses<br/>✅ demo; 🟡 RLS menunggu project]
+    API --> NOTIF[Notifikasi<br/>🔲 belum ada provider/kredensial]
+
+    CAT --> DB[(Database utama<br/>🟡 Supabase: migration tertulis, belum diterapkan)]
+    ORD --> DB
+    REQ --> DB
+    PAY --> DB
+    FUL --> DB
+    ADM --> DB
+    NOTIF --> DB
+
+    FUL --> FILE[Storage privat: brief, file produk, hasil<br/>🔲 belum ada bucket/implementasi]
+    NOTIF --> WA[WhatsApp<br/>🔲 provider belum dipilih (D-20)]
+    NOTIF --> EMAIL[Email<br/>🔲 provider belum dipilih]
+    FUL --> SHIP[Produksi & pencatatan resi<br/>🔲 proses admin manual — belum ada sistem]
+```
+
+Bukti aktual di balik penanda:
+
+- **Frontend** (`src/App.tsx`, komponen publik + `admin/`): rute publik dan admin ada dan teruji lokal; data berasal dari demo MSW bila Supabase belum dikonfigurasi (D-18).
+- **Katalog**: adapter Supabase ada (`src/lib/catalog/catalog.ts`, baca PostgREST produk `published`) berdampingan dengan data demo; keduanya tidak aktif bersamaan — pemilihan berdasarkan env (I1 di `FEATURE_MATRIX.md`).
+- **Order/Request/Pembayaran/Fulfillment/Notifikasi**: tidak ada modul kode, tabel, atau endpoint. Kode yang berjudul order hanya draft tak terpakai (`orderApi`/`downloadApi` di `src/lib/api/client.ts` + draft `docs/OPENAPI_CONTRACT.yaml`) dan stub `worker/index.ts` yang menjawab `/api/*` dengan `{name: "Cloudflare"}` — ketiganya bukan backend aktif.
+- **Database**: target kanonik D-02 adalah Supabase PostgreSQL; file migration `0001–0005` tertulis tetapi belum diterapkan ke project mana pun (tidak ada `.env`, tidak ada project terhubung).
+- **Storage**: belum ada bucket maupun kode unggah/unduh (D-11 baru keputusan; implementasi = IMP-14).
+
+### 3.2 Konflik backend yang harus dicatat (tidak diaktifkan dua-duanya)
+
+Repo memuat dua arah backend yang bertentangan:
+
+| Arah | Bukti | Status |
+|---|---|---|
+| **API eksternal + MySQL** | Dokumen arsip root: `PROJECT_STATUS.md` (A-01/A-02), `DECISION_LOG.md` root (A-01 s.d. A-07), `KNOWN_ISSUES.md` (K-01 s.d. K-07: URL API/schema MySQL tidak ditemukan) | Historis. **Tidak ada implementasi kode** yang menghubungi API eksternal/MySQL mana pun; `VITE_API_BASE_URL` hanya menunjuk MSW pada dev. |
+| **Supabase (PostgreSQL + Auth + Storage + Edge Functions)** | D-02 LOCKED + D-16 SUPERSEDED di `DECISION_LOG.md`; kode aktual: `src/lib/supabase/client.ts`, `supabase/migrations/0001–0005`, `supabase/functions/create-inquiry/`, adapter katalog/admin Supabase | Arah implementasi aktif pada kode, tetapi **belum terhubung** ke project nyata. |
+
+Keputusan: konflik ini **tidak** diselesaikan dengan mengaktifkan kedua backend, mengganti database, atau membuat migration baru pada tahap dokumentasi ini. Sebelum implementasi order dimulai, backend/database untuk fase order wajib **dipastikan ulang** — lihat D-29 di `DECISION_LOG.md` (blocker Tahap 1 pada `ROADMAP.md`). Bukti kode saat ini menunjuk Supabase, tetapi pengesahan ulang tetap diperlukan agar tidak ada dua sumber kebenaran.
 
 ## 4. Batas keamanan
 - `SUPABASE_URL` dan anon/publishable key boleh digunakan di frontend sesuai panduan platform, dengan RLS aktif.
@@ -57,11 +109,11 @@ digital-toolbox/
 ├── worker/index.ts         Stub Cloudflare (bukan backend aplikasi)
 ├── docs/                   Dokumentasi proyek (folder ini)
 ├── e2e/                    Pengujian Playwright
-├── supabase/               BELUM ADA — dibuat pada implementasi Fase 1:
-│   ├── migrations/         Migration SQL Supabase (setelah Phase 3)
-│   ├── functions/          Edge Functions bila diperlukan (PROPOSED)
-│   └── seed.sql
-├── .env.example            BELUM ADA — dibuat pada DT-003
+├── supabase/               Migration + Edge Function TERTULIS, belum diterapkan/dideploy:
+│   ├── migrations/         0001_init s.d. 0005_inquiry_workflow (belum di-push)
+│   ├── functions/          create-inquiry (kode ada, belum deploy)
+│   └── config.toml         project_id lokal; bukan bukti project terhubung
+├── .env.example            Template variabel publik Supabase (tanpa nilai rahasia)
 ├── package.json
 └── vite.config.ts / wrangler.jsonc
 ```
@@ -84,3 +136,12 @@ Struktur aktual di atas adalah pola yang sehat untuk skala saat ini dan tidak pe
 ## 8. Kondisi aktual hasil audit (Phase 1–2, 2026-12-11)
 
 Keadaan repo saat finalisasi: frontend berfungsi sebagai **prototipe demo** (data statis `src/data/products.ts` + MSW untuk admin), API layer katalog/admin terhubung ke handler MSW di development, dan `worker/index.ts` masih stub template. Belum ada Supabase, database, auth nyata, atau storage. Rincian fitur berfungsi vs belum selesai, risiko keamanan (termasuk kredensial demo yang ikut ke bundle produksi), dan daftar gap: `AUDIT_REPORT.md`. Keadaan demo ini adalah interim (D-18) dan tidak mengubah arsitektur target pada dokumen ini.
+
+## 9. Update kebutuhan aktif pemilik proyek (2026-12-11) — order katalog langsung & Request Layanan
+
+Kebutuhan terbaru pemilik proyek menetapkan dua alur transaksional yang **belum ada di kode** dan bertentangan dengan scope lama D-05/D-17 (inquiry-first, order di luar MVP):
+
+- **A. Order katalog langsung:** produk/paket etalase → form singkat sesuai produk → ringkasan disetujui pelanggan → order dibuat → transfer manual → pelanggan konfirmasi via WhatsApp dengan kode order → admin memeriksa transfer → setelah terverifikasi pekerjaan langsung diproses dari data form. Admin **tidak** meminta konfirmasi ulang atas pembelian yang sudah disetujui pelanggan (pengecualian sempit: persetujuan pratinjau akhir desain cetak sebelum produksi, bila dicantumkan pada produk).
+- **B. Request Layanan:** kebutuhan di luar etalase → form request (kontak + kebutuhan + consent + pertanyaan kategori) → nomor referensi → admin meninjau dan mengirim penawaran (ruang lingkup, harga, estimasi, ketentuan) → pelanggan menyetujui → baru dibuat order + instruksi transfer. Request bukan order dan tidak menimbulkan tagihan sebelum penawaran disetujui.
+
+Kedua alur tersebut dirancang dalam dokumen ini dan `ORDER_FLOWS_BY_CATEGORY.md`/`DATA_MODEL.md`/`API_CONTRACT.md` **sebagai rancangan** — tidak ada migration, endpoint, schema, storage, atau kredensial yang dibuat pada tahap ini. Implementasinya diblokir oleh keputusan D-29 (konfirmasi backend) dan supersede formal D-17 (lihat `DECISION_LOG.md` D-25 s.d. D-30). Pembayaran MVP yang dirancang adalah **transfer bank manual yang diverifikasi admin**; klik pelanggan atau pesan WhatsApp tidak pernah menandai lunas; AI tidak boleh menentukan status pembayaran/order.

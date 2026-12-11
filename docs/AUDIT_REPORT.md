@@ -306,3 +306,16 @@ Diurutkan dari yang paling mendesak. Semua bersifat rekomendasi — eksekusi men
 
 1. **Commit & push pekerjaan yang ada** (T-2): ke
 ...[truncated]
+
+## 12. Addendum audit bukti (2026-12-11) — landasan arsitektur & spesifikasi fitur
+
+Addendum ini mencatat bukti aktual repo per 2026-12-11 untuk memisahkan fitur yang benar-benar ada dari demo, rancangan, dan kebutuhan eksternal. Klasifikasi per kelompok fitur, prioritas, dependensi, dan kriteria penerimaan ada di `FEATURE_MATRIX.md` ("Klasifikasi bukti audit"). Ringkasan:
+
+| Kelas bukti | Contoh terverifikasi di repo | Bukti |
+|---|---|---|
+| Sudah ada & dibuktikan kode | Frontend publik+admin lengkap (rute, katalog slug, dialog Pesan/Konsultasi per `orderFlow`, admin CRUD produk/paket/kategori, workflow inquiry + CSV, SEO dasar); 12 kategori persis acuan pemilik (`src/data/products.ts` `CATEGORIES`) | Vitest 31 + Playwright Chromium 35 hijau |
+| Hanya demo/mock | Seluruh perilaku data di atas berjalan di atas MSW in-memory bila Supabase belum dikonfigurasi (hilang saat reload) | `src/mocks/handlers/*`, `src/lib/demoAdmin.ts`; keadaan interim D-18 |
+| Baru rancangan/dokumen | Order katalog langsung, Request Layanan + penawaran, pembayaran manual, fulfillment/storage/resi, notifikasi — tidak ada tabel/endpoint/fungsi yang berjalan; kode berjudul order hanya draft tak terpakai (`orderApi`/`downloadApi`) dan stub Worker `/api/*` → `{name:"Cloudflare"}` | `supabase/migrations/` hanya `0001–0005` (enam tabel MVP inquiry); `worker/index.ts` stub |
+| Butuh eksternal | Project Supabase (migration belum di-push, `.env` belum ada, Edge Function belum deploy); provider/kredensial WA+email (D-20); akun Cloudflare + secret GitHub untuk staging; data rekening transfer manual | `docs/SUPABASE_SETUP_AND_VERIFICATION.md`; `FEATURE_MATRIX.md` §M |
+
+**Konflik backend/database (eksplisit):** dokumen arsip root (`PROJECT_STATUS.md` A-01/A-02, `DECISION_LOG.md` root, `KNOWN_ISSUES.md`) menetapkan API eksternal + MySQL, tanpa implementasi kode apa pun. Dokumen kanonik + kode menetapkan Supabase (D-02; D-16 SUPERSEDED) yang belum terhubung ke project mana pun. Keduanya tidak diaktifkan bersamaan; tidak ada pergantian database/migration pada tahap dokumentasi ini. Implementasi order diblokir sampai backend dikonfirmasi ulang (D-29, `DECISION_LOG.md`).
