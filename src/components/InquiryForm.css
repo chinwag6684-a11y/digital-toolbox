@@ -1,0 +1,156 @@
+.inquiry-section {
+  padding: 3.5rem 0 4rem;
+}
+
+.inquiry-card {
+  max-width: 760px;
+  margin: 0 auto;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  padding: 2rem;
+}
+
+.inquiry-title {
+  font-family: var(--heading);
+  color: var(--text-h);
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.inquiry-description {
+  color: var(--text);
+  margin-bottom: 0.75rem;
+}
+
+.inquiry-product {
+  margin-bottom: 1.25rem;
+  color: var(--text-h);
+}
+
+.inquiry-alert {
+  background: #fdecea;
+  border: 1px solid #f5c6c0;
+  color: #7a1f16;
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.inquiry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.inquiry-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.inquiry-grid .inquiry-field {
+  margin-bottom: 0;
+}
+
+.inquiry-field label {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.inquiry-field input,
+.inquiry-field textarea {
+  min-height: 44px;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--text-h);
+  font: inherit;
+}
+
+.inquiry-field input:focus,
+.inquiry-field textarea:focus {
+  border-color: var(--accent);
+}
+
+.inquiry-field input[aria-invalid='true'],
+.inquiry-field textarea[aria-invalid='true'] {
+  border-color: #c0362c;
+}
+
+.field-error {
+  color: #b3261e;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.inquiry-submit {
+  width: 100%;
+  margin-top: 0.5rem;
+}
+
+.inquiry-submit:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.inquiry-privacy-note {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text);
+  text-align: center;
+}
+
+.inquiry-success {
+  border: 1px solid #bfe3c6;
+  background: #f0faf2;
+  border-radius: 12px;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.inquiry-success h3 {
+  color: var(--text-h);
+  margin-bottom: 0.5rem;
+}
+
+.inquiry-reference {
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+
+.inquiry-demo-note {
+  color: var(--text);
+  font-size: 0.9rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.inquiry-success .btn-outline {
+  margin-top: 0.5rem;
+}
+
+.hp-field {
+  position: absolute;
+  left: -9999px;
+  top: auto;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (max-width: 640px) {
+  .inquiry-card {
+    padding: 1.25rem;
+  }
+
+  .inquiry-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .inquiry-section {
+    padding: 2.5rem 0 3rem;
+  }
+}

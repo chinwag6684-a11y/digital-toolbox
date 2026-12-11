@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { getProductById, PRODUCTS, formatRupiah, getOrderFlowLabel, getOrderFlowDescription, getOrderFlowSteps, type Product } from '../data/products';
+import { InquiryForm } from './InquiryForm';
 import './ProductDetail.css';
 
 type TabName = 'ringkasan' | 'alur' | 'detail';
@@ -95,9 +96,9 @@ export function ProductDetail() {
                 <button className="btn-primary btn-lg" disabled={product.isDemo}>
                   {product.isDemo ? 'Produk Demo - Tidak Dapat Dibeli' : 'Beli Sekarang'}
                 </button>
-                <button className="btn-outline btn-lg">
+                <a className="btn-outline btn-lg" href="#inquiry">
                   💬 Tanya Produk
-                </button>
+                </a>
               </div>
 
               <div className="product-tags" aria-label="Tag produk">
@@ -283,6 +284,19 @@ export function ProductDetail() {
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="inquiry" className="inquiry-section" aria-label="Formulir permintaan produk">
+        <div className="container">
+          <div className="inquiry-card">
+            <InquiryForm
+              productId={product.id}
+              productName={product.name}
+              title="Tanya Tentang Produk Ini"
+              description="Ceritakan kebutuhan Anda — tim kami akan menghubungi Anda untuk konsultasi awal tanpa kewajiban membeli."
+            />
           </div>
         </div>
       </section>

@@ -12,18 +12,32 @@ test.describe('Homepage', () => {
   })
 
   test('should have navigation links', async ({ page }) => {
-    await expect(page.locator('nav a[href="#kategori"]')).toBeVisible()
-    await expect(page.locator('nav a[href="#katalog"]')).toBeVisible()
-    await expect(page.locator('nav a[href="#tentang"]')).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Beranda' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Kategori' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Katalog' })).toBeVisible()
+    await expect(page.getByRole('menuitem', { name: 'Tentang' })).toBeVisible()
   })
 
   test('should have search input', async ({ page }) => {
-    await expect(page.locator('input.search-input')).toBeVisible()
+    await expect(page.locator('form.hero-search input.search-input')).toBeVisible()
   })
 
-  test('should navigate to catalog page', async ({ page }) => {
-    await page.click('a[href="#katalog"]')
+  test('should navigate to catalog section', async ({ page }) => {
+    await page.getByRole('menuitem', { name: 'Katalog' }).click()
     await expect(page.locator('#katalog')).toBeInViewport()
+  })
+
+  test('hero search carries the keyword to the catalog', async ({ page }) => {
+    await page.locator('form.hero-search input.search-input').fill('Panduan')
+    await page.getByRole('button', { name: 'Cari Produk' }).click()
+    await page.waitForURL('**/katalog?search=Panduan')
+    await expect(page.locator('.product-card:has-text("Panduan Digital Marketing UMKM")')).toBeVisible()
+  })
+
+  test('konsultasi CTA scrolls to the inquiry form', async ({ page }) => {
+    await page.getByRole('link', { name: 'Minta Konsultasi' }).first().click()
+    await expect(page.locator('#kontak')).toBeInViewport()
+    await expect(page.getByLabel(/Nama Lengkap/)).toBeVisible()
   })
 })
 
@@ -45,14 +59,15 @@ test.describe('Catalog Page', () => {
   })
 
   test('should filter products by category', async ({ page }) => {
+    const all = await page.locator('.product-card').count()
     await page.click('button.category-pill:has-text("Ebook")')
-    await expect(page.locator('.product-card')).toHaveCountGreaterThan(0)
+    await expect.poll(async () => page.locator('.product-card').count()).toBeGreaterThan(0)
+    await expect.poll(async () => page.locator('.product-card').count()).toBeLessThan(all)
   })
 
   test('should search products', async ({ page }) => {
-    await page.fill('input.search-input', 'Panduan')
-    await page.press('input.search-input', 'Enter')
-    await expect(page.locator('.product-card:has-text("Panduan")')).toBeVisible()
+    await page.locator('.search-bar input.search-input').fill('Panduan')
+    await expect(page.locator('.product-card:has-text("Panduan Digital Marketing UMKM")').first()).toBeVisible()
   })
 
   test('should navigate to product detail', async ({ page }) => {
@@ -85,7 +100,27 @@ test.describe('Product Detail Page', () => {
   })
 
   test('should show DEMO badge', async ({ page }) => {
-    await expect(page.locator('.demo-badge-large, .demo-notice')).toBeVisible()
+    await expect(page.locator('.demo-badge-large, .demo-notice').first()).toBeVisible()
+  })
+
+  test('inquiry form submits and shows a reference code (demo mode)', async ({ page }) => {
+    await page.evaluate(async () => {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((resolve) => setTimeout(resolve, 10000)),
+      ])
+    })
+    await page.getByLabel(/Nama Lengkap/).fill('Tester E2E')
+    await page.getByLabel(/^Email/).fill('tester@contoh.id')
+    await page.getByLabel(/Ceritakan Kebutuhan/).fill('Saya ingin konsultasi kebutuhan pemasaran untuk usaha saya.')
+    await page.getByRole('button', { name: 'Kirim Permintaan' }).click()
+    await expect(page.getByText('Permintaan Terkirim')).toBeVisible({ timeout: 20000 })
+    await expect(page.locator('.inquiry-reference')).toContainText('INQ-')
+  })
+
+  test('inquiry form shows validation messages', async ({ page }) => {
+    await page.getByRole('button', { name: 'Kirim Permintaan' }).click()
+    await expect(page.locator('.field-error').first()).toBeVisible()
   })
 })
 
@@ -117,11 +152,12 @@ test.describe('Responsive Design', () => {
 })
 
 test.describe('Empty State', () => {
-  test('should show empty state for category without products', async ({ page }) => {
-    await page.goto('/kategori/ai-automation')
+  test('should show empty state when search has no results', async ({ page }) => {
+    await page.goto('/katalog')
     await page.waitForLoadState('networkidle')
 
+    await page.locator('.search-bar input.search-input').fill('kata-kunci-yang-tidak-ada-xyz')
     await expect(page.locator('.empty-state')).toBeVisible()
-    await expect(page.locator('.empty-state h3')).toContainText('Tidak ada produk')
+    await expect(page.locator('.empty-state h3')).toContainText('Belum ada produk tersedia')
   })
 })

@@ -1,16 +1,30 @@
-import { useState, useMemo } from 'react';
-import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useState, useMemo, lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { CategoryFilter } from './components/CategoryFilter';
 import { ProductGrid } from './components/ProductGrid';
 import { ProductDetail } from './components/ProductDetail';
 import { ApiStatusIndicator } from './components/ApiStatusIndicator';
+import { InquiryForm } from './components/InquiryForm';
 import { AdminAuthProvider, RequireAdmin } from './components/admin/AdminAuth';
-import { AdminLogin } from './components/admin/AdminLogin';
-import { AdminLayout } from './components/admin/AdminLayout';
-import { AdminDashboard } from './components/admin/AdminDashboard';
-import { AdminProducts } from './components/admin/AdminProducts';
 import { CATEGORIES, type ProductCategory, getProductsByCategory } from './data/products';
 import './App.css';
+
+// Admin demo (MSW) hanya untuk development lokal. Definisi lazy di dalam
+// ternary DEV membuat Rollup mengeliminasi chunk admin demo (termasuk
+// kredensial demo) dari build produksi — lihat AUDIT_REPORT.md S-1 / TC-19.
+const DEMO_ADMIN_ENABLED = import.meta.env.DEV;
+const AdminLogin = DEMO_ADMIN_ENABLED
+  ? lazy(() => import('./components/admin/AdminLogin').then((m) => ({ default: m.AdminLogin })))
+  : null;
+const AdminLayout = DEMO_ADMIN_ENABLED
+  ? lazy(() => import('./components/admin/AdminLayout').then((m) => ({ default: m.AdminLayout })))
+  : null;
+const AdminDashboard = DEMO_ADMIN_ENABLED
+  ? lazy(() => import('./components/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })))
+  : null;
+const AdminProducts = DEMO_ADMIN_ENABLED
+  ? lazy(() => import('./components/admin/AdminProducts').then((m) => ({ default: m.AdminProducts })))
+  : null;
 
 const CURRENT_YEAR = new Date().getFullYear();
 
@@ -45,8 +59,13 @@ function Navbar() {
           <a href="#" className="nav-link" role="menuitem" onClick={(e) => { e.preventDefault(); scrollToSection('tentang'); }}>Tentang</a>
         </div>
         <div className="nav-actions">
-          <button className="btn-primary" disabled>Masuk</button>
-          <button className="btn-outline" disabled>Daftar</button>
+          <a
+            href="#kontak"
+            className="btn-primary"
+            onClick={(e) => { e.preventDefault(); scrollToSection('kontak'); }}
+          >
+            Minta Konsultasi
+          </a>
         </div>
       </div>
     </nav>
@@ -100,7 +119,6 @@ function Hero({ onSearch }: { onSearch: (q: string) => void }) {
           </div>
         </div>
         <div className="hero-visual">
-          <div className="hero-badge" aria-label="Terpercaya">🏆 Terpercaya</div>
           <div className="hero-card">
             <div className="card-icon" aria-hidden="true">💼</div>
             <div className="card-title">Digital Toolbox</div>
@@ -118,16 +136,23 @@ function CatalogPage() {
     category && CATEGORIES.some((c) => c.id === category)
       ? (category as ProductCategory)
       : 'all';
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchParams] = useSearchParams();
+  const searchFromUrl = searchParams.get('search') ?? '';
+  const [searchQuery, setSearchQuery] = useState(searchFromUrl);
   const [activeCategory, setActiveCategory] = useState<ProductCategory>(categoryFromUrl);
   const [prevCategoryFromUrl, setPrevCategoryFromUrl] = useState(categoryFromUrl);
+  const [prevSearchFromUrl, setPrevSearchFromUrl] = useState(searchFromUrl);
 
   // Pola React "adjust state during render": sinkronkan state lokal saat
-  // parameter URL berubah (navigasi antar /kategori/*), tanpa effect.
+  // parameter URL berubah (navigasi antar /kategori/* atau ?search=...), tanpa effect.
   if (categoryFromUrl !== prevCategoryFromUrl) {
     setPrevCategoryFromUrl(categoryFromUrl);
     setActiveCategory(categoryFromUrl);
-    setSearchQuery('');
+    setSearchQuery(searchFromUrl);
+  }
+  if (searchFromUrl !== prevSearchFromUrl) {
+    setPrevSearchFromUrl(searchFromUrl);
+    setSearchQuery(searchFromUrl);
   }
 
   const filteredProducts = useMemo(() => {
@@ -223,8 +248,24 @@ function HomePage() {
       <Hero onSearch={handleSearch} />
       <CatalogPage />
       <AboutSection />
+      <ContactSection />
       <Footer />
     </>
+  );
+}
+
+function ContactSection() {
+  return (
+    <section id="kontak" className="inquiry-section" aria-label="Formulir minta konsultasi">
+      <div className="container">
+        <div className="inquiry-card">
+          <InquiryForm
+            title="Minta Konsultasi"
+            description="Belum yakin produk mana yang cocok? Ceritakan kebutuhan bisnis Anda, tim kami akan membantu memilihkan solusi yang tepat."
+          />
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -243,8 +284,8 @@ function AboutSection() {
             <ul className="about-features">
               <li>Produk digital dan layanan dalam satu katalog</li>
               <li>Pilihan untuk kebutuhan usaha yang beragam</li>
-              <li>Proses pesanan dan pembayaran yang jelas</li>
-              <li>File digital tersedia setelah pembayaran disetujui</li>
+              <li>Harga dan paket dijelaskan terbuka di setiap produk</li>
+              <li>Kirim permintaan konsultasi — tim kami yang menghubungi Anda</li>
               <li>Alur pemesanan disesuaikan jenis produk (unduh instan, desain kustom, implementasi, konsultasi)</li>
               <li>Semua produk contoh ditandai DEMO — bukan transaksi nyata</li>
             </ul>
@@ -256,9 +297,9 @@ function AboutSection() {
               <p>Temukan produk digital dan layanan sesuai kebutuhan Anda.</p>
             </div>
             <div className="about-card">
-              <span className="about-icon" aria-hidden="true">🔒</span>
-              <h3>Status Transparan</h3>
-              <p>Pantau proses pesanan dan status pembayaran dengan jelas.</p>
+              <span className="about-icon" aria-hidden="true">💬</span>
+              <h3>Konsultasi Mudah</h3>
+              <p>Ajukan permintaan lewat formulir dan terima nomor referensi untuk tindak lanjut.</p>
             </div>
             <div className="about-card">
               <span className="about-icon" aria-hidden="true">🎯</span>
@@ -304,29 +345,16 @@ function Footer() {
           <div className="footer-links">
             <h4 className="footer-heading">Perusahaan</h4>
             <ul>
-              <li><a href="#tentang">Tentang Kami</a></li>
-              <li><Link to="/admin/login">Admin (Demo)</Link></li>
-              <li><a href="#">Karir</a></li>
-              <li><a href="#">Kontak</a></li>
-              <li><a href="#">Pusat Bantuan</a></li>
-            </ul>
-          </div>
-          <div className="footer-links">
-            <h4 className="footer-heading">Hukum</h4>
-            <ul>
-              <li><a href="#">Kebijakan Privasi</a></li>
-              <li><a href="#">Syarat &amp; Ketentuan</a></li>
-              <li><a href="#">Cookies</a></li>
+              <li><Link to="/">Tentang Kami</Link></li>
+              <li><Link to="/#kontak">Minta Konsultasi</Link></li>
+              {DEMO_ADMIN_ENABLED && (
+                <li><Link to="/admin/login">Admin (Demo)</Link></li>
+              )}
             </ul>
           </div>
         </div>
         <div className="footer-bottom">
           <p>&copy; {CURRENT_YEAR} Digital Toolbox. Hak cipta dilindungi undang-undang.</p>
-          <div className="footer-social">
-            <a href="#" aria-label="Instagram">📷</a>
-            <a href="#" aria-label="Twitter/X">🐦</a>
-            <a href="#" aria-label="LinkedIn">💼</a>
-          </div>
         </div>
       </div>
     </footer>
@@ -342,7 +370,9 @@ function NotFoundPage() {
       <div className="error-actions">
         <Link to="/" className="btn-primary">Ke Beranda</Link>
         <Link to="/katalog" className="btn-outline">Lihat Katalog</Link>
-        <Link to="/admin/login" className="btn-outline">Admin (Demo)</Link>
+        {DEMO_ADMIN_ENABLED && (
+          <Link to="/admin/login" className="btn-outline">Admin (Demo)</Link>
+        )}
       </div>
     </main>
   );
@@ -357,27 +387,35 @@ function App() {
           <Route path="/katalog" element={<CatalogPage />} />
           <Route path="/kategori/:category" element={<CatalogPage />} />
           <Route path="/produk/:id" element={<ProductDetail />} />
-          <Route
-            path="/admin/login"
-            element={
-              <AdminAuthProvider>
-                <AdminLogin />
-              </AdminAuthProvider>
-            }
-          />
-          <Route
-            path="/admin"
-            element={
-              <AdminAuthProvider>
-                <RequireAdmin>
-                  <AdminLayout />
-                </RequireAdmin>
-              </AdminAuthProvider>
-            }
-          >
-            <Route index element={<AdminDashboard />} />
-            <Route path="produk" element={<AdminProducts />} />
-          </Route>
+          {AdminLogin && AdminLayout && AdminDashboard && AdminProducts && [
+            <Route
+              key="admin-login"
+              path="/admin/login"
+              element={
+                <Suspense fallback={<div className="admin-loading" role="status">Memuat…</div>}>
+                  <AdminAuthProvider>
+                    <AdminLogin />
+                  </AdminAuthProvider>
+                </Suspense>
+              }
+            />,
+            <Route
+              key="admin"
+              path="/admin"
+              element={
+                <Suspense fallback={<div className="admin-loading" role="status">Memuat…</div>}>
+                  <AdminAuthProvider>
+                    <RequireAdmin>
+                      <AdminLayout />
+                    </RequireAdmin>
+                  </AdminAuthProvider>
+                </Suspense>
+              }
+            >
+              <Route index element={<AdminDashboard />} />
+              <Route path="produk" element={<AdminProducts />} />
+            </Route>,
+          ]}
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
         <ApiStatusIndicator />

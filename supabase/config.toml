@@ -1,0 +1,20 @@
+# Konfigurasi minimal Supabase CLI untuk project Digital Toolbox.
+# Nilai di bawah adalah default pengembangan lokal CLI; project_id harus
+# diselaraskan dengan project yang dibuat di Supabase Dashboard saat IMP-03
+# diterapkan. Jangan commit kredensial apa pun di file ini.
+project_id = "digital-toolbox"
+
+[api]
+port = 54321
+schemas = ["public", "storage", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 15
+
+[auth]
+site_url = "http://localhost:5174"
+enable_signup = false

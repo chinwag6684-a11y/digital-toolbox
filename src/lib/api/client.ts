@@ -34,7 +34,7 @@ export interface ProductsQueryParams {
   limit?: number
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+export const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<ApiResponse<T>> {
   const response = await fetch(`${API_BASE}${endpoint}`, {

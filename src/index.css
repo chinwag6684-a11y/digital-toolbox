@@ -69,3 +69,8 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
