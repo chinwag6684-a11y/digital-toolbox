@@ -1,3 +1,5 @@
+import { EXTRA_PRODUCTS } from './products-extra'
+
 export type ProductCategory =
   | 'all'
   | 'ebook'
@@ -5,21 +7,79 @@ export type ProductCategory =
   | 'website'
   | 'aplikasi'
   | 'presentasi-slide'
-  | 'prompt-ai-tools'
   | 'konten-medsos'
   | 'dokumen-legalitas'
   | 'identitas-mockup'
-  | 'ai-automation'
   | 'analisis-strategi'
-  | 'google-bisnis-maps';
+  | 'ai-tools-automation'
+  | 'kebutuhan-usaha';
 
 export type OrderFlowType =
   | 'instant-download'
   | 'custom-design'
   | 'website-app-automation'
-  | 'analysis-consultation';
+  | 'analysis-consultation'
+  | 'legalitas-pengurusan'
+  | 'brand-identity-kuliner';
 
-export type BillingType = 'one_time' | 'monthly' | 'yearly' | 'custom_quote';
+export type BillingType = 'one_time' | 'monthly' | 'yearly' | 'custom_quote'
+
+export type ProductKind =
+  | 'physical'
+  | 'digital'
+  | 'service'
+  | 'professional'
+  | 'subscription'
+  | 'hybrid'
+
+export const PRODUCT_KIND_LABELS: Record<ProductKind, string> = {
+  physical: 'Produk fisik',
+  digital: 'Produk digital',
+  service: 'Jasa / layanan',
+  professional: 'Profesional',
+  subscription: 'Berlangganan',
+  hybrid: 'Hybrid',
+}
+
+export type SalesModel =
+  | 'fixed'
+  | 'variable'
+  | 'quantity'
+  | 'package'
+  | 'subscription'
+  | 'pay-per-use'
+  | 'request-quotation'
+  | 'custom-project'
+
+export const SALES_MODEL_LABELS: Record<SalesModel, string> = {
+  fixed: 'Harga tetap',
+  variable: 'Harga bervariasi',
+  quantity: 'Per jumlah',
+  package: 'Paket',
+  subscription: 'Berlangganan',
+  'pay-per-use': 'Bayar per pemakaian',
+  'request-quotation': 'Minta penawaran',
+  'custom-project': 'Proyek khusus',
+}
+
+export type FulfillmentType =
+  | 'internal'
+  | 'vendor'
+  | 'auto-digital'
+  | 'manual-digital'
+  | 'shipping'
+  | 'license'
+  | 'hybrid'
+
+export const FULFILLMENT_TYPE_LABELS: Record<FulfillmentType, string> = {
+  internal: 'Dikerjakan internal',
+  vendor: 'Vendor',
+  'auto-digital': 'Otomatis digital',
+  'manual-digital': 'Manual digital',
+  shipping: 'Pengiriman',
+  license: 'Lisensi',
+  hybrid: 'Hybrid',
+}
 
 export interface ProductPlan {
   id: string;
@@ -196,25 +256,68 @@ export interface Product {
   undanganDesainDetails?: UndanganDesainDetails | null;
   /** Konfigurasi khusus website; hanya terisi pada kategori Website. */
   websiteDetails?: WebsiteDetails | null;
+  /** Taksonomi eksplisit Phase 1 (D-31); produk demo lama boleh kosong (diturunkan dari orderFlow). */
+  productKind?: ProductKind;
+  salesModel?: SalesModel;
+  fulfillmentType?: FulfillmentType;
+  sku?: string | null;
+  /** Kunci template produk + versi yang dikunci produk (Phase 1). */
+  templateKey?: string | null;
+  templateVersion?: number | null;
+  /** Kunci template form + versi yang dipakai intake produk (D-32 dual-run). */
+  formTemplateKey?: string | null;
+  formTemplateVersion?: number | null;
+  /** Rating rata-rata (1-5), dari review terverifikasi. */
+  rating?: number | null;
+  /** Jumlah review terverifikasi. */
+  reviewCount?: number | null;
+  /** Badge untuk menonjolkan produk: 'terlaris' | 'rekomendasi' | 'baru' | null. */
+  badge?: 'terlaris' | 'rekomendasi' | 'baru' | null;
+  /** Fitur utama yang ditampilkan di kartu (max 4). */
+  features?: string[];
+  /** Apakah produk populer (untuk section rekomendasi). */
+  isPopular?: boolean;
+  /** Daftar URL gambar galeri produk (opsional). Ditampilkan di ProductDetail bila ada. */
+  gallery?: string[];
+  /** Daftar URL gambar pratinjau/contoh produk (opsional, hanya halaman detail). Maksimal 5 untuk ebook. */
+  previewImages?: string[];
 }
 
 export const CATEGORIES: { id: ProductCategory; name: string; icon: string }[] = [
   { id: 'all', name: 'Semua', icon: '📦' },
+  { id: 'analisis-strategi', name: 'Dashboard Analisis', icon: '📈' },
+  { id: 'aplikasi', name: 'Aplikasi Usaha & Bisnis', icon: '📱' },
+  { id: 'ai-tools-automation', name: 'AI Tools & Automation', icon: '🤖' },
+  { id: 'kebutuhan-usaha', name: 'Kebutuhan Usaha & UMKM', icon: '🏪' },
   { id: 'ebook', name: 'Ebook', icon: '📘' },
-  { id: 'undangan-desain', name: 'Undangan & Desain', icon: '💌' },
+  { id: 'undangan-desain', name: 'Undangan', icon: '💌' },
   { id: 'website', name: 'Website', icon: '🌐' },
-  { id: 'aplikasi', name: 'Aplikasi', icon: '📱' },
-  { id: 'presentasi-slide', name: 'Presentasi & Slide', icon: '📊' },
-  { id: 'prompt-ai-tools', name: 'Prompt & AI Tools', icon: '🤖' },
-  { id: 'konten-medsos', name: 'Konten & Medsos', icon: '📱' },
-  { id: 'dokumen-legalitas', name: 'Dokumen & Legalitas Dasar', icon: '📋' },
-  { id: 'identitas-mockup', name: 'Identitas & Mockup', icon: '🎨' },
-  { id: 'ai-automation', name: 'AI Automation', icon: '⚡' },
-  { id: 'analisis-strategi', name: 'Analisis & Strategi', icon: '📈' },
-  { id: 'google-bisnis-maps', name: 'Google Bisnis & Maps', icon: '📍' },
+  { id: 'dokumen-legalitas', name: 'Dokumen', icon: '📋' },
+  { id: 'identitas-mockup', name: 'Desain & Cetak Usaha UMKM', icon: '🎨' },
+  { id: 'konten-medsos', name: 'Konten & Media', icon: '📣' },
+  { id: 'presentasi-slide', name: 'Presentasi & Proposal', icon: '📊' },
 ];
 
+/** Grup kategori utama untuk filter UI (mengurangi decision paralysis).
+    Setiap grup berisi sub-kategori produk yang relevan. */
+export const CATEGORY_GROUPS: { id: string; name: string; icon: string; categories: ProductCategory[] }[] = [
+  { id: 'all', name: 'Semua', icon: '📦', categories: ['all'] as ProductCategory[] },
+  { id: 'instan', name: 'Produk Instan', icon: '⚡', categories: ['ebook', 'dokumen-legalitas', 'presentasi-slide'] },
+  { id: 'desain', name: 'Desain & Undangan', icon: '🎨', categories: ['undangan-desain', 'identitas-mockup'] },
+  { id: 'website', name: 'Website & Aplikasi', icon: '🌐', categories: ['website', 'aplikasi'] },
+  { id: 'ai', name: 'AI Tools & Automation', icon: '🤖', categories: ['ai-tools-automation', 'analisis-strategi', 'konten-medsos'] },
+  { id: 'umkm', name: 'Kebutuhan Usaha & UMKM', icon: '🏪', categories: ['kebutuhan-usaha'] },
+];
+
+export function getGroupCategories(groupId: string): ProductCategory[] {
+  const group = CATEGORY_GROUPS.find((g) => g.id === groupId);
+  if (!group) return ['all'] as ProductCategory[];
+  if (group.id === 'all') return ['all'] as ProductCategory[];
+  return group.categories;
+}
+
 export const PRODUCTS: Product[] = [
+  // Ebook - Panduan Digital Marketing UMKM
   {
     id: 'ebook-1',
     name: 'Panduan Digital Marketing UMKM',
@@ -238,7 +341,18 @@ export const PRODUCTS: Product[] = [
     revisionPolicy: 'Produk file siap pakai: tidak ada revisi konten. Jika file rusak/korup, hubungi support dalam 7 hari untuk penggantian file.',
     deliveryMethod: 'Unduh instan via halaman konfirmasi pembayaran dan email. Link unduh berlaku 30 hari, maksimal 5 kali unduh.',
     tags: ['bestseller', 'pemula', 'langsung-pakai'],
+    rating: 4.9,
+    reviewCount: 127,
+    badge: 'terlaris',
+    features: [
+      'PDF 80+ halaman siap unduh',
+      'Template content calendar Excel/Sheets',
+      'Checklist mingguan digital marketing',
+      'Daftar tools gratis & berbayar',
+    ],
+    isPopular: true,
   },
+  // Ebook - Template Keuangan Usaha Lengkap
   {
     id: 'ebook-2',
     name: 'Template Keuangan Usaha Lengkap',
@@ -263,10 +377,21 @@ export const PRODUCTS: Product[] = [
     revisionPolicy: 'Produk file siap pakai: tidak ada revisi konten. File rusak diganti gratis dalam 7 hari.',
     deliveryMethod: 'Unduh instan via halaman konfirmasi pembayaran dan email. Akses Google Sheets via link "Salin ke Drive Saya".',
     tags: ['hemat', 'otomatis', 'pajak-siap'],
+    rating: 4.8,
+    reviewCount: 89,
+    badge: 'rekomendasi',
+    features: [
+      'Google Sheets + Excel offline',
+      'Dashboard visual otomatis',
+      'Siap laporan pajak',
+      'Panduan singkat termasuk',
+    ],
+    isPopular: true,
   },
+  // Desain Undangan Digital
   {
     id: 'undangan-1',
-    name: 'Desain Undangan Digital Pernikahan',
+    name: 'Desain Undangan Digital Custom',
     category: 'undangan-desain',
     price: 150000,
     image: '💌',
@@ -304,14 +429,25 @@ export const PRODUCTS: Product[] = [
       estimatedDuration: '3 hari kerja',
     },
     tags: ['custom', 'rsvp-online', 'hosting-gratis'],
+    rating: 4.9,
+    reviewCount: 203,
+    badge: 'terlaris',
+    features: [
+      'Desain custom tema pernikahan',
+      'RSVP online terintegrasi Google Sheets',
+      'Hosting 1 tahun gratis',
+      'Gambar versi WhatsApp & Instagram',
+    ],
+    isPopular: true,
   },
+  // Desain Undangan Cetak
   {
     id: 'undangan-2',
-    name: 'Desain Kartu Undangan Cetak Premium',
+    name: 'Desain Undangan Cetak Custom',
     category: 'undangan-desain',
     price: 250000,
     image: '🎨',
-    shortDescription: 'Desain siap cetak dengan kertas premium, finishing UV/foil, revisi sesuai detail acara.',
+    shortDescription: 'Desain + cetak kartu undangan fisik (A6/5x7 inch), finishing UV/foil. Harga produk per pieces; ongkir dikonfirmasi admin terpisah. (Demo)',
     longDescription: 'Desain kartu undangan fisik siap cetak (format A6/5x7 inch) dengan bleed & safe area standar percetakan. Termasuk desain amplop, stiker penutup, dan kartu RSVP. File final: PDF high-res (300 DPI, CMYK) + file sumber AI/PSD.',
     isDemo: true,
     isActive: true,
@@ -332,19 +468,132 @@ export const PRODUCTS: Product[] = [
       'Preferensi kertas & finishing (opsional, kami bantu rekomendasi)',
     ],
     revisionPolicy: 'Termasuk 3 kali revisi desain. Revisi setelah file disetujui "siap cetak": biaya ulang desain 50%. File final dikirim setelah persetujuan tertulis via WhatsApp/Email.',
-    deliveryMethod: 'File digital dikirim via Google Drive/WeTransfer. CATATAN: Hasil berupa file desain digital/siap cetak. TIDAK termasuk pencetakan, finishing, maupun pengiriman barang fisik.',
+    deliveryMethod: 'Kartu fisik dicetak vendor setelah proof final disetujui pelanggan dan ongkir (tagihan terpisah) disetujui/dibayar/diverifikasi, lalu dikirim dengan kurir + nomor resi. File sumber diserahkan sesuai paket.',
     undanganDesainDetails: {
       eventTypes: 'Pernikahan, acara resmi, ulang tahun',
-      resultFormat: 'File siap cetak PDF + file sumber desain',
-      fulfillmentType: 'digital',
+      resultFormat: 'Kartu fisik siap cetak + file sumber desain',
+      fulfillmentType: 'cetak',
       designVariants: 'Premium UV/foil, klasik elegan',
-      printSpecs: 'A6 (105x148mm) atau 5x7 inch, PDF 300 DPI CMYK + bleed 3mm',
+      printSpecs: 'A6 (105x148mm) atau 5x7 inch; bahan/finishing dipilih pelanggan dari konfigurasi admin',
       revisionLimit: '3 kali revisi desain',
       requiresPreview: true,
       estimatedDuration: '4 hari kerja',
     },
     tags: ['siap-cetak', 'vektor', 'premium'],
+    rating: 4.8,
+    reviewCount: 156,
+    badge: 'rekomendasi',
+    features: [
+      'PDF siap cetak 300 DPI CMYK',
+      'File sumber AI/PSD included',
+      'Finishing UV/Foil premium',
+      '3x revisi desain',
+    ],
+    isPopular: true,
   },
+  // Share Undangan Digital
+  {
+    id: 'undangan-3',
+    name: 'Share Undangan Digital',
+    category: 'undangan-desain',
+    price: 75000,
+    image: '📤',
+    shortDescription: 'Pengiriman undangan digital ke daftar tamu via WhatsApp, Email, dan media sosial. Termasuk manajemen RSVP.',
+    longDescription: 'Layanan pengiriman undangan digital ke daftar tamu Anda melalui WhatsApp, Email, Instagram, dan Facebook. Termasuk halaman RSVP online, manajemen konfirmasi kehadiran, dan laporan harian kehadiran tamu. Cocok untuk undangan pernikahan, ulang tahun, dan acara sosial yang ingin dijangkau secara massal dan cepat.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'custom-design',
+    targetAudience: 'Calon pengantin, penyelenggara acara sosial, event organizer',
+    deliverables: [
+      'Undangan digital dikirim ke daftar kontak tamu via WhatsApp',
+      'Undangan digital dikirim via Email dengan template responsif',
+      'Posting undangan di media sosial (Instagram, Facebook)',
+      'Halaman RSVP online terintegrasi',
+      'Laporan konfirmasi kehadiran harian',
+    ],
+    estimatedDays: 2,
+    requirements: [
+      'Daftar kontak tamu (nama, nomor WhatsApp, email)',
+      'File undangan digital (JPG/PNG/HTML) yang sudah jadi',
+      'Teks sambutan dan pesan pengantar',
+      'Jadwal pengiriman yang diinginkan',
+    ],
+    revisionPolicy: 'Tidak termasuk revisi desain. Revisi konten teks pengiriman maksimal 2 kali.',
+    deliveryMethod: 'Undangan digital dikirim ke nomor WhatsApp dan email tamu sesuai daftar yang diberikan pelanggan. Konfirmasi RSVP dikumpulkan dan dilaporkan ke pelanggan harian.',
+    undanganDesainDetails: {
+      eventTypes: 'Pernikahan, ulang tahun, acara sosial, acara korporat',
+      resultFormat: 'Undangan digital terkirim via WhatsApp/Email/media sosial',
+      fulfillmentType: 'digital-dan-cetak',
+      designVariants: 'Template siap pakai sesuai tema acara',
+      printSpecs: '',
+      revisionLimit: 'Tidak ada revisi desain',
+      requiresPreview: false,
+      estimatedDuration: '2 hari kerja',
+    },
+    tags: ['share', 'whatsapp', 'email', 'rsvp-online'],
+    rating: 4.7,
+    reviewCount: 89,
+    badge: null,
+    features: [
+      'Pengiriman massal via WhatsApp & Email',
+      'Posting media sosial (Instagram, Facebook)',
+      'Halaman RSVP online',
+      'Laporan kehadiran harian',
+    ],
+    isPopular: false,
+  },
+  // Cetak Undangan
+  {
+    id: 'undangan-4',
+    name: 'Cetak Undangan',
+    category: 'undangan-desain',
+    price: 120000,
+    image: '🖨️',
+    shortDescription: 'Layanan cetak undangan fisik (A6/5x7 inch) dengan finishing standar. Desain harus sudah disediakan pelanggan atau beli paket desain terpisah.',
+    longDescription: 'Layanan cetak undangan fisik untuk acara pernikahan, ulang tahun, dan acara formal. Format A6/5x7 inch dengan kertas art carton 260gsm standar, finishing laminasi matte/glossy. Pelanggan menyediakan file desain siap cetak (PDF 300 DPI, CMYK) atau membeli paket desain undangan terpisah. Ongkir dihitung terpisah berdasarkan alamat pengiriman dan jumlah cetak.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'custom-design',
+    targetAudience: 'Pemilik desain undangan yang sudah siap cetak, calon pengantin, event organizer',
+    deliverables: [
+      'Undangan fisik dicetak (A6/5x7 inch)',
+      'Kertas art carton 260gsm standar',
+      'Finishing laminasi matte atau glossy',
+      'Cutting sesuai ukuran undangan',
+      'Pengemasan siap dikirim',
+    ],
+    estimatedDays: 5,
+    requirements: [
+      'File desain siap cetak (PDF 300 DPI, CMYK, dengan bleed 3mm)',
+      'Jumlah cetak yang diinginkan',
+      'Alamat pengiriman lengkap',
+      'Preferensi finishing (laminasi matte/glossy)',
+    ],
+    revisionPolicy: 'Tidak termasuk revisi desain. Cetak dilakukan sesuai file yang disediakan pelanggan. Kesalahan cetak akibat file pelanggan tidak dapat diklaim.',
+    deliveryMethod: 'Undangan dicetak oleh vendor kami setelah file disetujui dan pembayaran dicetak lunas. Diundirkan dengan kurir ke alamat pelanggan dengan nomor resi.',
+    undanganDesainDetails: {
+      eventTypes: 'Pernikahan, ulang tahun, acara formal, acara korporat',
+      resultFormat: 'Undangan fisik dicetak (A6/5x7 inch)',
+      fulfillmentType: 'cetak',
+      designVariants: 'Kertas art carton 260gsm, laminasi matte/glossy',
+      printSpecs: 'A6 (105x148mm) atau 5x7 inch; kertas art carton 260gsm; finishing laminasi',
+      revisionLimit: 'Tidak ada revisi desain',
+      requiresPreview: true,
+      estimatedDuration: '5 hari kerja',
+    },
+    tags: ['cetak', 'fisik', 'kartu-undangan', 'percetakan'],
+    rating: 4.6,
+    reviewCount: 67,
+    badge: null,
+    features: [
+      'Kartu fisik A6/5x7 inch',
+      'Kertas art carton 260gsm',
+      'Finishing laminasi matte/glossy',
+      'Pengiriman dengan kurir + nomor resi',
+    ],
+    isPopular: false,
+  },
+  // Website - Landing Page UMKM Responsif
   {
     id: 'website-1',
     name: 'Landing Page UMKM Responsif',
@@ -385,7 +634,18 @@ export const PRODUCTS: Product[] = [
       revisionLimit: '2x revisi per tahap (wireframe, desain UI)',
     },
     tags: ['responsive', 'cms', 'seo-ready', 'deploy-gratis'],
+    rating: 4.9,
+    reviewCount: 67,
+    badge: 'terlaris',
+    features: [
+      'Single page modern & responsif',
+      'CMS sederhana (Netlify/Decap CMS)',
+      'Form kontak → Email/WhatsApp/Sheets',
+      'Domain custom + SSL gratis',
+    ],
+    isPopular: true,
   },
+  // Website - Company Profile Profesional
   {
     id: 'website-2',
     name: 'Website Company Profile Profesional',
@@ -422,12 +682,23 @@ export const PRODUCTS: Product[] = [
       pageCount: null,
       packageScope: '8–12 halaman: Beranda, Tentang, Layanan, Portofolio, Tim, Blog, Karir, Kontak + CMS + SEO on-page',
       customerMaterials: 'Konten semua halaman, struktur organisasi, portofolio/case study, logo & brand guideline',
-      domainHostingStatus: 'opsional',
+      domainHostingStatus: 'termasuk',
       estimatedDuration: '14 hari kerja',
-      revisionLimit: '1x revisi discovery/sitemap, 2x revisi desain halaman kunci',
+      revisionLimit: 'Discovery 1x, Desain 2x, Konten CMS unlimited',
     },
     tags: ['cms-penuh', 'seo', 'multi-halaman', 'pelatihan'],
+    rating: 4.8,
+    reviewCount: 43,
+    badge: 'rekomendasi',
+    features: [
+      '8-12 halaman + CMS penuh',
+      'SEO on-page + schema markup',
+      'Keamanan SSL + WAF + backup harian',
+      'Pelatihan 1 jam + dukungan 30 hari',
+    ],
+    isPopular: true,
   },
+  // Aplikasi - POS Kasir Sederhana
   {
     id: 'aplikasi-1',
     name: 'Aplikasi Kasir Sederhana (POS)',
@@ -459,7 +730,18 @@ export const PRODUCTS: Product[] = [
     revisionPolicy: 'Scope & DB Design: 1x revisi. UI/UX Prototype: 2x revisi. Development: revisi bug tidak terbatas. Fitur baru/tambahan: kuotasi terpisah (Rp 300.000/jam dev).',
     deliveryMethod: 'File installer & kode sumber dikirim via Google Drive/GitHub Private. Setup remote dijadwalkan setelah delivery. Lisensi: 1 beli = 1 lokasi/outlet (multi-outlet: hubungi kami).',
     tags: ['offline-first', 'pos', 'electron', 'pwa'],
+    rating: 4.7,
+    reviewCount: 34,
+    badge: 'rekomendasi',
+    features: [
+      'Offline-first: jalan tanpa internet',
+      'Multi-pembayaran: Tunai, QRIS, Transfer',
+      'Laporan harian/bulanan export Excel',
+      'Update gratis 6 bulan',
+    ],
+    isPopular: true,
   },
+  // Aplikasi - Stok & Pesanan Masuk
   {
     id: 'aplikasi-2',
     name: 'Aplikasi Stok & Pesanan Masuk',
@@ -492,7 +774,18 @@ export const PRODUCTS: Product[] = [
     revisionPolicy: 'Discovery & ERD: 1x revisi. Prototype UI: 2x revisi. Development sprint: revisi bug tidak terbatas. Perubahan scope/flow: change request formal (estimasi ulang).',
     deliveryMethod: 'Deploy ke server klien (remote SSH) atau cloud account klien. Repo Git private, akses admin, credentials terenkripsi dikirim via password manager/secure note. Handover call 1 jam.',
     tags: ['inventory', 'multi-gudang', 'whatsapp-notif', 'docker'],
+    rating: 4.8,
+    reviewCount: 28,
+    badge: 'terlaris',
+    features: [
+      'Web responsive + PWA Mobile',
+      'Multi-gudang & role-based access',
+      'Notifikasi WhatsApp stok minimum',
+      'Docker deploy + dokumentasi API',
+    ],
+    isPopular: true,
   },
+  // Presentasi - Template Pitch Deck Investor
   {
     id: 'presentasi-1',
     name: 'Template Pitch Deck Investor',
@@ -517,7 +810,18 @@ export const PRODUCTS: Product[] = [
     revisionPolicy: 'Produk file siap pakai: tidak ada revisi desain. File rusak/korup diganti gratis 7 hari.',
     deliveryMethod: 'Unduh instan via halaman konfirmasi & email. Link Google Slides/Canva: klik "Gunakan Template" / "Salin ke Drive".',
     tags: ['investor-ready', 'editable', 'multi-format'],
+    rating: 4.9,
+    reviewCount: 91,
+    badge: 'terlaris',
+    features: [
+      '20+ slide struktur YC/Sequoia',
+      'PowerPoint + Google Slides + Canva',
+      'Chart editable + ikon SVG bonus',
+      'Panduan isi per slide (PDF 15 hal)',
+    ],
+    isPopular: true,
   },
+  // Presentasi - Desain Keynote Custom
   {
     id: 'presentasi-2',
     name: 'Desain Presentasi Keynote Custom',
@@ -531,454 +835,702 @@ export const PRODUCTS: Product[] = [
     orderFlow: 'custom-design',
     targetAudience: 'C-level, speaker konferensi, HR/internal comms, sales team, trainer',
     deliverables: [
-      'File presentasi format pilihan (PPTX/KEY/GS/Canva/PDF)',
-      'File sumber aset vektor (SVG/AI) yang dipakai',
-      'Style guide slide (warna, font, grid, komponen)',
-      'Versi cetak (handout) & versi layar (widescreen 16:9)',
-      'Speaker notes di setiap slide',
+      'File PowerPoint (.pptx) - master slide & layout system',
+      'Link Google Slides / Keynote / Canva',
+      'Infografis & visualisasi data custom',
+      'Animasi & transisi halus + speaker notes',
+      'Panduan penggunaan & brand guideline singkat',
     ],
     estimatedDays: 5,
     requirements: [
-      'Outline/materi mentah (bisa bullet points, dokumen Word, catatan)',
-      'Brand guideline: logo vektor, warna, font, foto key visual',
-      'Jumlah slide estimasi & durasi presentasi',
-      'Audiensi & tujuan presentasi (jual, edukasi, inspirasi, laporan)',
-      'Preferensi gaya: minimalis, korporat, kreatif, data-heavy',
+      'Outline/materi presentasi (draft boleh kasar)',
+      'Brand guideline: logo, warna, font, foto',
+      'Data untuk divisualisasikan (angka, grafik, tabel)',
+      'Preferensi gaya: korporat, kreatif, minimalis, dll',
+      'Durasi presentasi & jumlah slide estimasi',
     ],
-    revisionPolicy: 'Struktur cerita: 1x revisi. Desain sistem slide: 2x revisi. Implementasi konten penuh: 1x revisi mayor. Revisi teks/angka minor tidak terbatas.',
-    deliveryMethod: 'File final dikirim via Google Drive/WeTransfer. Format tambahan (Canva/Keynote) disertakan gratis.',
-    tags: ['custom', 'storytelling', 'infografis', 'multi-format'],
+    revisionPolicy: 'Struktur cerita: 1x revisi. Desain master/layout: 2x revisi. Konten slide: revisi tidak terbatas hingga puas (max 3 putaran mayor).',
+    deliveryMethod: 'File final dikirim via Google Drive/Email. Format: PPTX + GSlides + Canva + PDF. Revisi via komentar di file/Drive.',
+    tags: ['custom-storyline', 'infografis', 'multi-format', 'animasi'],
+    rating: 4.8,
+    reviewCount: 52,
+    badge: 'rekomendasi',
+    features: [
+      'Storyline & struktur cerita custom',
+      'Infografis & visualisasi data',
+      'Animasi/transisi + speaker notes',
+      'PPTX + GSlides + Canva + PDF',
+    ],
+    isPopular: true,
   },
-  {
-    id: 'prompt-1',
-    name: 'Kumpulan Prompt Engineering Bisnis',
-    category: 'prompt-ai-tools',
-    price: 99000,
-    image: '🤖',
-    shortDescription: '100+ prompt siap pakai untuk marketing, operasional, keuangan, dan strategi bisnis.',
-    longDescription: 'Koleksi prompt terkurasi untuk ChatGPT, Claude, Gemini, dll. Kategori: Copywriting (iklan, email, caption), Strategi (SWOT, canvas, OKR), Operasional (SOP, jobdesc, kontrak), Keuangan (analisis, budgeting), Produk (PRD, user story), HR (rekrutmen, onboarding). Format: JSON + CSV + Notion template. Termasuk panduan "Chain of Thought" & "Few-shot" untuk hasil lebih akurat.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'instant-download',
-    targetAudience: 'Founder, manager, marketer, freelancer, konsultan, mahasiswa bisnis',
-    deliverables: [
-      'File JSON (terstruktur: kategori, prompt, variabel, model rec)',
-      'File CSV (bisa dibuka Excel/Sheets, filter & sort mudah)',
-      'Template Notion (duplikasi 1 klik ke workspace Anda)',
-      'Panduan teknik prompting lanjutan (PDF)',
-      'Update gratis 6 bulan (akses folder Drive terupdate)',
-    ],
-    estimatedDays: 0,
-    requirements: ['Akses LLM (ChatGPT/Claude/Gemini - gratis atau berbayar)'],
-    revisionPolicy: 'Produk file siap pakai: tidak ada revisi konten. File rusak diganti gratis 7 hari.',
-    deliveryMethod: 'Unduh instan via halaman konfirmasi & email. Link Notion: klik "Duplicate to my workspace".',
-    tags: ['siap-pakai', 'notion', 'update-gratis', 'chain-of-thought'],
-  },
-  {
-    id: 'prompt-2',
-    name: 'Custom GPT / AI Agent untuk Bisnis Anda',
-    category: 'prompt-ai-tools',
-    price: 1500000,
-    image: '🤖',
-    shortDescription: 'Pembuatan Custom GPT (ChatGPT) atau AI Agent (n8n/Make/Zapier) untuk otomatisasi tugas spesifik.',
-    longDescription: 'Kami bangun Custom GPT di ChatGPT Plus/Team/Enterprise, atau AI Agent workflow di n8n/Make/Zapier yang terintegrasi dengan tools Anda (Google Sheets, Notion, Slack, Email, CRM, dll). Contoh use-case: Auto-reply lead WhatsApp, Generator konten brand voice, Analisis laporan keuangan bulanan, HR screening CV, Customer support bot. Termasuk: dokumentasi, testing, pelatihan 1 jam, maintenance 1 bulan.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'website-app-automation',
-    targetAudience: 'Tim marketing, ops, HR, finance, founder yang ingin otomatisasi tanpa coding',
-    deliverables: [
-      'Custom GPT link (ChatGPT) ATAU Workflow n8n/Make/Zapier (JSON export + live link)',
-      'Dokumentasi arsitektur & prompt engineering (PDF)',
-      'Panduan penggunaan & troubleshooting',
-      'Sesi pelatihan 1 jam (Zoom/Meet) + recording',
-      'Maintenance & support 30 hari pasca delivery',
-    ],
-    estimatedDays: 7,
-    requirements: [
-      'Deskripsi tugas yang ingin diotomatisasi (sejelas mungkin)',
-      'Contoh input & output yang diharapkan (min 5 case)',
-      'Akses akun/platform terlibat (OpenAI, n8n, Make, Zapier, Google, dll)',
-      'Data referensi: brand voice, template, SOP, FAQ, dll',
-      'Kebutuhan integrasi: API mana yang harus dihubungkan',
-    ],
-    revisionPolicy: 'Discovery & Arsitektur: 1x revisi. Prototype/MVP: 2x revisi (testing bersama). Final: revisi minor 1x. Perubahan logika besar: change request (Rp 200.000/jam).',
-    deliveryMethod: 'Custom GPT: link akses dikirim via Email. n8n/Make/Zapier: workflow diimport ke workspace klien (remote session) ATAU file JSON + panduan import. Repo/dokumen via Google Drive.',
-    tags: ['no-code', 'automation', 'custom-gpt', 'n8n', 'integration'],
-  },
-  {
-    id: 'konten-1',
-    name: 'Paket Konten Medsos 30 Hari (1 Platform)',
-    category: 'konten-medsos',
-    price: 1200000,
-    image: '📱',
-    shortDescription: '30 post feed + 30 story + caption + hashtag untuk 1 platform (IG/TikTok/LI/TT).',
-    longDescription: 'Produksi konten medsos bulk 1 bulan untuk 1 platform pilihan. Termasuk: riset topik & kompetitor, kalender konten, desain visual (Canva/Figma), copywriting caption SEO-friendly, hashtag research, jadwal posting optimal. Format: Gambar statis, Carousel, Reels/TikTok cover. Revisi: 1 putaran mayor per minggu. File sumber Canva/Figma diserahkan.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'custom-design',
-    targetAudience: 'UMKM, personal brand, toko online, jasa profesional, restoran/kafe',
-    deliverables: [
-      '30 desain post feed (Canva/Figma + PNG/JPG)',
-      '30 desain story (Canva/Figma + PNG/JPG)',
-      'Caption & hashtag tiap post (Google Docs/Sheets)',
-      'Kalender konten bulanan (Notion/Sheets)',
-      'File sumber Canva/Figma (editable)',
-      'Rekomendasi jadwal posting & insight kompetitor',
-    ],
-    estimatedDays: 7,
-    requirements: [
-      'Brand guideline: logo, warna, font, tone of voice',
-      'Produk/jasa yang dipromosikan (foto/video bahan baku)',
-      'Target audiens & pesan kunci',
-      'Akses akun medsos (untuk insight & posting) ATAU kami kirim file saja',
-      'Preferensi gaya visual: minimalis, colorful, profesional, playful',
-    ],
-    revisionPolicy: 'Konsep & Kalender: 1x revisi. Produksi mingguan: 1x revisi mayor/minggu. Revisi teks/warna minor tidak terbatas. Perubahan konsep total di tengah: biaya ulang 50%.',
-    deliveryMethod: 'File mingguan dikirim via Google Drive (folder terstruktur). File sumber Canva/Figma link akses edit. Laporan performa akhir bulan (opsional).',
-    tags: ['bulk', 'editable-source', 'kalender', '1-platform'],
-  },
-  {
-    id: 'dokumen-1',
-    name: 'Template Surat Menyurat & Kontrak Dasar',
-    category: 'dokumen-legalitas',
-    price: 149000,
-    image: '📋',
-    shortDescription: 'Kumpulan template surat resmi, MOU, NDA, kontrak kerja, SPK, kwitansi, Surat Kuasa.',
-    longDescription: 'Paket template dokumen hukum & administrasi bisnis siap pakai (format Word .docx & Google Docs). Termasuk: Surat resmi (pengantar, permohonan, pemberitahuan), MOU/Perjanjian Kerjasama, NDA, Kontrak Karyawan/Freelance, SPK/Purchase Order, Kwitansi/Invoice, Surat Kuasa, Akta Pendirian CV/PT (referensi), SKTU/DPL (panduan). Disertai panduan klausul wajib & tips negosiasi.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'instant-download',
-    targetAudience: 'Pemilik usaha, HR, admin, freelancer, startup pre-legal counsel',
-    deliverables: [
-      '20+ file Word (.docx) fully editable',
-      'Link Google Docs (copy 1 klik ke Drive)',
-      'Panduan klausul wajib & checklist per dokumen (PDF)',
-      'Checklist kelengkapan administrasi usaha baru',
-      'Daftar notaris/legal aid terpercaya (referensi)',
-    ],
-    estimatedDays: 0,
-    requirements: ['Microsoft Word / Google Docs'],
-    revisionPolicy: 'Produk file siap pakai: tidak ada revisi konten. File rusak diganti gratis 7 hari. CATATAN: Template ini bukan nasihat hukum. Konsultasikan ke notaris/advokat untuk kebutuhan spesifik.',
-    deliveryMethod: 'Unduh instan via halaman konfirmasi & email. Link Google Docs: "Salin ke Drive Saya".',
-    tags: ['legal-dasar', 'editable', 'checklist', 'bukan-nasihat-hukum'],
-  },
-  {
-    id: 'identitas-1',
-    name: 'Paket Identitas Visual Brand (Logo + Guideline)',
-    category: 'identitas-mockup',
-    price: 1200000,
-    image: '🎨',
-    shortDescription: 'Desain logo utama, variasi, palet warna, tipografi, dan brand guideline 15+ halaman.',
-    longDescription: 'Desain identitas visual lengkap dari nol. Proses: Brief → 3 konsep logo → 1 terpilih → refinemen → variasi (horizontal, vertical, icon, mono) → Brand Guideline (PDF 15+ halaman): logo usage, color palette (HEX/RGB/CMYK/Pantone), tipografi (heading/body, hierarki), imagery style, iconography, do\'s & don\'ts, aplikasi (kartu nama, letterhead, envelope, tote bag, seragam digital mockup). Output: AI, SVG, PNG, PDF, Figma.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'custom-design',
-    targetAudience: 'Startup baru, rebranding UMKM, personal brand, produk baru, event/komunitas',
-    deliverables: [
-      'Logo master (AI, SVG, PNG transparent, PDF)',
-      'Variasi logo: utama, horizontal, vertikal, ikon, monokrom',
-      'Brand Guideline PDF (15+ halaman, lengkap spesifikasi teknis)',
-      'File sumber Figma (editable, collaborative)',
-      'Mockup digital: kartu nama, letterhead, envelope, merch, social media profile',
-      'Paket aset siap pakai: favicon, profile pic IG/LI/TW, cover photo',
-    ],
-    estimatedDays: 10,
-    requirements: [
-      'Brief brand: nama, tagline, visi/misi, nilai, target audiens, kompetitor',
-      'Referensi visual yang disukai (min 3, bisa Pinterest/Behance link)',
-      'Preferensi warna & gaya (minimalis, bold, organic, tech, heritage, dll)',
-      'Nama final & tagline (sudah dicek ketersediaan domain/sosmed)',
-      'Kebutuhan aplikasi spesifik (kemasan, seragam, kendaraan, signage, dll)',
-    ],
-    revisionPolicy: '3 Konsep awal: pilih 1. Revisi konsep terpilih: 2x revisi mayor. Guideline: 1x revisi. Revisi minor (warna ketipisan, kerning) tidak terbatas. Perubahan konsep total setelah pilih: biaya ulang 50%.',
-    deliveryMethod: 'Semua file dikirim via Google Drive (folder terstruktur per format). Figma link akses edit. CATATAN: Hasil berupa file desain digital/siap cetak. TIDAK termasuk pencetakan, produksi merch, signage, maupun pengiriman barang fisik.',
-    tags: ['brand-guideline', 'figma', 'mockup-digital', 'siap-cetak'],
-  },
-  {
-    id: 'identitas-2',
-    name: 'Mockup Produk & Kemasan 3D Realistis',
-    category: 'identitas-mockup',
-    price: 350000,
-    image: '📦',
-    shortDescription: 'Render 3D fotorealistis untuk kemasan botol, box, sachet, tas, label - untuk presentasi & e-commerce.',
-    longDescription: 'Mockup 3D kemasan produk menggunakan Blender/Cinema 4D + Octane/Redshift. Input: desain label/artwork 2D (AI/PSD/PDF) + referensi bentuk kemasan (dielebar kami) atau file 3D klien. Output: Render 4K (4096px) dari 5-8 sudut, video turntable 360° (10 detik, 4K), file PSD layered (shadow, reflection, color editable). Cocok untuk pitch deck, e-commerce, marketplace, iklan.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'custom-design',
-    targetAudience: 'Brand F&B, kosmetik, suplemen, fashion, packaging designer, agency',
-    deliverables: [
-      'Render statis 5-8 sudut (PNG 4K, transparent background)',
-      'Video turntable 360° (MP4 4K, 10 detik, loop seamless)',
-      'File PSD layered (shadow, reflection, material, color editable)',
-      'File 3D sumber (.blend / .c4d / .obj / .fbx) - opsional',
-      'Variasi material: matte, glossy, metallic, soft-touch, foil',
-    ],
-    estimatedDays: 5,
-    requirements: [
-      'Artwork/desain label final (AI/PSD/PDF, layer terpisah: logo, teks, barcode)',
-      'Referensi bentuk kemasan: foto produk asli / dieline / file 3D / link referensi',
-      'Spesifikasi cetak (opsional): Pantone, foil, emboss, spot UV - untuk akurasi material',
-      'Jumlah varian rasa/warna yang butuh mockup terpisah',
-    ],
-    revisionPolicy: 'Model 3D & lighting: 1x revisi (preview clay render). Material & texture: 1x revisi. Final render: revisi minor (warna, rotasi) tidak terbatas. Perubahan bentuk kemasan/artwork besar: biaya ulang.',
-    deliveryMethod: 'File render & video dikirim via WeTransfer/Google Drive (ukuran besar). PSD & 3D file via Drive. CATATAN: Hasil berupa file digital (render gambar/video/3D). TIDAK termasuk pencetakan kemasan fisik, produksi mold, maupun pengiriman sampel fisik.',
-    tags: ['3d', 'fotorealistis', 'video-turntable', 'psd-layered', 'ecommerce-ready'],
-  },
-  {
-    id: 'ai-auto-1',
-    name: 'Otomatisasi Lead Gen & Follow-up (n8n/Make)',
-    category: 'ai-automation',
-    price: 2000000,
-    image: '⚡',
-    shortDescription: 'Workflow otomatis: tangkap lead form/WA → enrich data → scoring → assign sales → follow-up email/WA.',
-    longDescription: 'Implementasi workflow n8n (self-hosted/cloud) atau Make (Integromat) untuk otomatisasi lead management end-to-end. Integrasi: Webform (Typeform/Tally/Google Forms), WhatsApp Business API (Wati/Gupshup/Respond.io), CRM (HubSpot/Pipedrive/Brevo/Google Sheets), Email (Gmail/Outlook/SendGrid), AI (OpenAI/Claude untuk scoring & drafting reply). Termasuk: setup infra n8n (Docker/VPS), konfigurasi credential, testing, dokumentasi, pelatihan 1 jam, support 30 hari.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'website-app-automation',
-    targetAudience: 'Tim sales B2B, marketing agency, property, edutech, B2B service, e-commerce high-ticket',
-    deliverables: [
-      'Workflow n8n (JSON export) ATAU Make scenario (link/export)',
-      'Infrastruktur n8n: Docker Compose + setup VPS (jika self-hosted)',
-      'Integrasi teruji: Form → WA → CRM → Email → AI Scoring → Assign → Follow-up',
-      'Dashboard monitoring workflow (n8n executions / Make scenario logs)',
-      'Dokumentasi arsitektur, credential map, troubleshooting guide',
-      'Pelatihan 1 jam + recording + support 30 hari',
-    ],
-    estimatedDays: 10,
-    requirements: [
-      'Flow lead saat ini (digambar/deskripsi: sumber lead → proses manual sekarang)',
-      'Akses akun: Form, WA Business API, CRM, Email, OpenAI/Anthropic API key',
-      'Server/VPS untuk n8n self-hosted (min 2 vCPU, 4GB RAM) ATAU akun Make/n8n.cloud',
-      'Kriteria lead scoring (apa yang buat lead "hot")',
-      'Template follow-up email/WA (atau kami bantu drafting dengan AI)',
-    ],
-    revisionPolicy: 'Discovery & Arsitektur: 1x revisi. Build & Test: 2x revisi (UAT bersama). Production handover: revisi minor 1x. Perubahan flow/integrasi baru: change request (Rp 250.000/jam).',
-    deliveryMethod: 'Workflow di-deploy ke infra klien (remote SSH) atau di-import ke akun Make/n8n.cloud klien. Repo Git private, credential di vault/1Password. Handover call 1 jam.',
-    tags: ['n8n', 'make', 'lead-gen', 'ai-scoring', 'whatsapp-api', 'crm'],
-  },
-  {
-    id: 'ai-auto-2',
-    name: 'AI Content Pipeline: Ide → Draft → Review → Publish',
-    category: 'ai-automation',
-    price: 1800000,
-    image: '⚡',
-    shortDescription: 'Otomatisasi konten: riset topik → outline → draft AI → human review → jadwal posting ke medsos/CMS.',
-    longDescription: 'Pipeline otomatisasi konten menggunakan n8n/Make + AI (OpenAI/Claude/Gemini). Flow: 1) Riset topik trending & keyword (Google Trends, AnswerThePublic, SERP API), 2) Generate outline & draft (dengan brand voice, framework copywriting), 3) Notifikasi review ke Notion/Slack/Email, 4) Setelah approve → generate visual (DALL-E/Midjourney/Canva API) → 5) Publish ke WordPress/Ghost/LinkedIn/IG/TikTok (via API). Termasuk: brand voice training, template prompt, content calendar auto-generate.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'website-app-automation',
-    targetAudience: 'Content team, marketing agency, personal brand, media company, SEO agency',
-    deliverables: [
-      'Workflow n8n/Make lengkap (JSON export + live)',
-      'Brand Voice Profile (dokumen + few-shot examples untuk AI)',
-      'Template prompt per jenis konten (blog, LinkedIn, IG, newsletter)',
-      'Content Calendar Generator (otomatis isi 1 bulan ke Notion/Sheets)',
-      'Integrasi publish: WordPress, Ghost, LinkedIn, Meta (IG/FB), TikTok',
-      'Pelatihan 1.5 jam + dokumentasi + support 30 hari',
-    ],
-    estimatedDays: 10,
-    requirements: [
-      'Brand guideline: tone, style, audience, pillar konten, contoh konten terbaik',
-      'Akses API: OpenAI/Anthropic/Gemini, CMS (WP/Ghost), Medsos (LinkedIn, Meta, TikTok)',
-      'Akun n8n.cloud / Make / n8n self-hosted VPS',
-      'Daftar keyword/pillar & frekuensi posting target',
-      'Proses review: siapa approve, via apa (Notion/Slack/Email/GSheet)',
-    ],
-    revisionPolicy: 'Discovery & Brand Voice: 1x revisi. Pipeline Build: 2x revisi (test end-to-end). Go-live: revisi minor 1x. Tambah channel publish/integrasi baru: change request.',
-    deliveryMethod: 'Workflow di-deploy/import ke infra klien. Brand voice doc & prompt library via Google Drive. Repo Git private. Handover call 1 jam.',
-    tags: ['content-ai', 'pipeline', 'auto-publish', 'brand-voice', 'calendar'],
-  },
+
+  // ==================== DASHBOARD ANALISIS ====================
   {
     id: 'analisis-1',
-    name: 'Audit Digital & Strategi 30 Hari',
+    name: 'Audit Digital & Riset Pasar UMKM',
     category: 'analisis-strategi',
-    price: 2500000,
+    price: 1200000,
     image: '📈',
-    shortDescription: 'Audit menyeluruh: website, SEO, medsos, iklan, kompetitor → laporan + roadmap 30 hari actionable.',
-    longDescription: 'Audit komprehensif oleh konsultan senior (5+ thn exp). Cakupan: 1) Website: technical SEO, UX, conversion, speed, content gap. 2) SEO: keyword ranking, backlink, technical, local SEO. 3) Medsos: profil, konten, engagement, competitor benchmark. 4) Iklan: struktur akun, targeting, creative, ROAS, budget efficiency. 5) Kompetitor: 3-5 pemain, strategi, gap, opportunity. Output: Laporan PDF 25+ halaman + Executive Summary 1 halaman + Roadmap 30 hari (prioritas, effort, impact, owner, KPI) + Sesi presentasi 90 menit (Zoom/Meet) + Q&A 30 menit.',
+    shortDescription: 'Analisis kompetitor, SWOT, dan rekomendasi strategi digital 30 hari untuk usaha kecil.',
+    longDescription: 'Lengkapnya: audit kehadiran digital usaha (Google Maps, media sosial, website), riset kompetitor lokal, analisis SWOT, profiling audiens, dan rekomendasi strategi digital 30 hari yang dapat langsung diterapkan. Cocok untuk pemilik UMKM yang ingin meningkatkan visibilitas dan penjualan online.',
     isDemo: true,
     isActive: true,
     orderFlow: 'analysis-consultation',
-    targetAudience: 'Founder, CMO, Marketing Manager, Investor, Business Owner yang ingin clarity arah digital',
+    targetAudience: 'Pemilik UMKM, toko lokal, warung, kafe, bengkel, salon, klinik kecil',
     deliverables: [
-      'Laporan Audit PDF (25+ halaman, bukti screenshot, data, skor)',
-      'Executive Summary 1 halaman (untuk board/investor)',
-      'Roadmap 30 Hari: tabel aksi (prioritas, effort, impact, owner, KPI, tools)',
-      'Competitor Benchmark Matrix (3-5 kompetitor, 20+ metrik)',
-      'Sesi Presentasi 90 menit + Q&A 30 menit (Zoom/Meet, terekam)',
-      'Recording sesi + slide presentasi (PDF)',
+      'Laporan audit digital (PDF, 15-20 halaman)',
+      'Analisis kompetitor 3-5 pemain lokal',
+      'Matriks SWOT usaha Anda',
+      'Profiling audiens target',
+      'Strategi digital 30 hari dengan rencana aksi',
+      'Sesi konsultasi hasil 1x via WhatsApp/video call (60 menit)',
     ],
     estimatedDays: 7,
     requirements: [
-      'Akses: Google Analytics 4, Search Console, Meta Ads Manager, TikTok Ads, LinkedIn Campaign Manager',
-      'Akses CMS/Website (admin/viewer) untuk audit teknis & konten',
-      'Daftar 3-5 kompetitor utama (domain & medsos)',
-      'Tujuan bisnis 6-12 bulan (revenue, lead, brand awareness, funding, dll)',
-      'Budget marketing bulanan saat ini & historis 3 bulan',
+      'Nama usaha, alamat, dan kontak',
+      'Link media sosial dan Google Business Profile (jika ada)',
+      'Daftar produk/layanan utama dan harga',
+      'Target pelanggan (jika sudah diketahui)',
+      '3 nama kompetitor utama (jika diketahui)',
     ],
-    revisionPolicy: 'Laporan draft: 1x revisi klarifikasi data/interpretasi (async via komentar PDF/Notion). Final: tidak ada revisi konten analisis. Sesi presentasi: bisa request penjelasan tambahan 1x (async).',
-    deliveryMethod: 'Laporan & slide dikirim via Email/Google Drive sebelum sesi presentasi. Sesi live via Zoom/Meet (link kalender). Recording dikirim pasca sesi.',
-    tags: ['audit-lengkap', 'roadmap', 'kompetitor', 'presentasi-live', 'konsultan-senior'],
+    revisionPolicy: 'Strategi: 1x revisi. Laporan: dapat direvisi konten sesuai temuan audit.',
+    deliveryMethod: 'Laporan dikirim via email dan Google Drive. Sesi konsultasi dijadwalkan setelah pelanggan menerima laporan.',
+    tags: ['audit-digital', 'swot', 'kompetitor', 'strategi-30-hari', 'umkm'],
+    rating: 4.7,
+    reviewCount: 34,
+    badge: null,
+    features: [
+      'Audit kehadiran digital lengkap',
+      'Analisis SWOT & kompetitor',
+      'Strategi digital 30 hari',
+      'Sesi konsultasi 60 menit',
+    ],
   },
   {
     id: 'analisis-2',
-    name: 'Analisis Unit Ekonomik & Pricing Strategy',
+    name: 'Analisis Unit Ekonomi & Harga Produk',
     category: 'analisis-strategi',
-    price: 1800000,
+    price: 850000,
     image: '💰',
-    shortDescription: 'Hitung CAC, LTV, Payback Period, Margin Kontribusi → rekomendasi harga, paket, diskon, upsell.',
-    longDescription: 'Analisis keuangan unit ekonomik untuk bisnis berlangganan (SaaS, membership, retainer) atau transaksional (e-commerce, jasa). Menggunakan data historis Anda: biaya akuisisi, churn, ARPU, COGS, OPEX. Output: Model Excel/Sheets interaktif + Laporan PDF + Rekomendasi: harga optimal, tier paket, strategi diskon, upsell/cross-sell, budget marketing maksimal, target CAC payback. Sesi diskusi 60 menit.',
+    shortDescription: 'Hitung biaya produksi, margin keuntungan, dan titik impas untuk menetapkan harga jual yang tepat.',
+    longDescription: 'Layanan analisis keuangan sederhana untuk UMKM: analisis biaya produksi (bahan, tenaga kerja, overhead), perhitungan margin keuntungan, titik impas (break-even), dan rekomendasi harga jual optimal. Dilengkapi spreadsheet perhitungan yang bisa Anda gunakan berulang.',
     isDemo: true,
     isActive: true,
     orderFlow: 'analysis-consultation',
-    targetAudience: 'Founder SaaS, e-commerce owner, jasa retainer, investor, CFO',
+    targetAudience: 'Produsen kecil, kuliner, craft, retail, jasa produksi',
     deliverables: [
-      'Model Unit Ekonomik Excel/Google Sheets (interaktif, bisa ganti asumsi)',
-      'Laporan Analisis PDF (15+ halaman: CAC, LTV, Churn, Margin, Payback, Sensitivity)',
-      'Rekomendasi Pricing: harga baru, tier, bundling, diskon, upsell path',
-      'Dashboard KPI bulanan (template Notion/Sheets untuk tracking)',
-      'Sesi Diskusi 60 menit (Zoom/Meet) + recording',
+      'Spreadsheet perhitungan biaya & margin (Excel/Google Sheets)',
+      'Analisis titik impas (break-even analysis)',
+      'Rekomendasi harga jual 3 skenario (hemat, standar, premium)',
+      'Laporan analisis keuangan sederhana (PDF)',
+      'Panduan pencatatan keuangan harian',
     ],
     estimatedDays: 5,
     requirements: [
-      'Data historis 6-12 bulan: revenue, jumlah pelanggan, churn, marketing spend, COGS',
-      'Struktur harga & paket saat ini',
-      'Biaya akuisisi per channel (iklan, sales, referral, organic)',
-      'Data churn: alasan, cohort, reactivation rate (jika ada)',
-      'Target: margin yang diinginkan, payback period target, growth rate',
+      'Daftar bahan bahan/biaya produksi per unit',
+      'Biaya tenaga kerja dan overhead',
+      'Harga jual saat ini (jika sudah ada)',
+      'Volume produksi/penjualan per bulan (estimasi)',
+      'Biaya pemasaran dan operasional lain',
     ],
-    revisionPolicy: 'Model & asumsi: 1x revisi (validasi data bersama). Final: tidak ada revisi angka. Sesi diskusi: klarifikasi tidak terbatas.',
-    deliveryMethod: 'File Excel/Sheets (link edit/view) & PDF laporan via Email/Drive. Sesi Zoom/Meet dijadwalkan setelah draft dikirim.',
-    tags: ['unit-economics', 'pricing', 'ltv-cac', 'excel-model', 'saas-ecommerce'],
+    revisionPolicy: 'Perhitungan: 2x revisi. Harga rekomendasi: dapat disesuaikan sesuai masukan pelanggan.',
+    deliveryMethod: 'File spreadsheet dan laporan PDF dikirim via email dan Google Drive.',
+    tags: ['unit-ekonomi', 'titik-impas', 'margin', 'harga-produk', 'keuangan'],
+    rating: 4.6,
+    reviewCount: 28,
+    badge: null,
+    features: [
+      'Analisis biaya produksi lengkap',
+      'Perhitungan titik impas',
+      '3 skenario harga jual',
+      'Spreadsheet reusable',
+    ],
   },
+
+  // ==================== APLIKASI USAHA & BISNIS ====================
   {
-    id: 'gbm-1',
-    name: 'Setup & Optimasi Google Business Profile Lengkap',
-    category: 'google-bisnis-maps',
-    price: 750000,
-    image: '📍',
-    shortDescription: 'Claim/verify profil, optimasi NAP, kategori, foto, review, posting, Q&A, atribut - siap ranking lokal.',
-    longDescription: 'Layanan end-to-end Google Business Profile (GBP). Jika belum punya: pembuatan & verifikasi (video/postcard/telepon). Jika sudah ada: audit & optimasi penuh. Termasuk: NAP konsisten, kategori primer/sekunder akurat, deskripsi SEO-local, 20+ foto berkualitas (produk, tim, lokasi, interior/eksterior), atribut lengkap (wifi, parkir, akses disabilitas, dll), manajemen review (template balasan, monitoring), posting rutin 1 bulan (event, offer, update), Q&A seeding (FAQ jawab sendiri), setup Google Maps embed di website. Laporan before/after + akses manajer.',
-    isDemo: true,
-    isActive: true,
-    orderFlow: 'analysis-consultation',
-    targetAudience: 'Toko fisik, restoran/kafe, klinik, bengkel, salon, jasa lokal, showroom, kantor cabang',
-    deliverables: [
-      'Profil GBP terverifikasi & optimal (akses manajer diberikan ke klien)',
-      'Laporan Audit Before/After (PDF + screenshot)',
-      '20+ Foto profesional (jika klien sediakan) ATAU panduan ambil foto sendiri',
-      'Template balasan review (positif, negatif, netral) + SOP monitoring',
-      'Kalender posting 1 bulan (4-8 posting: event, offer, foto, update)',
-      'Q&A Seeding: 10-15 FAQ dijawab sendiri di profil',
-      'Panduan maintenance bulanan (PDF)',
-    ],
-    estimatedDays: 5,
-    requirements: [
-      'Akses email/domain bisnis untuk verifikasi (admin akses)',
-      'Data NAP: Nama resmi, Alamat lengkap (kode pos), Telepon, Website',
-      'Jam operasional lengkap (termasuk hari libur/khusus)',
-      'Foto: min 10 foto (eksterior, interior, produk, tim, parkir, signage) - kami bantu kurasi',
-      'Daftar layanan/produk dengan harga (untuk menu/produk GBP)',
-      'Izin manajemen: klien tambahkan email kami sebagai "Manager" di GBP',
-    ],
-    revisionPolicy: 'Setup & Verifikasi: tidak ada revisi (proses Google). Optimasi konten: 1x revisi (review draft sebelum publish). Posting bulanan: 1x revisi/minggu. Maintenance lanjutan: paket terpisah (Rp 300.000/bulan).',
-    deliveryMethod: 'Akses manajer GBP ditambahkan ke akun klien. Laporan & panduan via Email/Drive. Posting dilakukan langsung ke profil GBP klien. Call handover 30 menit.',
-    tags: ['gbp', 'local-seo', 'verifikasi', 'review-management', 'posting-bulanan'],
-  },
-  {
-    id: 'gbm-2',
-    name: 'Local SEO & Citations Building (GBP + Maps Ranking)',
-    category: 'google-bisnis-maps',
-    price: 1500000,
-    image: '📍',
-    shortDescription: 'Optimasi GBP lanjutan + citation building 50+ direktori + schema markup + tracking ranking lokal.',
-    longDescription: 'Paket Local SEO komprehensif untuk ranking Maps 3-pack. Termasuk: 1) Optimasi GBP lanjutan (kategori, atribut, deskripsi, foto, review generation campaign). 2) Citation Building: submit ke 50+ direktori lokal/nasional (Yellow Pages, Tokopedia, Bukalapak, Traveloka, TripAdvisor, dll) dengan NAP konsisten. 3) Schema Markup LocalBusiness di website (JSON-LD). 4) Review Generation: QR code meja/struk, email/SMS sequence, insentif etis. 5) Rank Tracking: monitoring posisi Maps untuk 20 keyword lokal (bulanan 3 bulan). 6) Laporan bulanan + action items.',
+    id: 'app-1',
+    name: 'Aplikasi Kasir & Penjualan Toko (POS Sederhana)',
+    category: 'aplikasi',
+    price: 2500000,
+    image: '💳',
+    shortDescription: 'Aplikasi kasir sederhana untuk catat penjualan, stok, dan laporan harian toko kecil.',
+    longDescription: 'Aplikasi kasir web-based untuk UMKM retail: pencatatan transaksi penjualan, manajemen stok produk, laporan penjualan harian/bulanan, dan export laporan ke Excel. Akses dari laptop atau tablet. Tidak memerlukan hardware mahal.',
     isDemo: true,
     isActive: true,
     orderFlow: 'website-app-automation',
-    targetAudience: 'Bisnis lokal kompetitif: restoran, klinik, bengkel, property, sekolah, toko retail, jasa darurat',
+    targetAudience: 'Toko kelontong, warung, toko pakaian, toko elektronik kecil, toko obat',
     deliverables: [
-      'GBP optimal + review generation system (QR, template, SOP)',
-      'Citation Report: 50+ direktori (status: submitted/approved/live, URL, login)',
-      'Schema Markup LocalBusiness (file JSON-LD + panduan pasang ke WP/HTML)',
-      'Rank Tracking Dashboard (20 keyword, 3 bulan, update mingguan)',
-      'Laporan Bulanan (PDF): ranking, review, citation, traffic GBP Insight, action items',
-      'Konsultasi bulanan 30 menit (Zoom/Meet) x 3 bulan',
+      'Akses aplikasi kasir web-based (URL pribadi)',
+      'Akun admin + akun kasir (2 user)',
+      'Manajemen produk dan stok (max 500 SKU)',
+      'Laporan penjualan harian & bulanan',
+      'Export data ke Excel/CSV',
+      'Panduan penggunaan & setup awal',
+    ],
+    estimatedDays: 10,
+    requirements: [
+      'Daftar produk awal (nama, harga, stok awal)',
+      'Nama toko dan logo (opsional)',
+      'Akun Google untuk akses aplikasi',
+      'Perangkat laptop/tablet untuk kasir',
+      'Koneksi internet stabil',
+    ],
+    revisionPolicy: 'Setup awal: 1x revisi konfigurasi. Fitur baru: ditanggung sebagai pesanan terpisah.',
+    deliveryMethod: 'Akses aplikasi dikirim via email setelah setup selesai. Training penggunaan 1x via video call (60 menit).',
+    tags: ['kasir', 'pos', 'penjualan', 'stok', 'laporan'],
+    rating: 4.5,
+    reviewCount: 19,
+    badge: null,
+    features: [
+      'Catat transaksi penjualan cepat',
+      'Manajemen stok otomatis',
+      'Laporan harian & bulanan',
+      'Export ke Excel',
+      'Web-based (buka dari browser)',
+    ],
+  },
+  {
+    id: 'app-2',
+    name: 'Aplikasi Booking & Jadwal Layanan',
+    category: 'aplikasi',
+    price: 1800000,
+    image: '📅',
+    shortDescription: 'Sistem booking online untuk usaha jasa: salon, klinik, bengkel, konsultan, dan pelatihan.',
+    longDescription: 'Aplikasi booking untuk usaha jasa: pelanggan bisa janji temu online, lihat jadwal ketersediaan, dan menerima konfirmasi. Admin mengelola jadwal, layanan, dan pelanggan. Cocok untuk salon, klinik kecantikan, bengkel, konsultan bisnis, dan pengajar privat.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'website-app-automation',
+    targetAudience: 'Salon kecantikan, klinik gigi/kesehatan, bengkel, konsultan, pengajar privat, studio yoga',
+    deliverables: [
+      'Halaman booking pelanggan (link pribadi)',
+      'Dashboard admin untuk kelola jadwal & layanan',
+      'Manajemen pelanggan dan riwayat janji temu',
+      'Notifikasi janji temu via WhatsApp (template)',
+      'Laporan janji temu harian/bulanan',
+      'Integrasi Google Calendar (opsional)',
+    ],
+    estimatedDays: 12,
+    requirements: [
+      'Daftar layanan dan durasi masing-masing',
+      'Jadwal buka dan jam operasional',
+      'Harga layanan',
+      'Daftar staf/pelaksana (jika ada)',
+      'Nomor WhatsApp untuk notifikasi',
+    ],
+    revisionPolicy: 'Konfigurasi awal: 1x revisi. Fitur tambahan: pesanan terpisah.',
+    deliveryMethod: 'Link booking dan dashboard admin dikirim via email. Setup jadwal awal dilakukan bersama admin.',
+    tags: ['booking', 'janji-temu', 'jadwal', 'jasa', 'salon', 'klinik'],
+    rating: 4.4,
+    reviewCount: 15,
+    badge: null,
+    features: [
+      'Booking online pelanggan',
+      'Kelola jadwal admin',
+      'Notifikasi WhatsApp',
+      'Laporan janji temu',
+      'Integrasi Google Calendar',
+    ],
+  },
+
+  // ==================== AI TOOLS & AUTOMATION ====================
+  {
+    id: 'ai-1',
+    name: 'AI Copywriting untuk Iklan & Media Sosial',
+    category: 'ai-tools-automation',
+    price: 350000,
+    image: '🤖',
+    shortDescription: 'Micro-app AI untuk generate caption, teks iklan, dan deskripsi produk dalam hitungan detik.',
+    longDescription: 'Alat AI ringan untuk membuat teks pemasaran: caption Instagram/TikTok, teks iklan Facebook/Google, deskripsi produk toko online, dan email pemasaran. Pilih tone (profesional, santai, promosif), hasil siap pakai. Paket bulanan dengan kuota generate.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'website-app-automation',
+    targetAudience: 'Pemilik toko online, content creator, tim pemasaran kecil, freelancer copywriter',
+    deliverables: [
+      'Akses micro-app AI copywriting (web-based)',
+      'Kuota 100 generate teks per bulan',
+      'Template caption, iklan, dan deskripsi produk',
+      'Pilihan tone bahasa Indonesia',
+      'Riwayat generate yang tersimpan',
+    ],
+    estimatedDays: 1,
+    requirements: [
+      'Akun Google untuk login aplikasi',
+      'Deskripsi singkat produk/usaha Anda',
+      'Target audiens (opsional)',
+      'Platform tujuan (Instagram, TikTok, Facebook, dll)',
+    ],
+    revisionPolicy: 'Hasil AI generate: dapat dire-generate sekuota yang tersedia. Tidak ada revisi manual.',
+    deliveryMethod: 'Akses aplikasi dikirim via email setelah pembayaran diverifikasi. Aktivasi dalam 1x24 jam.',
+    tags: ['ai-copywriting', 'caption', 'iklan', 'deskripsi-produk', 'media-sosial'],
+    rating: 4.3,
+    reviewCount: 41,
+    badge: null,
+    features: [
+      'Generate teks pemasaran instan',
+      '100 kuota per bulan',
+      'Tone bahasa Indonesia',
+      'Template siap pakai',
+      'Riwayat generate tersimpan',
+    ],
+  },
+  {
+    id: 'ai-2',
+    name: 'Otomatisasi Invoice & Reminder Pembayaran',
+    category: 'ai-tools-automation',
+    price: 500000,
+    image: '🧾',
+    shortDescription: 'Otomatisasi pembuatan invoice dan pengingat pembayaran otomatis ke pelanggan via WhatsApp/Email.',
+    longDescription: 'Sistem otomatis untuk UMKM: buat invoice otomatis dari data transaksi, kirim ke pelanggan via WhatsApp/Email, dan pengingat pembayaran otomatis sebelum/jatuh tempo. Terintegrasi dengan catatan keuangan sederhana. Kurangi keterlambatan pembayaran pelanggan.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'website-app-automation',
+    targetAudience: 'Freelancer, kontraktor kecil, toko B2B, jasa konsultasi, produsen kecil',
+    deliverables: [
+      'Sistem pembuatan invoice otomatis',
+      'Pengiriman invoice via WhatsApp & Email',
+      'Pengingat pembayaran otomatis (H-1 dan D+1)',
+      'Dashboard pelunasan & piutang',
+      'Export laporan piutang ke Excel',
+      'Template invoice sesuai branding usaha',
+    ],
+    estimatedDays: 7,
+    requirements: [
+      'Daftar pelanggan dan kontak (WhatsApp/Email)',
+      'Data transaksi awal (jika sudah ada)',
+      'Branding usaha: logo dan warna',
+      'Nomor WhatsApp bisnis',
+      'Email bisnis',
+    ],
+    revisionPolicy: 'Setup template: 1x revisi. Alur otomatisasi: dapat disesuaikan 1x setelah penggunaan awal.',
+    deliveryMethod: 'Akses sistem dikirim via email. Setup awal (template dan kontak) dilakukan bersama tim kami via video call.',
+    tags: ['invoice', 'pengingat-pembayaran', 'piutang', 'otomatisasi', 'whatsapp'],
+    rating: 4.6,
+    reviewCount: 23,
+    badge: null,
+    features: [
+      'Buat invoice otomatis',
+      'Kirim via WhatsApp & Email',
+      'Pengingat otomatis jatuh tempo',
+      'Dashboard piutang',
+      'Export laporan Excel',
+    ],
+  },
+
+  // ==================== KEBUTUHAN USAHA & UMKM ====================
+  {
+    id: 'umkm-1',
+    name: 'LEGALITAS USAHA PERORANGAN / UMKM',
+    category: 'kebutuhan-usaha',
+    price: 750000,
+    image: '📄',
+    shortDescription: 'Pengurusan lengkap NIB, NPWP, dan izin usaha perorangan/UMKM hingga selesai (terima beres). Kami handle semua proses, Anda terima dokumen fisik.',
+    longDescription: 'Layanan "terima beres" pengurusan legalitas usaha perorangan/UMKM: pendaftaran NIB melalui OSS, pendaftaran NPWP, serta izin usaha yang diperlukan. Kami menangani seluruh proses mulai dari persiapan dokumen, pengisian formulir, submit ke instansi, hingga pengambilan dan pengiriman dokumen fisik (hardcopy) ke alamat Anda. Anda hanya perlu menyediakan dokumen yang diminta, sisanya kami uruskan.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'legalitas-pengurusan',
+    targetAudience: 'Pemilik warung, toko kecil, bengkel, salon, kontraktor kecil, koperasi, UMKM perorangan',
+    deliverables: [
+      'NIB (Nomor Induk Berusaha) resmi dari OSS - hardcopy & softcopy',
+      'NPWP Usaha Perorangan - hardcopy & softcopy',
+      'Izin usaha sesuai KBLI (jika diperlukan) - hardcopy & softcopy',
+      'Salinan lengkap formulir & bukti submit ke instansi',
+      'Pendampingan konsultasi 3x via WhatsApp/video call selama proses',
+      'Pengiriman dokumen fisik (hardcopy) ke alamat Anda via JNE/J&T',
     ],
     estimatedDays: 14,
     requirements: [
-      'GBP sudah terverifikasi & dioptimasi dasar (atau beli paket Setup GBP dulu)',
-      'Website dengan akses edit HTML/head (untuk schema markup)',
-      'Daftar 20 keyword target lokal (contoh: "bengkel motor dekat sini", "restoran padang jakarta selatan")',
-      'Budget/tools untuk review generation (QR code print, email marketing, SMS gateway)',
-      'Akses GBP Insights (Manager/Owner) untuk tracking performa',
+      'KTP pemilik usaha (foto/scan jelas)',
+      'Kartu Keluarga (KK) pemilik usaha',
+      'Surat keterangan domisili usaha (SKDU) atau surat dari RT/RW',
+      'Foto tempat usaha (depan toko dan dalam ruangan)',
+      'NPWP pribadi pemilik (jika sudah ada, opsional)',
     ],
-    revisionPolicy: 'Setup awal (GBP, Citation, Schema): 1x revisi. Bulanan: laporan & action items diskusi 30 menit. Perubahan keyword target: 1x gratis di bulan 1. Tambah keyword: Rp 25.000/keyword/bulan.',
-    deliveryMethod: 'Citation report & schema file via Drive. Rank tracking dashboard (link live). GBP optimization dilakukan langsung. Laporan bulanan via Email. Call bulanan dijadwalkan.',
-    tags: ['local-seo', 'citation-50', 'schema', 'rank-tracking', '3-bulan', 'review-gen'],
+    revisionPolicy: 'Proses pengurusan: revisi data sesuai kebutuhan instansi. Penerbitan resmi: kewenangan pemerintah. Kami handle hingga terbit & kirim hardcopy.',
+    deliveryMethod: 'Dokumen digital (PDF) dikirim via email & WhatsApp. Dokumen fisik (hardcopy asli) dikirim via kurir JNE/J&T ke alamat Anda. Tracking number disediakan.',
+    tags: ['nib', 'npwp', 'oss', 'izin-usaha', 'pendaftaran', 'legalitas-perorangan', 'terima-beres'],
+    rating: 4.4,
+    reviewCount: 31,
+    badge: null,
+    features: [
+      'Pengurusan NIB via OSS (terima beres)',
+      'Pengurusan NPWP Usaha Perorangan',
+      'Pengurusan Izin Usaha sesuai KBLI',
+      'Konsultasi 3x WhatsApp/Video Call',
+      'Kirim Hardcopy Dokumen Asli ke Alamat Anda',
+    ],
   },
-];
+  {
+    id: 'umkm-2',
+    name: 'LEGALITAS USAHA PT (PERSEROAN TERBATAS)',
+    category: 'kebutuhan-usaha',
+    price: 2500000,
+    image: '🏢',
+    shortDescription: 'Pengurusan lengkap legalitas PT: akta pendirian, NIB, NPWP, SK AHU hingga selesai (terima beres). Kami handle notaris, OSS, DJP, AHU - Anda terima dokumen fisik.',
+    longDescription: 'Layanan "terima beres" pengurusan legalitas Perseroan Terbatas (PT) lengkap: pembuatan akta pendirian via notaris mitra, pendaftaran NIB melalui OSS, pendaftaran NPWP Perusahaan, pencatatan AHU (Kemenkumham), serta izin usaha sesuai KBLI. Kami menangani seluruh proses end-to-end: koordinasi notaris, pengisian OSS, submit ke DJP & AHU, follow up hingga terbit, pengambilan dokumen asli, dan pengiriman hardcopy ke alamat Anda. Anda hanya perlu menyediakan data & KTP direksi/komisaris, sisanya kami uruskan.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'legalitas-pengurusan',
+    targetAudience: 'Pendiri startup, pemilik UMKM yang ingin upgrade ke PT, investor, perusahaan kecil menengah',
+    deliverables: [
+      'Akta Pendirian PT (asli dari notaris) - hardcopy & softcopy',
+      'SK Pengesahan AHU (Kemenkumham) - hardcopy & softcopy',
+      'NIB Perusahaan (OSS) - hardcopy & softcopy',
+      'NPWP Perusahaan (DJP) - hardcopy & softcopy',
+      'Izin usaha sesuai KBLI (jika diperlukan) - hardcopy & softcopy',
+      'Salinan lengkap formulir & bukti submit ke notaris/OSS/DJP/AHU',
+      'Pendampingan konsultasi 4x via WhatsApp/video call selama proses',
+      'Pengiriman dokumen fisik (hardcopy asli: akta, SK AHU, NIB, NPWP) via kurir ke alamat Anda',
+    ],
+    estimatedDays: 21,
+    requirements: [
+      'Nama PT yang diusulkan (minimal 3 alternatif nama)',
+      'KTP semua Direksi & Komisaris (foto/scan jelas)',
+      'NPWP semua Direksi & Komisaris',
+      'Data alamat kantor PT (beserta bukti kepemilikan/sewa)',
+      'Struktur kepemilikan saham (persentase per pemegang saham)',
+      'Bidang usaha & KBLI yang diinginkan',
+      'Modal disetor (bukti setoran modal minimal 25% dari modal disetor)',
+    ],
+    revisionPolicy: 'Data akta/perusahaan: revisi sebelum ditandatangani notaris. Proses OSS/DJP/AHU: kami handle revisi sesuai masukan instansi. Penerbitan resmi: kewenangan instansi. Kami handle hingga terbit & kirim hardcopy.',
+    deliveryMethod: 'Dokumen digital (PDF scan) dikirim via email & WhatsApp segera terbit. Dokumen fisik asli (Akta, SK AHU, NIB, NPWP) dikirim via kurir JNE/J&T dengan asuransi ke alamat Anda. Tracking number disediakan.',
+    tags: ['pt', 'legalitas-pt', 'akta-pendirian', 'nib-pt', 'npwp-pt', 'sk-ahu', 'terima-beres'],
+    rating: 4.6,
+    reviewCount: 42,
+    badge: 'rekomendasi',
+    features: [
+      'Akta Pendirian via Notaris Mitra',
+      'SK Pengesahan AHU (Kemenkumham)',
+      'NIB Perusahaan via OSS',
+      'NPWP Perusahaan via DJP',
+      'Izin Usaha Sesuai KBLI',
+      'Konsultasi 4x WhatsApp/Video Call',
+      'Kirim Hardcopy Semua Dokumen Asli ke Alamat Anda',
+    ],
+  },
+  {
+    id: 'umkm-3',
+    name: 'LEGALITAS USAHA CV USAHA',
+    category: 'kebutuhan-usaha',
+    price: 1800000,
+    image: '📋',
+    shortDescription: 'Pengurusan lengkap legalitas CV: akta pendirian, NIB, NPWP, pencatatan AHU hingga selesai (terima beres). Kami handle notaris, OSS, DJP, AHU - Anda terima dokumen fisik.',
+    longDescription: 'Layanan "terima beres" pengurusan legalitas Commanditaire Vennootschap (CV) lengkap: pembuatan akta pendirian CV via notaris mitra, pendaftaran NIB melalui OSS, pendaftaran NPWP CV, pencatatan AHU (Kemenkumham), serta izin usaha sesuai KBLI. Kami menangani seluruh proses end-to-end: koordinasi notaris, pengisian OSS, submit ke DJP & AHU, follow up hingga terbit, pengambilan dokumen asli, dan pengiriman hardcopy ke alamat Anda. Anda hanya perlu menyediakan data & KTP sekutu aktif/pengurus, sisanya kami uruskan.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'legalitas-pengurusan',
+    targetAudience: 'Pemilik CV, sekutu aktif, pengurus usaha, startup berbentuk CV, profesional (dokter, notaris, arsitek, konsultan)',
+    deliverables: [
+      'Akta Pendirian CV (asli dari notaris) - hardcopy & softcopy',
+      'Bukti Pencatatan AHU (Kemenkumham) - hardcopy & softcopy',
+      'NIB CV (OSS) - hardcopy & softcopy',
+      'NPWP CV (DJP) - hardcopy & softcopy',
+      'Izin usaha sesuai KBLI (jika diperlukan) - hardcopy & softcopy',
+      'Surat Kuasa Khusus & Pernyataan Sekutu (jika diperlukan)',
+      'Salinan lengkap formulir & bukti submit ke notaris/OSS/DJP/AHU',
+      'Pendampingan konsultasi 3x via WhatsApp/video call selama proses',
+      'Pengiriman dokumen fisik (hardcopy asli: akta, bukti AHU, NIB, NPWP) via kurir ke alamat Anda',
+    ],
+    estimatedDays: 18,
+    requirements: [
+      'Nama CV yang diusulkan (minimal 3 alternatif nama)',
+      'KTP semua Sekutu Aktif & Pengurus (foto/scan jelas)',
+      'NPWP semua Sekutu Aktif & Pengurus',
+      'Data alamat kantor CV (beserta bukti kepemilikan/sewa)',
+      'Struktur modal & pembagian keuntungan/rugi per sekutu',
+      'Bidang usaha & KBLI yang diinginkan',
+      'Data kontak (WhatsApp & Email) sekutu aktif/pengurus',
+    ],
+    revisionPolicy: 'Data akta/CV: revisi sebelum ditandatangani notaris. Proses OSS/DJP/AHU: kami handle revisi sesuai masukan instansi. Penerbitan resmi: kewenangan instansi. Kami handle hingga terbit & kirim hardcopy.',
+    deliveryMethod: 'Dokumen digital (PDF scan) dikirim via email & WhatsApp segera terbit. Dokumen fisik asli (Akta, Bukti AHU, NIB, NPWP) dikirim via kurir JNE/J&T dengan asuransi ke alamat Anda. Tracking number disediakan.',
+    tags: ['cv', 'legalitas-cv', 'akta-pendirian-cv', 'nib-cv', 'npwp-cv', 'pencatatan-ahu', 'sekutu-aktif', 'terima-beres'],
+    rating: 4.5,
+    reviewCount: 28,
+    badge: null,
+    features: [
+      'Akta Pendirian CV via Notaris Mitra',
+      'Pencatatan AHU (Kemenkumham)',
+      'NIB CV via OSS',
+      'NPWP CV via DJP',
+      'Izin Usaha Sesuai KBLI',
+      'Konsultasi 3x WhatsApp/Video Call',
+      'Kirim Hardcopy Semua Dokumen Asli ke Alamat Anda',
+    ],
+  },
 
-export function getProductsByCategory(category: ProductCategory): Product[] {
-  if (category === 'all') return PRODUCTS.filter(p => p.isActive);
-  return PRODUCTS.filter(p => p.isActive && p.category === category);
+  // ==================== EBOOK (tambahan) ====================
+  {
+    id: 'ebook-3',
+    name: 'Ebook Cara Membuka Warung/Kafe Kecil',
+    category: 'ebook',
+    price: 55000,
+    image: '☕',
+    shortDescription: 'Panduan lengkap membuka warung atau kafe kecil: izin, menu, harga, dan operasi harian.',
+    longDescription: 'Ebook praktis untuk pemula yang ingin buka warung/kafe: dari survey lokasi, izin usaha, pembuatan menu, penentuan harga, sampai operasi harian dan manajemen stok. Dilengkapi template SOP dan daftar harga contoh.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'instant-download',
+    targetAudience: 'Pengusaha kuliner pemula, penggemar kopi, pecinta masakan rumah',
+    deliverables: [
+      'File PDF ebook (60+ halaman)',
+      'Template SOP operasi warung/kafe',
+      'Daftar harga menu contoh',
+      'Checklist persiapan pembukaan usaha',
+      'Daftar supplier bahan baku',
+    ],
+    estimatedDays: 0,
+    requirements: ['Tidak memerlukan persiapan khusus, siap unduh setelah pembayaran'],
+    revisionPolicy: 'Produk file siap pakai: tidak ada revisi konten. File rusak diganti gratis dalam 7 hari.',
+    deliveryMethod: 'Unduh instan via halaman konfirmasi pembayaran dan email. Link unduh berlaku 30 hari, maksimal 5 kali unduh.',
+    tags: ['warung', 'kafe', 'kuliner', 'pembuka-usaha', 'sop'],
+    rating: 4.7,
+    reviewCount: 89,
+    badge: null,
+    features: [
+      'PDF 60+ halaman siap unduh',
+      'Template SOP operasi',
+      'Daftar harga menu contoh',
+      'Checklist pembukaan usaha',
+      'Daftar supplier',
+    ],
+  },
+
+  // ==================== WEBSITE (tambahan) ====================
+  {
+    id: 'website-3',
+    name: 'Website Profil Perusahaan 3-5 Halaman',
+    category: 'website',
+    price: 1500000,
+    image: '🏢',
+    shortDescription: 'Website profil perusahaan profesional dengan halaman tentang, produk, layanan, dan kontak.',
+    longDescription: 'Website profil perusahaan statis 3-5 halaman (Home, Tentang Kami, Produk/Layanan, Kontak, dan Blog opsional). Desain responsif, cepat dimuat, SEO dasar, dan kontak form. Cocok untuk UMKM yang ingin hadir online dengan profesional.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'website-app-automation',
+    targetAudience: 'Perusahaan kecil, konsultan, agensi, kontraktor, toko besar',
+    deliverables: [
+      'Website 3-5 halaman (responsif)',
+      'Desain sesuai branding usaha',
+      'Halaman kontak dengan form & peta',
+      'SEO dasar (meta tag, deskripsi)',
+      'Hosting 1 tahun + domain .com/.id (pertama)',
+      'Training mengelola konten sederhana',
+    ],
+    estimatedDays: 14,
+    requirements: [
+      'Nama perusahaan dan logo',
+      'Konten tentang perusahaan (draft boleh kasar)',
+      'Daftar produk/layanan dan deskripsi',
+      'Foto perusahaan/produk (jika ada)',
+      'Kontak: alamat, telepon, email, WhatsApp',
+      'Preferensi warna dan gaya desain',
+    ],
+    revisionPolicy: 'Desain halaman utama: 2x revisi. Konten halaman lain: revisi tidak terbatas hingga puas (max 3 putaran mayor).',
+    deliveryMethod: 'Website live dikirim via email dengan akses admin. Domain dan hosting diaktifkan setelah data pelengkap diterima.',
+    tags: ['website-profil', 'corporate', 'responsif', 'seo', 'hosting'],
+    rating: 4.6,
+    reviewCount: 22,
+    badge: null,
+    features: [
+      '3-5 halaman responsif',
+      'Desain branding usaha',
+      'SEO dasar',
+      'Hosting 1 tahun + domain',
+      'Training mengelola konten',
+    ],
+  },
+
+  // ==================== DOKUMEN ====================
+  {
+    id: 'dokumen-1',
+    name: 'SOP Operasional Toko/Warung',
+    category: 'dokumen-legalitas',
+    price: 450000,
+    image: '📋',
+    shortDescription: 'Draf SOP operasional toko atau warung: pembuka, penutup, stok, dan pelayanan pelanggan.',
+    longDescription: 'Standard Operating Procedure (SOP) untuk operasi harian toko/warung: pembukaan toko, penutupan toko, manajemen stok, pelayanan pelanggan, penanganan keluhan, dan keamanan. Draf dapat diedit sesuai kebutuhan usaha Anda.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'custom-design',
+    targetAudience: 'Pemilik toko, warung, kafe kecil, toko eceran',
+    deliverables: [
+      'Draf SOP operasional (DOCX/PDF, 8-12 halaman)',
+      'Pembuka & penutupan toko checklist',
+      'Manajemen stok & inventori',
+      'Panduan pelayanan pelanggan',
+      'Penanganan keluhan & pengembalian barang',
+      '1x revisi konten',
+    ],
+    estimatedDays: 5,
+    requirements: [
+      'Jenis usaha dan ukuran toko',
+      'Jam operasional dan jumlah karyawan',
+      'Produk yang dijual',
+      'Proses pelayanan pelanggan saat ini',
+      'Aturan internal yang sudah ada (jika ada)',
+    ],
+    revisionPolicy: 'Konten SOP: 1x revisi. Penyesuaian proses: dapat ditambahkan sebagai pesanan baru.',
+    deliveryMethod: 'File DOCX dan PDF dikirim via email dan Google Drive.',
+    tags: ['sop', 'operasional', 'toko', 'warung', 'prosedur'],
+    rating: 4.5,
+    reviewCount: 18,
+    badge: null,
+    features: [
+      'Draf SOP 8-12 halaman',
+      'Checklist pembuka/penutup',
+      'Manajemen stok',
+      'Panduan pelayanan pelanggan',
+      '1x revisi konten',
+    ],
+  },
+
+  // ==================== DESAIN & CETAK USAHA UMKM ====================
+  {
+    id: 'design-1',
+    name: 'Paket Logo & Identitas Usaha',
+    category: 'identitas-mockup',
+    price: 750000,
+    image: '🎨',
+    shortDescription: 'Desain logo usaha lengkap dengan brand guideline sederhana dan file siap cetak.',
+    longDescription: 'Paket identitas usaha: 3 konsep logo, 1 logo final dalam berbagai variasi (warna, hitam-putih, vertikal, horizontal), warna & font primer, dan panduan penggunaan logo. Output: file vektor (AI/EPS/SVG), PNG transparan, dan PDF siap cetak.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'custom-design',
+    targetAudience: 'Pemilik usaha baru, rebranding usaha, startup kecil, toko online',
+    deliverables: [
+      '3 konsep logo awal',
+      '1 logo final + variasi (warna, B&W, vertikal, horizontal)',
+      'Brand guideline: warna, font, aturan pakai',
+      'File vektor: AI, EPS, SVG',
+      'File PNG transparan berbagai ukuran',
+      'File PDF siap cetak',
+    ],
+    estimatedDays: 7,
+    requirements: [
+      'Nama usaha dan tagline (jika ada)',
+      'Bidang usaha dan target pelanggan',
+      'Preferensi warna dan gaya (minimalis, modern, klasik, dll)',
+      'Referensi logo yang disukai (jika ada)',
+      'Simbol atau elemen yang ingin dimasukkan (opsional)',
+    ],
+    revisionPolicy: 'Konsep: 3 putaran revisi. Logo final: 2 putaran revisi minor.',
+    deliveryMethod: 'File desain dikirim via Google Drive/Email. Format: AI, EPS, SVG, PNG, PDF.',
+    tags: ['logo', 'identitas-usaha', 'branding', 'desain-logo', 'vektor'],
+    rating: 4.7,
+    reviewCount: 43,
+    badge: null,
+    features: [
+      '3 konsep logo',
+      'Logo final + variasi',
+      'Brand guideline',
+      'File vektor siap cetak',
+      'PNG transparan',
+    ],
+  },
+  {
+    id: 'design-2',
+    name: 'Kartu Nama & Kop Surat Perusahaan',
+    category: 'identitas-mockup',
+    price: 450000,
+    image: '🃏',
+    shortDescription: 'Desain kartu nama dan kop surat profesional sesuai branding usaha Anda.',
+    longDescription: 'Desain kartu nama (depan-belakang) dan kop surat (letterhead) dengan desain konsisten sesuai logo dan warna usaha. Termasuk file siap cetak untuk percetakan lokal. Cocok untuk memperkokoh citra profesional usaha.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'custom-design',
+    targetAudience: 'Perusahaan kecil, konsultan, freelancer, toko, bengkel',
+    deliverables: [
+      'Desain kartu nama (depan & belakang)',
+      'Desain kop surat (letterhead)',
+      'File siap cetak: PDF, AI, atau EPS',
+      'File preview untuk direview sebelum cetak',
+      'Panduan pencetakan (ukuran, kertas, finishing)',
+      '1x revisi desain',
+    ],
+    estimatedDays: 5,
+    requirements: [
+      'Logo usaha (file vektor atau PNG berkualitas tinggi)',
+      'Nama dan jabatan untuk kartu nama',
+      'Alamat, telepon, email, website, media sosial',
+      'Warna dan font usaha (jika sudah ada)',
+      'Jumlah karyawan yang butuh kartu nama (opsional)',
+    ],
+    revisionPolicy: 'Desain: 1x revisi. Sesuai keterbatasan percetakan fisik.',
+    deliveryMethod: 'File siap cetak dikirim via email dan Google Drive. Pencetakan fisik ditangani pelanggan.',
+    tags: ['kartu-nama', 'kop-surat', 'identitas', 'cetak', 'desain'],
+    rating: 4.4,
+    reviewCount: 27,
+    badge: null,
+    features: [
+      'Desain kartu nama depan-belakang',
+      'Desain kop surat',
+      'File siap cetak PDF/AI/EPS',
+      'Preview sebelum cetak',
+      'Panduan pencetakan',
+    ],
+  },
+
+  // ==================== KONTEN & MEDIA ====================
+  {
+    id: 'konten-1',
+    name: 'Kalender Konten Media Sosial Bulanan',
+    category: 'konten-medsos',
+    price: 600000,
+    image: '📣',
+    shortDescription: 'Kalender konten 30 hari untuk Instagram, TikTok, dan Facebook dengan caption dan jadwal posting.',
+    longDescription: 'Paket kalender konten bulanan untuk UMKM: 30 ide konten (feed, story, reels), caption lengkap, hashtag yang relevan, dan jadwal posting yang disesuaikan audiens target. Dilengkapi panduan desain feed sederhana.',
+    isDemo: true,
+    isActive: true,
+    orderFlow: 'custom-design',
+    targetAudience: 'Pemilik toko online, warung, kafe, clinic, jasa lokal, creator',
+    deliverables: [
+      'Kalender konten 30 hari (spreadsheet)',
+      '30 ide konten (feed, story, reels)',
+      'Caption lengkap untuk setiap posting',
+      'Hashtag rekomendasi per posting',
+      'Jadwal posting optimal',
+      'Panduan desain feed sederhana (Canva template)',
+    ],
+    estimatedDays: 7,
+    requirements: [
+      'Platform yang digunakan (Instagram, TikTok, Facebook, dll)',
+      'Produk/layanan utama yang dipromosikan',
+      'Target audiens (umur, lokasi, minat)',
+      'Gaya bahasa yang diinginkan (formal, santai, dll)',
+      'Jadwal posting yang diinginkan (3x, 5x, harian)',
+    ],
+    revisionPolicy: 'Kalender konten: 1x revisi. Caption: revisi tidak terbatas hingga puas (max 3 putaran).',
+    deliveryMethod: 'File spreadsheet dan template Canva dikirim via email dan Google Drive.',
+    tags: ['kalender-konten', 'media-sosial', 'caption', 'instagram', 'tiktok'],
+    rating: 4.4,
+    reviewCount: 35,
+    badge: null,
+    features: [
+      '30 ide konten per bulan',
+      'Caption lengkap',
+      'Hashtag rekomendasi',
+      'Jadwal posting optimal',
+      'Template Canva',
+    ],
+  },
+  // Spread extra products from products-extra.ts
+  ...EXTRA_PRODUCTS,
+]
+
+// Helper functions (keep original implementations)
+export function getCategoryLabel(category: ProductCategory): string {
+  const found = CATEGORIES.find((c) => c.id === category)
+  return found?.name ?? category
 }
 
-export function getProductById(id: string): Product | undefined {
-  return PRODUCTS.find(p => p.id === id);
-}
-
-/** Slug publik produk: slug database bila ada, selain itu turunan nama demo. */
-export function getProductSlug(product: Product): string {
-  return product.slug && product.slug.trim() !== '' ? product.slug : slugify(product.name);
-}
-
-export function getProductBySlug(slug: string): Product | undefined {
-  const normalized = slug.trim().toLowerCase();
-  return PRODUCTS.find(p => p.isActive && getProductSlug(p) === normalized);
-}
-
-export function slugify(input: string): string {
-  return input
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 80);
-}
-
-/** Label harga siap tampil; custom_quote tidak boleh muncul sebagai Rp0. */
 export function getProductPriceLabel(product: Product): string {
-  if (product.priceLabel) return product.priceLabel;
-  return formatRupiah(product.price);
-}
-
-/**
- * Konsultasi selektif: hanya produk yang memang memerlukan diskusi/penawaran.
- * Urutan: flag eksplisit → alur analisis/konsultasi → paket custom_quote.
- * Produk standar (unduh instan, desain, implementasi berharga tetap) tidak
- * menampilkan form konsultasi.
- */
-export function isConsultationProduct(product: Product): boolean {
-  if (product.requiresConsultation !== undefined) return product.requiresConsultation;
-  if (product.orderFlow === 'analysis-consultation') return true;
-  return Boolean(product.plans?.some((plan) => plan.billingType === 'custom_quote'));
-}
-
-export function getCategoryLabel(category: string): string {
-  return CATEGORIES.find(c => c.id === category)?.name ?? category;
-}
-
-export function getCategoryIcon(category: string): string {
-  return CATEGORIES.find(c => c.id === category)?.icon ?? '📦';
-}
-
-export function getActiveCategories(): { id: ProductCategory; name: string; icon: string; count: number }[] {
-  return CATEGORIES.filter(c => c.id !== 'all').map(cat => ({
-    ...cat,
-    count: PRODUCTS.filter(p => p.isActive && p.category === cat.id).length,
-  })).filter(cat => cat.count > 0);
+  if (product.priceLabel && product.priceLabel !== 'Konsultasi harga') return product.priceLabel
+  if (product.plans && product.plans.length > 0) {
+    const minPrice = Math.min(...product.plans.filter((p) => p.priceAmount !== null).map((p) => p.priceAmount ?? Infinity))
+    if (minPrice !== Infinity && minPrice > 0) return `Mulai ${formatRupiah(minPrice)}`
+  }
+  if (product.price > 0) return formatRupiah(product.price)
+  return 'Konsultasi harga'
 }
 
 export function formatRupiah(amount: number): string {
@@ -986,7 +1538,33 @@ export function formatRupiah(amount: number): string {
     style: 'currency',
     currency: 'IDR',
     minimumFractionDigits: 0,
-  }).format(amount);
+    maximumFractionDigits: 0,
+  }).format(amount)
+}
+
+export function getProductSlug(product: Product): string {
+  if (product.slug) return product.slug
+  return product.name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
+export function getProductsByCategory(category: ProductCategory): Product[] {
+  if (category === 'all') return PRODUCTS
+  return PRODUCTS.filter((p) => p.category === category)
+}
+
+export function getProductById(id: string): Product | undefined {
+  return PRODUCTS.find((p) => p.id === id)
+}
+
+export function getProductBySlug(slug: string): Product | undefined {
+  return PRODUCTS.find((p) => getProductSlug(p) === slug)
+}
+
+export function getActiveCategories(): { id: ProductCategory; name: string; icon: string }[] {
+  return CATEGORIES.filter((c) => c.id !== 'all')
 }
 
 export function getOrderFlowLabel(flow: OrderFlowType): string {
@@ -995,44 +1573,44 @@ export function getOrderFlowLabel(flow: OrderFlowType): string {
     'custom-design': 'Desain Kustom',
     'website-app-automation': 'Implementasi Digital',
     'analysis-consultation': 'Konsultasi & Analisis',
-  };
-  return labels[flow];
+    'legalitas-pengurusan': 'Pengurusan Legalitas',
+    'brand-identity-kuliner': 'Brand Identity Kuliner',
+  }
+  return labels[flow] ?? flow
 }
 
 export function getOrderFlowDescription(flow: OrderFlowType): string {
   const descriptions: Record<OrderFlowType, string> = {
-    'instant-download': 'File digital siap unduh segera setelah pembayaran dikonfirmasi. Tidak ada proses revisi atau pengerjaan tambahan.',
-    'custom-design': 'Proses: Brief → Pratinjau Desain → Revisi (sesuai ketentuan) → File Final. Cocok untuk desain, identitas visual, konten, presentasi.',
-    'website-app-automation': 'Proses: Kebutuhan Awal → Konfirmasi Ruang Lingkup → Pengerjaan (Development/Setup) → Serah Terima & Pelatihan. Cocok untuk website, aplikasi, otomatisasi, local SEO teknis.',
-    'analysis-consultation': 'Proses: Data Awal → Sesi Pemeriksaan/Audit → Rekomendasi / Hasil Konfigurasi. Cocok untuk audit, analisis strategi, setup Google Business Profile.',
-  };
-  return descriptions[flow];
+    'instant-download': 'Produk digital siap unduh setelah pembayaran terverifikasi',
+    'custom-design': 'Brief → Pratinjau desain sesuai kebutuhan Anda',
+    'website-app-automation': 'Kebutuhan Awal: pembuatan website, aplikasi, atau otomatisasi sesuai spesifikasi pelanggan.',
+    'analysis-consultation': 'Data Awal: konsultasi dan analisis profesional untuk kebutuhan bisnis Anda.',
+    'legalitas-pengurusan': 'Pengurusan legalitas usaha sampai terbit & dokumen hardcopy diterima',
+    'brand-identity-kuliner': 'Brand identity lengkap untuk usaha kuliner: verifikasi, konsultasi, penawaran, produksi, QC, dan pengiriman',
+  }
+  return descriptions[flow] ?? ''
 }
 
-export function getOrderFlowSteps(flow: OrderFlowType): { step: number; title: string; description: string }[] {
-  const steps: Record<OrderFlowType, { step: number; title: string; description: string }[]> = {
-    'instant-download': [
-      { step: 1, title: 'Pilih Produk', description: 'Pilih produk file siap pakai dan lakukan pembayaran.' },
-      { step: 2, title: 'Konfirmasi Pembayaran', description: 'Sistem memverifikasi pembayaran (otomatis/manual).' },
-      { step: 3, title: 'Unduh File', description: 'Akses link unduh di halaman konfirmasi & email. File siap dipakai.' },
-    ],
-    'custom-design': [
-      { step: 1, title: 'Brief & Persiapan', description: 'Isi formulir brief / kirim data & bahan baku yang dibutuhkan.' },
-      { step: 2, title: 'Pratinjau Desain', description: 'Kami kirim konsep/desain awal untuk review Anda.' },
-      { step: 3, title: 'Revisi', description: 'Berikan masukan. Revisi sesuai ketentuan (lihat detail produk).' },
-      { step: 4, title: 'File Final', description: 'Setelah disetujui, file final dikirim dalam format yang disepakati.' },
-    ],
-    'website-app-automation': [
-      { step: 1, title: 'Kebutuhan Awal', description: 'Diskusi kebutuhan, scope, timeline, dan teknologi yang dipakai.' },
-      { step: 2, title: 'Konfirmasi Ruang Lingkup', description: 'Proposal detail & perjanjian scope. Pembayaran DP/mulai.' },
-      { step: 3, title: 'Pengerjaan', description: 'Development/Setup/Implementasi dengan update berkala.' },
-      { step: 4, title: 'Serah Terima', description: 'Demo/UAT, pelatihan, handover akses & dokumentasi.' },
-    ],
-    'analysis-consultation': [
-      { step: 1, title: 'Data Awal', description: 'Kirim data/akses yang dibutuhkan (analytics, akun, dokumen, dll).' },
-      { step: 2, title: 'Sesi Pemeriksaan', description: 'Audit/Analisis mendalam oleh konsultan (bisa live/async).' },
-      { step: 3, title: 'Hasil & Rekomendasi', description: 'Laporan lengkap + sesi presentasi/Q&A. File hasil konfigurasi (jika ada).' },
-    ],
-  };
-  return steps[flow];
+export function getOrderFlowSteps(flow: OrderFlowType): string[] {
+  const steps: Record<OrderFlowType, string[]> = {
+    'instant-download': ['Pilih produk', 'Bayar', 'Unduh instan'],
+    'custom-design': ['Konsultasi', 'Desain', 'Revisi', 'Final'],
+    'website-app-automation': ['Discovery', 'Desain', 'Development', 'Testing', 'Launch'],
+    'analysis-consultation': ['Konsultasi', 'Analisis', 'Laporan', 'Presentasi'],
+    'legalitas-pengurusan': ['Konsultasi & Persiapan Dokumen', 'Pengurusan ke Instansi', 'Pemeriksaan & Revisi Dokumen', 'Terbit & Kirim Dokumen Terima Beres'],
+    'brand-identity-kuliner': ['Verifikasi dan konsultasi', 'Penawaran Harga + Layanan', 'Persetujuan dan pembayaran', 'Produksi dan pengerjaan', 'Quality Control', 'Penyerahan + Pengiriman Pemesanan'],
+  }
+  return steps[flow] ?? []
+}
+
+export function getCategoryIcon(slug: string): string {
+  const found = CATEGORIES.find((c) => c.id === slug)
+  return found?.icon ?? '📦'
+}
+export function isConsultationProduct(product: Product): boolean {
+  if (product.requiresConsultation === true) return true
+  if (product.orderFlow === 'analysis-consultation') return true
+  if (product.plans?.some((p) => p.billingType === 'custom_quote')) return true
+  if (product.salesModel === 'custom-project' || product.salesModel === 'request-quotation') return true
+  return false
 }

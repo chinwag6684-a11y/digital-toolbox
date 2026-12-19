@@ -37,14 +37,25 @@ function getProductLabel(productId: string | null, productsById: Map<string, Pro
   return productsById.get(productId)?.name ?? 'Produk tidak tersedia'
 }
 
-export function AdminInquiries() {
+export function AdminInquiries({
+  embedded = false,
+  detailOnly = false,
+  externalSelectedId,
+}: {
+  embedded?: boolean
+  /** Hanya tampilkan detail permintaan terpilih (dipakai daftar gabungan Orderan). */
+  detailOnly?: boolean
+  externalSelectedId?: string | null
+} = {}) {
   const { mode, user } = useAdminAuth()
   const inquiriesQuery = useAdminInquiries(true)
   const productsQuery = useAdminProducts(true)
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [searchParams] = useSearchParams()
-  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get('inquiry'))
+  const [internalSelectedId, setInternalSelectedId] = useState<string | null>(searchParams.get('inquiry'))
+  const selectedId = detailOnly ? (externalSelectedId ?? null) : internalSelectedId
+  const setSelectedId = (id: string | null) => setInternalSelectedId(id)
 
   const inquiries = useMemo(() => inquiriesQuery.data?.data ?? [], [inquiriesQuery.data])
   const productsById = useMemo(() => {
@@ -58,13 +69,19 @@ export function AdminInquiries() {
     [inquiries, statusFilter, searchQuery],
   )
 
-  const selected =
-    filtered.find((inquiry) => inquiry.id === selectedId) ?? filtered[0] ?? null
+  const selected = detailOnly
+    ? (inquiries.find((inquiry) => inquiry.id === selectedId) ?? null)
+    : (filtered.find((inquiry) => inquiry.id === selectedId) ?? filtered[0] ?? null)
 
   if (inquiriesQuery.isLoading) {
     return (
       <div aria-live="polite">
-        <h1 className="admin-title">Permintaan</h1>
+        {!detailOnly &&
+          (embedded ? (
+            <h2 className="admin-section-title">Permintaan Masuk</h2>
+          ) : (
+            <h1 className="admin-title">Permintaan</h1>
+          ))}
         <p className="admin-subtitle">Memuat permintaan…</p>
       </div>
     )
@@ -86,13 +103,19 @@ export function AdminInquiries() {
 
   return (
     <div>
-      <div className="admin-head-row">
+      {!detailOnly && (
+        <>
+          <div className="admin-head-row">
         <div>
-          <h1 className="admin-title">Permintaan</h1>
+          {embedded ? (
+            <h2 className="admin-section-title">Permintaan Masuk</h2>
+          ) : (
+            <h1 className="admin-title">Permintaan</h1>
+          )}
           <p className="admin-subtitle">
             {mode === 'demo'
               ? 'Workflow permintaan contoh (MSW). Perubahan hanya di memori sesi ini — hilang saat halaman dimuat ulang. Bukan data pelanggan nyata.'
-              : 'Workflow permintaan dari database Supabase. Data kontak hanya tampil untuk admin sesuai RLS.'}
+              : 'Workflow permintaan dari backend Cloudflare Worker + D1. Data kontak hanya tampil untuk admin yang sudah login.'}
           </p>
         </div>
         <button
@@ -140,8 +163,22 @@ export function AdminInquiries() {
           {filtered.length} permintaan
         </span>
       </div>
+        </>
+      )}
 
-      {filtered.length === 0 ? (
+      {detailOnly ? (
+        selected ? (
+          <InquiryDetail
+            key={selected.id}
+            inquiry={selected}
+            productName={getProductLabel(selected.product_id, productsById)}
+            mode={mode}
+            currentUserId={user?.id ?? null}
+          />
+        ) : (
+          <p className="admin-card-text" role="status">Permintaan tidak ditemukan.</p>
+        )
+      ) : filtered.length === 0 ? (
         <div className="empty-state" role="status">
           <span className="empty-icon" aria-hidden="true">
             📭

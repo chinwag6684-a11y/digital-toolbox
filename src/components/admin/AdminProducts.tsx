@@ -122,7 +122,7 @@ export function AdminProducts() {
           <p className="admin-subtitle">
             {mode === 'demo'
               ? 'Kelola produk contoh (tambah, ubah, aktif/nonaktifkan, arsipkan). Perubahan hanya di memori MSW sesi ini — hilang saat halaman dimuat ulang dan tidak tersimpan ke database.'
-              : 'Kelola produk, paket, dan status tampil. Perubahan tersimpan ke database Supabase dan langsung memengaruhi katalog publik sesuai RLS.'}
+              : 'Katalog di backend Cloudflare dibaca dari bundel aplikasi (hanya baca). Perubahan produk/kategori dilakukan lewat kode lalu deploy ulang.'}
           </p>
         </div>
         <button

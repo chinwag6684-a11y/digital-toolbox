@@ -1,0 +1,128 @@
+/* ==========================================================================
+   FaqPage — Halaman FAQ
+   ========================================================================== */
+
+.faq-page {
+  padding: 1.5rem 0 3rem;
+  background: var(--page-bg);
+}
+
+.faq-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--font-size-sm);
+  color: var(--text-light);
+  margin-bottom: 1rem;
+}
+
+.breadcrumb-link {
+  color: var(--text-light);
+  text-decoration: none;
+}
+
+.breadcrumb-link:hover {
+  color: var(--accent);
+}
+
+.breadcrumb-separator {
+  margin: 0 0.25rem;
+}
+
+.breadcrumb-current {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.faq-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  color: var(--text-h);
+  margin-bottom: 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+.faq-subtitle {
+  font-size: var(--font-size-lg);
+  color: var(--text);
+  margin-bottom: 1.5rem;
+  max-width: 600px;
+}
+
+.faq-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 2rem;
+}
+
+.faq-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+}
+
+.faq-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 1rem;
+  background: none;
+  border: none;
+  text-align: left;
+  font-size: var(--font-size-lg);
+  font-weight: 700;
+  color: var(--text-h);
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.faq-question:hover {
+  color: var(--accent);
+}
+
+.faq-question.active {
+  color: var(--accent);
+  border-bottom: 1px solid var(--border);
+}
+
+.faq-q-icon {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.faq-answer {
+  padding: 0 1rem 1rem;
+  font-size: var(--font-size-sm);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+.faq-answer p {
+  margin: 0;
+}
+
+.faq-cta {
+  text-align: center;
+  padding: 1.5rem;
+  background: var(--accent-bg);
+  border-radius: var(--radius-card);
+  border: 1px solid var(--border-strong);
+}
+
+.faq-cta p {
+  margin: 0 0 0.75rem;
+  color: var(--text-h);
+  font-size: var(--font-size-lg);
+}
+
+@media (max-width: 640px) {
+  .faq-question {
+    font-size: var(--font-size-sm);
+    padding: 0.85rem 1rem;
+  }
+}

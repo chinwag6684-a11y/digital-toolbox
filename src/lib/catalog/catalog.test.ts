@@ -8,7 +8,6 @@ import {
 } from '../../data/products'
 import {
   filterDemoProducts,
-  mapSupabaseProductRow,
   normalizeEbookDetails,
   normalizeUndanganDesainDetails,
   normalizeWebsiteDetails,
@@ -60,74 +59,6 @@ describe('Demo catalog filtering', () => {
   })
 })
 
-describe('Supabase product mapping', () => {
-  const baseRow = {
-    id: 'p-1',
-    name: 'Audit Digital',
-    slug: 'audit-digital',
-    short_description: 'Audit menyeluruh.',
-    description: 'Deskripsi lengkap audit.',
-    product_type: 'service',
-    target_industries: ['umkm', 'retail'],
-    featured: true,
-    published_at: '2026-12-11T00:00:00.000Z',
-    categories: {
-      id: 'c-1',
-      name: 'Analisis & Strategi',
-      slug: 'analisis-strategi',
-      is_active: true,
-    },
-    product_plans: [
-      {
-        id: 'plan-1',
-        name: 'Dasar',
-        billing_type: 'one_time',
-        price_amount: '1500000.00',
-        currency_code: 'IDR',
-        features: ['Laporan PDF', 'Sesi 60 menit'],
-        is_active: true,
-      },
-    ],
-  }
-
-  it('maps published rows, plans, categories, and lowest price', () => {
-    const product = mapSupabaseProductRow(baseRow)
-    expect(product).not.toBeNull()
-    expect(product?.slug).toBe('audit-digital')
-    expect(product?.category).toBe('analisis-strategi')
-    expect(product?.categoryName).toBe('Analisis & Strategi')
-    expect(product?.price).toBe(1500000)
-    expect(product?.priceLabel).toContain('1.500.000')
-    expect(product?.plans).toHaveLength(1)
-    expect(product?.isDemo).toBe(false)
-    expect(product && isConsultationProduct(product)).toBe(false)
-  })
-
-  it('labels custom_quote as consultation instead of Rp0', () => {
-    const product = mapSupabaseProductRow({
-      ...baseRow,
-      product_plans: [
-        {
-          id: 'plan-custom',
-          name: 'Kustom',
-          billing_type: 'custom_quote',
-          price_amount: null,
-          currency_code: 'IDR',
-          features: [],
-          is_active: true,
-        },
-      ],
-    })
-    expect(product?.priceLabel).toBe('Konsultasi harga')
-    expect(product?.priceLabel).not.toContain('Rp0')
-    expect(product && isConsultationProduct(product)).toBe(true)
-  })
-
-  it('returns null when the category relation is missing', () => {
-    expect(mapSupabaseProductRow({ ...baseRow, categories: null })).toBeNull()
-  })
-})
-
 describe('Ebook details normalization', () => {
   const validDetails = {
     fileFormat: 'PDF',
@@ -163,33 +94,6 @@ describe('Ebook details normalization', () => {
     expect(normalized?.downloadExpiryDays).toBeNull()
   })
 
-  it('maps ebook_details only for the ebook category', () => {
-    const base = {
-      id: 'p-1',
-      name: 'Panduan UMKM',
-      slug: 'ebook-panduan',
-      short_description: 'Ringkas.',
-      description: 'Lengkap.',
-      product_type: 'template',
-      target_industries: [] as string[],
-      featured: false,
-      published_at: '2026-12-11T00:00:00.000Z',
-      product_plans: [],
-    }
-    const ebookRow = {
-      ...base,
-      categories: { id: 'c-2', name: 'Ebook', slug: 'ebook', is_active: true },
-      ebook_details: validDetails,
-    }
-    expect(mapSupabaseProductRow(ebookRow)?.ebookDetails).toEqual(validDetails)
-
-    const otherRow = {
-      ...base,
-      categories: { id: 'c-1', name: 'Analisis & Strategi', slug: 'analisis-strategi', is_active: true },
-      ebook_details: validDetails,
-    }
-    expect(mapSupabaseProductRow(otherRow)?.ebookDetails).toBeNull()
-  })
 })
 
 describe('Undangan & Desain details normalization', () => {
@@ -220,33 +124,6 @@ describe('Undangan & Desain details normalization', () => {
     ).toBe(false)
   })
 
-  it('maps undangan_desain_details only for the undangan-desain category', () => {
-    const base = {
-      id: 'p-2',
-      name: 'Undangan Pernikahan Digital',
-      slug: 'undangan-digital',
-      short_description: 'Ringkas.',
-      description: 'Lengkap.',
-      product_type: 'template',
-      target_industries: [] as string[],
-      featured: false,
-      published_at: '2026-12-11T00:00:00.000Z',
-      product_plans: [],
-    }
-    const undanganRow = {
-      ...base,
-      categories: { id: 'c-3', name: 'Undangan & Desain', slug: 'undangan-desain', is_active: true },
-      undangan_desain_details: validDetails,
-    }
-    expect(mapSupabaseProductRow(undanganRow)?.undanganDesainDetails).toEqual(validDetails)
-
-    const otherRow = {
-      ...base,
-      categories: { id: 'c-2', name: 'Ebook', slug: 'ebook', is_active: true },
-      undangan_desain_details: validDetails,
-    }
-    expect(mapSupabaseProductRow(otherRow)?.undanganDesainDetails).toBeNull()
-  })
 })
 
 describe('Website details normalization', () => {
@@ -273,33 +150,5 @@ describe('Website details normalization', () => {
   it('drops out-of-range pageCount to null instead of forcing it', () => {
     expect(normalizeWebsiteDetails({ ...validDetails, pageCount: 0 })?.pageCount).toBeNull()
     expect(normalizeWebsiteDetails({ ...validDetails, pageCount: null })?.pageCount).toBeNull()
-  })
-
-  it('maps website_details only for the website category', () => {
-    const base = {
-      id: 'p-3',
-      name: 'Website Company Profile',
-      slug: 'website-company-profile',
-      short_description: 'Ringkas.',
-      description: 'Lengkap.',
-      product_type: 'web_app',
-      target_industries: [] as string[],
-      featured: false,
-      published_at: '2026-12-11T00:00:00.000Z',
-      product_plans: [],
-    }
-    const websiteRow = {
-      ...base,
-      categories: { id: 'c-4', name: 'Website', slug: 'website', is_active: true },
-      website_details: validDetails,
-    }
-    expect(mapSupabaseProductRow(websiteRow)?.websiteDetails).toEqual(validDetails)
-
-    const otherRow = {
-      ...base,
-      categories: { id: 'c-5', name: 'Aplikasi', slug: 'aplikasi', is_active: true },
-      website_details: validDetails,
-    }
-    expect(mapSupabaseProductRow(otherRow)?.websiteDetails).toBeNull()
   })
 })

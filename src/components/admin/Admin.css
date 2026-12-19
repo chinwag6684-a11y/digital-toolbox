@@ -307,8 +307,8 @@
 }
 
 .admin-badge-consultation {
-  background: #f5f3ff;
-  color: #6d28d9;
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 .admin-toggle-btn {
@@ -337,7 +337,7 @@
 }
 
 .admin-toggle-btn.is-inactive:hover {
-  background: #9333ea;
+  background: var(--accent-strong);
 }
 
 .admin-toggle-btn:disabled {
@@ -440,8 +440,8 @@
 }
 
 .admin-status-qualified {
-  background: #ede9fe;
-  color: #5b21b6;
+  background: var(--accent-bg);
+  color: var(--accent);
 }
 
 .admin-status-proposal_sent {
@@ -1097,4 +1097,261 @@
   .admin-plan-row {
     grid-template-columns: 1fr;
   }
+}
+
+/* ==========================================================================
+   Admin Order Table Styles
+   ========================================================================== */
+
+.admin-order-table-wrapper {
+  overflow-x: auto;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.admin-order-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.admin-order-table th,
+.admin-order-table td {
+  padding: 0.7rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.admin-order-table th {
+  background: var(--page-bg);
+  font-weight: 700;
+  color: var(--text-h);
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.admin-order-table tbody tr {
+  transition: background 0.15s;
+}
+
+.admin-order-table tbody tr:hover {
+  background: var(--accent-bg);
+}
+
+.admin-order-table tbody tr.selected {
+  background: var(--accent-bg);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.admin-order-table td.text-right {
+  text-align: right;
+}
+
+.admin-order-table .admin-date-col {
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
+.admin-order-code-btn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  font-family: var(--mono);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  transition: background 0.15s;
+}
+
+.admin-order-code-btn:hover {
+  background: var(--accent-bg);
+  text-decoration: underline;
+}
+
+.admin-order-code-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.admin-type-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: var(--accent-bg);
+  color: var(--accent);
+  text-transform: uppercase;
+}
+
+.admin-customer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.admin-customer-name {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.admin-customer-email,
+.admin-customer-wa {
+  font-size: 0.72rem;
+  color: var(--text);
+}
+
+.admin-customer-email::before {
+  content: '✉ ';
+  font-size: 0.7rem;
+}
+
+.admin-customer-wa::before {
+  content: '💬 ';
+  font-size: 0.7rem;
+}
+
+.admin-pay-method {
+  display: inline-block;
+  margin-top: 0.2rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  background: #f0fdf4;
+  color: #166534;
+  text-transform: uppercase;
+}
+
+.admin-empty {
+  color: var(--text-light);
+  font-style: italic;
+  font-size: 0.78rem;
+}
+
+/* Status Badges */
+.admin-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Order Status */
+.admin-status-order-pending { background: #dbeafe; color: #1e40af; }
+.admin-status-order-review { background: #fef3c7; color: #92400e; }
+.admin-status-order-paid { background: #dcfce7; color: #166534; }
+.admin-status-order-processing { background: #cffafe; color: #155e75; }
+.admin-status-order-shipping { background: #e0e7ff; color: #312e81; }
+.admin-status-order-completed { background: #f3f4f6; color: #374151; }
+.admin-status-order-cancelled { background: #fee2e2; color: #991b1b; }
+
+/* Payment Status */
+.admin-status-payment-unpaid { background: #fee2e2; color: #991b1b; }
+.admin-status-payment-proof_submitted { background: #fef3c7; color: #92400e; }
+.admin-status-payment-verified { background: #dcfce7; color: #166534; }
+.admin-status-payment-rejected { background: #fecaca; color: #991b1b; }
+
+/* Work Status */
+.admin-status-work-waiting_payment { background: #fef3c7; color: #92400e; }
+.admin-status-work-designing { background: #dbeafe; color: #1e40af; }
+.admin-status-work-developing { background: #cffafe; color: #155e75; }
+.admin-status-work-preview_review { background: #e0e7ff; color: #312e81; }
+.admin-status-work-revision { background: #fef3c7; color: #92400e; }
+.admin-status-work-revision_charge_pending { background: #fef3c7; color: #92400e; }
+.admin-status-work-final_approved { background: #dcfce7; color: #166534; }
+.admin-status-work-in_production { background: #e0e7ff; color: #312e81; }
+.admin-status-work-quality_check { background: #f3f4f6; color: #374151; }
+.admin-status-work-handoff { background: #cffafe; color: #155e75; }
+.admin-status-work-done { background: #f3f4f6; color: #374151; }
+
+/* Fulfillment Status */
+.admin-status-fulfillment-pending { background: #fef3c7; color: #92400e; }
+.admin-status-fulfillment-processing { background: #dbeafe; color: #1e40af; }
+.admin-status-fulfillment-sent { background: #dcfce7; color: #166534; }
+.admin-status-fulfillment-failed { background: #fee2e2; color: #991b1b; }
+
+/* Shipping Status */
+.admin-status-shipping-none { background: #f3f4f6; color: #6b7280; }
+.admin-status-shipping-awaiting_quote { background: #fef3c7; color: #92400e; }
+.admin-status-shipping-awaiting_customer_approval { background: #fef3c7; color: #92400e; }
+.admin-status-shipping-awaiting_shipping_payment { background: #fef3c7; color: #92400e; }
+.admin-status-shipping-processing { background: #dbeafe; color: #1e40af; }
+.admin-status-shipping-shipped { background: #cffafe; color: #155e75; }
+.admin-status-shipping-delivered { background: #dcfce7; color: #166534; }
+.admin-status-shipping-on_hold { background: #fee2e2; color: #991b1b; }
+
+/* Shipping Payment Status */
+.admin-status-shipping-pay-not_applicable { background: #f3f4f6; color: #6b7280; }
+.admin-status-shipping-pay-pending_quote { background: #fef3c7; color: #92400e; }
+.admin-status-shipping-pay-quoted { background: #dbeafe; color: #1e40af; }
+.admin-status-shipping-pay-approved_by_customer { background: #cffafe; color: #155e75; }
+.admin-status-shipping-pay-proof_submitted { background: #fef3c7; color: #92400e; }
+.admin-status-shipping-pay-verified { background: #dcfce7; color: #166534; }
+.admin-status-shipping-pay-rejected { background: #fee2e2; color: #991b1b; }
+
+/* Pipeline Badge */
+.admin-pipeline-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: capitalize;
+  white-space: nowrap;
+}
+
+.admin-pipeline-new { background: #dbeafe; color: #1e40af; }
+.admin-pipeline-contacted { background: #fef3c7; color: #92400e; }
+.admin-pipeline-qualified { background: #e0e7ff; color: #312e81; }
+.admin-pipeline-proposal_sent { background: #cffafe; color: #155e75; }
+.admin-pipeline-won { background: #dcfce7; color: #166534; }
+.admin-pipeline-lost { background: #fee2e2; color: #991b1b; }
+
+/* Verification Badge */
+.admin-verification-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  background: #fef3c7;
+  color: #92400e;
+  animation: admin-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes admin-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.6; }
+}
+
+/* Screen reader only */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

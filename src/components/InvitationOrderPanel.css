@@ -1,0 +1,70 @@
+.invitation-order-panel {
+  margin-top: 0.25rem;
+  min-width: 0;
+}
+
+.invitation-estimate {
+  margin-top: 0.75rem;
+}
+
+.invitation-estimate ul {
+  margin: 0.4rem 0;
+  padding-left: 1.1rem;
+}
+
+.invitation-estimate-reasons {
+  color: var(--warning-text, #92400e);
+}
+
+.invitation-shipping-quote {
+  margin-top: 1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+}
+
+.invitation-preview-item {
+  padding: 0.85rem;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+  margin-top: 0.75rem;
+  min-width: 0;
+}
+
+.invitation-preview-actions {
+  margin-top: 0.6rem;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.invitation-preview-actions textarea {
+  width: 100%;
+  font-size: 16px;
+}
+
+.invitation-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.invitation-action-row > * {
+  flex: 1 1 auto;
+}
+
+.invitation-inline-btn {
+  display: inline-block;
+  margin-left: 0.5rem;
+}
+
+.invitation-public-link {
+  display: inline-block;
+  margin-top: 0.4rem;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .invitation-action-row > * {
+    flex: 1 1 100%;
+  }
+}

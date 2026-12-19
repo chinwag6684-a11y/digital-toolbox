@@ -5,6 +5,8 @@ import {
   findDemoDuplicate,
   recordDemoInquiry,
 } from '../inquiryStore'
+import { validateFormAnswers } from '../../lib/forms/formTemplates'
+import { getPublishedFormTemplate, templateKeyForProduct } from './formTemplates'
 
 /**
  * Handler MSW demo untuk pembuatan inquiry — development lokal SAJA.
@@ -78,6 +80,22 @@ export const inquiryHandlers = [
 
     if (productId && !PRODUCTS.some((p) => p.id === productId && p.isActive)) {
       add('product_id', 'Produk tidak ditemukan atau tidak lagi tersedia.')
+    }
+
+    const answers =
+      typeof body.answers === 'object' && body.answers !== null && !Array.isArray(body.answers)
+        ? (body.answers as Record<string, unknown>)
+        : null
+    if (answers && productId) {
+      const product = PRODUCTS.find((p) => p.id === productId)
+      const templateKey = product ? templateKeyForProduct(product) : null
+      const template = templateKey ? getPublishedFormTemplate(templateKey) : null
+      if (template) {
+        const answerErrors = validateFormAnswers(template, answers)
+        for (const [fieldKey, messages] of Object.entries(answerErrors)) {
+          for (const message of messages) add(`answers.${fieldKey}`, message)
+        }
+      }
     }
 
     if (Object.keys(fields).length > 0) return validationError(fields)

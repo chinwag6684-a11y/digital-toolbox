@@ -1,73 +1,114 @@
 :root {
-  --text: #665d72;
-  --text-h: #20152e;
-  --bg: #ffffff;
-  --page-bg: #faf8fc;
-  --border: #e8e2ee;
-  --code-bg: #f4f3ec;
-  --accent: #922cff;
-  --accent-bg: #f4eaff;
-  --accent-border: rgba(146, 44, 255, 0.35);
-  --social-bg: rgba(244, 243, 236, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.1) 0 10px 15px -3px, rgba(0, 0, 0, 0.05) 0 4px 6px -2px;
+  /* DigitalBox brand palette — docs/LAYANAN DIGITALBOX/FRONTEND.MD */
+  --brand-jade: #087F6A;
+  --brand-jade-dark: #056B59;
+  --brand-jade-soft: #EAF5EF;
+  --brand-amber: #FFB547;
+  --brand-amber-soft: #FFF8EC;
+  --brand-coral: #F47C48;
+  --brand-coral-soft: #FDECEA;
+  --brand-mint: #EAF5EF;
+  --brand-cream: #FFF8EC;
+  --brand-charcoal: #263A35;
+  --brand-charcoal-muted: #4F625C;
 
-  --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: ui-monospace, Consolas, monospace;
+  /* Semantic Colors */
+  --accent: var(--brand-jade);
+  --accent-strong: var(--brand-jade-dark);
+  --accent-bg: var(--brand-jade-soft);
+  --accent-amber: var(--brand-amber);
+  --accent-coral: var(--brand-coral);
 
-  font: 16px/1.55 var(--sans);
-  letter-spacing: 0;
-  color-scheme: light;
-  color: var(--text);
-  background: var(--bg);
-  font-synthesis: none;
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  /* Halaman — bersih, halus, tidak dominan (70% putih terang) */
+  --page-bg: #FBFCFB;
+  --page-bg-secondary: #F2F6F4;
+  --bg: #FFFFFF;
+  --border: #E8EDE9;
+  --border-strong: #D6E0DA;
+  --text-h: var(--brand-charcoal);
+  --text: #4A5A55;
+  --text-light: #718078;
+  --text-muted: #9CA3AF;
 
+  /* Compact Design Tokens — FRONTEND.MD standar ukuran */
+  --font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-size-base: 14px;
+  --font-size-sm: 12px;
+  --font-size-xs: 11px;
+  --font-size-lg: 14px;
+  --font-size-xl: 16px;
+  --font-size-2xl: 19px;
+  --font-size-3xl: 22px;
+  --radius-card: 10px;
+  --radius-btn: 8px;
+  --radius-input: 8px;
+  --card-padding: 10px;
+  --card-gap: 11px;
+  --section-gap: 20px;
+  --input-height: 38px;
+  --btn-height: 36px;
+  --shadow-card: 0 2px 8px rgba(38, 58, 53, 0.06);
+  --shadow-card-hover: 0 4px 16px rgba(38, 58, 53, 0.08);
+  --transition-fast: 150ms ease;
+  --transition-normal: 200ms ease;
 }
 
-#root {
-  width: 100%;
-  min-height: 100svh;
-  display: flex;
-  flex-direction: column;
+* {
   box-sizing: border-box;
 }
 
 html {
-  overflow-x: hidden;
+  font-size: var(--font-size-base);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
   margin: 0;
-  min-width: 320px;
+  font-family: var(--font-family);
+  font-size: var(--font-size-base);
+  line-height: 1.5;
+  color: var(--text);
   background: var(--page-bg);
-  overflow-x: hidden;
+  min-height: 100vh;
 }
 
-button,
-input {
-  font: inherit;
+a {
+  color: inherit;
+  text-decoration: none;
 }
+
+img {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+input, textarea, select {
+  font-family: inherit;
+  font-size: inherit;
+}
+
 p {
   margin: 0;
 }
 
-code,
-.counter {
-  font-family: var(--mono);
-  display: inline-flex;
-  border-radius: 4px;
-  color: var(--text-h);
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-code {
-  font-size: 15px;
-  line-height: 135%;
-  padding: 4px 8px;
-  background: var(--code-bg);
+.container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 1rem;
 }
 
 :focus-visible {

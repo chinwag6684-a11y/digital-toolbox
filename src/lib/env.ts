@@ -1,18 +1,10 @@
 interface EnvConfig {
   VITE_API_BASE_URL: string
-  VITE_SUPABASE_URL: string
-  VITE_SUPABASE_ANON_KEY: string
   VITE_APP_NAME: string
   VITE_APP_VERSION: string
 }
 
-const REQUIRED_VITE_VARS = ['VITE_API_BASE_URL'] as const
-const OPTIONAL_VITE_VARS = [
-  'VITE_SUPABASE_URL',
-  'VITE_SUPABASE_ANON_KEY',
-  'VITE_APP_NAME',
-  'VITE_APP_VERSION',
-] as const
+const OPTIONAL_VITE_VARS = ['VITE_APP_NAME', 'VITE_APP_VERSION'] as const
 
 function getEnvVar(key: string): string | undefined {
   return import.meta.env[key]
@@ -20,23 +12,44 @@ function getEnvVar(key: string): string | undefined {
 
 function validateUrl(url: string): boolean {
   try {
-    const parsed = new URL(url)
+    const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
     return parsed.protocol === 'http:' || parsed.protocol === 'https:'
   } catch {
     return false
   }
 }
 
-export function getSupabaseConfig(): { url: string; anonKey: string } | null {
-  const url = getEnvVar('VITE_SUPABASE_URL')
-  const anonKey = getEnvVar('VITE_SUPABASE_ANON_KEY')
-  if (!url || !anonKey) return null
-  if (!validateUrl(url)) return null
-  return { url, anonKey }
+function isLocalHostUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url, typeof window !== 'undefined' ? window.location.origin : 'http://localhost')
+    return parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1' || parsed.hostname === '0.0.0.0'
+  } catch {
+    return false
+  }
 }
 
-export function isSupabaseConfigured(): boolean {
-  return getSupabaseConfig() !== null
+/**
+ * Alamat API yang dipakai frontend.
+ *
+ * - Development: pakai `VITE_API_BASE_URL` bila diisi, selain itu same-origin `/api/v1`.
+ * - Production: `VITE_API_BASE_URL` WAJIB diisi dan harus menunjuk ke host Express/MySQL.
+ *   Jika tidak diisi atau invalid, build production akan gagal (tidak ada fallback diam-diam
+ *   ke `/api/v1` yang akan diarahkan ke Cloudflare Worker yang menolak semua rute /api/v1).
+ */
+export function getApiBaseUrl(): string {
+  const configured = getEnvVar('VITE_API_BASE_URL')?.trim()
+  if (import.meta.env.DEV) {
+    return configured && validateUrl(configured) ? configured.replace(/\/+$/, '') : '/api/v1'
+  }
+  // Production: VITE_API_BASE_URL wajib diisi, non-localhost, http/https
+  if (!configured || !validateUrl(configured) || isLocalHostUrl(configured) || !configured.startsWith('http')) {
+    throw new Error(
+      'VITE_API_BASE_URL wajib diisi pada build production dan harus menunjuk ke host Express/MySQL ' +
+      '(contoh: https://api.digitalbox.example). Tidak ada fallback ke /api/v1 karena Cloudflare Worker ' +
+      'tidak lagi melayani rute /api/v1 (D1 dinonaktifkan).'
+    )
+  }
+  return configured.replace(/\/+$/, '')
 }
 
 export function validateEnvironment(): {
@@ -49,87 +62,44 @@ export function validateEnvironment(): {
   const warnings: string[] = []
   const config: Partial<EnvConfig> = {}
 
-  for (const key of REQUIRED_VITE_VARS) {
-    const value = getEnvVar(key)
-    if (!value) {
-      if (import.meta.env.PROD) {
-        // Backend utama kini Supabase (D-02): URL API lama hanya wajib bila
-        // Supabase tidak dikonfigurasi.
-        if (isSupabaseConfigured()) {
-          warnings.push(`${key} not set — Supabase will be used as the primary backend`)
-        } else {
-          errors.push(`${key} is required but not set (and Supabase is not configured)`)
-        }
-      } else {
-        warnings.push(`${key} not set — MSW mock will be used in development`)
-      }
-    } else if (key === 'VITE_API_BASE_URL' && !validateUrl(value)) {
-      errors.push(`${key} must be a valid HTTP/HTTPS URL (got: ${value})`)
-    } else {
-      config[key as keyof EnvConfig] = value
-    }
-  }
-
   for (const key of OPTIONAL_VITE_VARS) {
     const value = getEnvVar(key)
-    if (!value) {
-      warnings.push(`${key} is not set, using default`)
-    } else if (key === 'VITE_SUPABASE_URL' && !validateUrl(value)) {
-      errors.push(`${key} must be a valid HTTP/HTTPS URL (got: ${value})`)
-    } else {
-      config[key as keyof EnvConfig] = value
-    }
+    if (value) config[key as keyof EnvConfig] = value
   }
 
-  return {
-    isValid: errors.length === 0,
-    errors,
-    warnings,
-    config,
+  const apiBase = getEnvVar('VITE_API_BASE_URL')?.trim()
+  if (apiBase) {
+    config.VITE_API_BASE_URL = apiBase
+    if (!validateUrl(apiBase)) {
+      errors.push(`VITE_API_BASE_URL tidak valid (${apiBase})`)
+    }
+    if (import.meta.env.PROD && isLocalHostUrl(apiBase)) {
+      errors.push('VITE_API_BASE_URL menunjuk localhost pada build production; tidak diperbolehkan')
+    }
+  } else if (import.meta.env.PROD) {
+    errors.push('VITE_API_BASE_URL wajib diisi pada build production (host Express/MySQL)')
+  } else if (import.meta.env.DEV) {
+    warnings.push('VITE_API_BASE_URL tidak diisi; memakai /api/v1 (hanya development)')
   }
+
+  return { isValid: errors.length === 0, errors, warnings, config }
 }
 
+/** Log status environment hanya di development. Tidak pernah melempar error. */
 export function logEnvironmentStatus(): void {
+  if (!import.meta.env.DEV) return
   const { isValid, errors, warnings, config } = validateEnvironment()
-
-  if (import.meta.env.DEV) {
-    console.group('🔧 Environment Validation')
-    console.log('Mode:', import.meta.env.MODE)
-    console.log('Valid:', isValid ? '✅' : '❌')
-
-    if (Object.keys(config).length > 0) {
-      console.table(config)
-    }
-
-    if (warnings.length > 0) {
-      console.warn('Warnings:', warnings)
-    }
-
-    if (errors.length > 0) {
-      console.error('Errors:', errors)
-    }
-
-    console.groupEnd()
-  }
-
-  if (!isValid && import.meta.env.PROD) {
-    throw new Error(`Environment validation failed: ${errors.join(', ')}`)
-  }
-}
-
-export function getApiBaseUrl(): string | undefined {
-  return import.meta.env.VITE_API_BASE_URL
-}
-
-export function isUsingMockApi(): boolean {
-  return import.meta.env.DEV && !import.meta.env.VITE_API_BASE_URL && !isSupabaseConfigured()
+  console.group('Environment Validation')
+  console.log('Mode:', import.meta.env.MODE)
+  console.log('Valid:', isValid ? 'OK' : 'Gagal')
+  if (Object.keys(config).length > 0) console.table(config)
+  if (warnings.length > 0) console.warn('Warnings:', warnings)
+  if (errors.length > 0) console.error('Errors:', errors)
+  console.groupEnd()
 }
 
 export const env = {
   validate: validateEnvironment,
   log: logEnvironmentStatus,
   getApiBaseUrl,
-  getSupabaseConfig,
-  isSupabaseConfigured,
-  isUsingMockApi,
 }

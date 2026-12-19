@@ -21,32 +21,7 @@ begin
 end;
 $$;
 
-create or replace function public.is_admin()
-returns boolean
-language sql
-security definer
-set search_path = public
-stable
-as $$
-  select exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role = 'admin'
-  );
-$$;
-
--- Disiapkan untuk aktivasi operator kelak (D-08: MVP admin-only).
-create or replace function public.is_operator_or_admin()
-returns boolean
-language sql
-security definer
-set search_path = public
-stable
-as $$
-  select exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid() and p.role in ('admin', 'operator')
-  );
-$$;
+-- (is_admin / is_operator_or_admin dibuat setelah tabel profiles)
 
 -- ---------------------------------------------------------------------------
 -- profiles
@@ -85,6 +60,33 @@ begin
   );
   return new;
 end;
+$$;
+
+-- Fungsi is_admin & is_operator_or_admin (dipindah setelah tabel profiles dibuat)
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role = 'admin'
+  );
+$$;
+
+create or replace function public.is_operator_or_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid() and p.role in ('admin', 'operator')
+  );
 $$;
 
 create trigger on_auth_user_created

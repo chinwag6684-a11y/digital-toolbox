@@ -1,0 +1,101 @@
+.ebook-order-panel {
+  /* Dialog sudah menjadi kartu; panel di dalamnya tanpa kotak ganda. */
+  margin-top: 0.25rem;
+  min-width: 0;
+}
+
+.ebook-order-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0 1.25rem;
+}
+
+.ebook-order-step-tab {
+  padding: 0.55rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--border, #ddd);
+  background: transparent;
+  cursor: pointer;
+  font: inherit;
+  min-height: 44px;
+}
+
+.ebook-order-step-tab.active {
+  background: var(--primary, #2563eb);
+  color: #fff;
+  border-color: transparent;
+}
+
+.ebook-order-step-tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ebook-order-step-tab:focus-visible {
+  outline: 3px solid var(--focus, #93c5fd);
+  outline-offset: 2px;
+}
+
+.ebook-order-methods {
+  border: 0;
+  margin: 1rem 0;
+  padding: 0;
+}
+
+.ebook-order-method-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.ebook-order-method {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+  padding: 0.7rem;
+  border: 1px solid var(--border, #ddd);
+  border-radius: 10px;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+.ebook-order-method:has(input:checked) {
+  border-color: var(--primary, #2563eb);
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 1px;
+}
+
+.ebook-order-method:has(input:disabled) {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ebook-order-method small {
+  display: block;
+  margin-top: 0.15rem;
+}
+
+.ebook-order-token {
+  word-break: break-all;
+  font-size: 0.85em;
+}
+
+.ebook-order-download {
+  display: inline-block;
+  margin-top: 0.4rem;
+  text-decoration: none;
+}
+
+@media (max-width: 480px) {
+  .ebook-order-method-list {
+    grid-template-columns: 1fr;
+  }
+
+  .ebook-order-step-tab {
+    flex: 1 1 100%;
+    text-align: center;
+  }
+}
+

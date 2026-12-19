@@ -15,11 +15,6 @@
   pointer-events: none;
 }
 
-.skeleton-image {
-  height: 168px;
-  border-radius: 1.25rem 1.25rem 0 0;
-}
-
 .skeleton-content {
   min-height: 250px;
   padding: 1.25rem;
@@ -282,15 +277,8 @@
     grid-template-columns: 1fr;
   }
 
-  .skeleton-image {
-    height: 100%;
-    min-height: 190px;
-    border-radius: 1.25rem 0 0 1.25rem;
-  }
-
   .skeleton-card {
-    display: grid;
-    grid-template-columns: 112px minmax(0, 1fr);
+    display: block;
   }
 
   .skeleton-content {
@@ -324,12 +312,8 @@
 }
 
 @media (max-width: 390px) {
-  .skeleton-image {
-    min-height: 160px;
-  }
-
   .skeleton-card {
-    grid-template-columns: 80px minmax(0, 1fr);
+    display: block;
   }
 
   .skeleton-content {

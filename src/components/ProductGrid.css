@@ -1,7 +1,7 @@
 .product-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.25rem;
+  gap: 0.875rem;
 }
 
 .empty-state {
@@ -28,14 +28,15 @@
 
 @media (max-width: 1024px) {
   .product-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.875rem;
   }
 }
 
-@media (max-width: 640px) {
+@media (max-width: 768px) {
   .product-grid {
-    grid-template-columns: 1fr;
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
   }
 
   .empty-state {
@@ -51,9 +52,10 @@
   }
 }
 
-@media (max-width: 390px) {
+@media (max-width: 414px) {
   .product-grid {
-    gap: 0.75rem;
+    grid-template-columns: 1fr;
+    gap: 0.6rem;
   }
 
   .empty-state {

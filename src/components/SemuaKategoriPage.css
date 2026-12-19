@@ -1,0 +1,131 @@
+/* ==========================================================================
+   SemuaKategoriPage — Halaman Semua Kategori
+   ========================================================================== */
+
+.semua-kategori-page {
+  padding: 1.5rem 0 3rem;
+  background: var(--page-bg);
+}
+
+.semua-kategori-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: var(--font-size-sm);
+  color: var(--text-light);
+  margin-bottom: 1rem;
+}
+
+.breadcrumb-link {
+  color: var(--text-light);
+  text-decoration: none;
+}
+
+.breadcrumb-link:hover {
+  color: var(--accent);
+}
+
+.breadcrumb-separator {
+  margin: 0 0.25rem;
+}
+
+.breadcrumb-current {
+  color: var(--text-h);
+  font-weight: 600;
+}
+
+.semua-kategori-title {
+  font-size: var(--font-size-2xl);
+  font-weight: 800;
+  color: var(--text-h);
+  margin-bottom: 0.35rem;
+  letter-spacing: -0.02em;
+}
+
+.semua-kategori-subtitle {
+  font-size: var(--font-size-lg);
+  color: var(--text);
+  margin-bottom: 1.5rem;
+  max-width: 600px;
+}
+
+.semua-kategori-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+@media (max-width: 1024px) {
+  .semua-kategori-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .semua-kategori-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 640px) {
+  .semua-kategori-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.semua-kategori-card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  transition: box-shadow var(--transition-fast);
+}
+
+.semua-kategori-card:hover {
+  box-shadow: var(--shadow-card-hover);
+}
+
+.semua-kategori-card-link {
+  display: contents;
+  text-decoration: none;
+  color: inherit;
+}
+
+.semua-kategori-icon {
+  font-size: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  background: var(--accent-bg);
+}
+
+.semua-kategori-content {
+  padding: 1rem;
+}
+
+.semua-kategori-name {
+  font-size: var(--font-size-lg);
+  font-weight: 800;
+  color: var(--text-h);
+  margin: 0 0 0.5rem;
+}
+
+.semua-kategori-desc {
+  font-size: var(--font-size-sm);
+  color: var(--text);
+  line-height: 1.5;
+  margin-bottom: 0.75rem;
+}
+
+.semua-kategori-count {
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .semua-kategori-card {
+    transition-duration: 0.01ms;
+  }
+}

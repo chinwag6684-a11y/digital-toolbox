@@ -39,7 +39,7 @@ export function AdminLogin() {
       <div className="admin-login-card">
         <div className="admin-login-head">
           <span className="admin-login-icon" aria-hidden="true">🧰</span>
-          <h1 className="admin-login-title">Admin Digital Toolbox</h1>
+          <h1 className="admin-login-title">Admin DigitalBox</h1>
           <p className="admin-login-subtitle">Masuk untuk mengelola katalog dan permintaan.</p>
         </div>
 

@@ -1,20 +1,7 @@
 import type { ApiResponse } from '../api/client'
 
-/**
- * IMP-09 — workflow permintaan (inquiry) admin.
- *
- * Kontrak data mengikuti docs/DATABASE_SPECIFICATION.md §2.5–§2.6 dan
- * docs/API_CONTRACT.md §2.3. Semua waktu disimpan/dipertukarkan sebagai ISO
- * UTC; tampilan memakai `formatJakartaDateTime` (D-10).
- */
-
 export const INQUIRY_STATUSES = [
-  'new',
-  'contacted',
-  'qualified',
-  'proposal_sent',
-  'won',
-  'lost',
+  'new', 'contacted', 'qualified', 'proposal_sent', 'won', 'lost',
 ] as const
 
 export type InquiryStatus = (typeof INQUIRY_STATUSES)[number]
@@ -57,7 +44,6 @@ export interface InquiryEvent {
 export interface InquiryUpdateInput {
   status?: InquiryStatus
   note?: string
-  /** `undefined` = tidak diubah, `null` = lepaskan, string = id admin. */
   assigned_to?: string | null
 }
 
@@ -78,13 +64,7 @@ export function getInquiryStatusCounts(
   inquiries: readonly AdminInquiry[],
 ): Record<InquiryStatus | 'all', number> {
   const counts: Record<InquiryStatus | 'all', number> = {
-    all: inquiries.length,
-    new: 0,
-    contacted: 0,
-    qualified: 0,
-    proposal_sent: 0,
-    won: 0,
-    lost: 0,
+    all: inquiries.length, new: 0, contacted: 0, qualified: 0, proposal_sent: 0, won: 0, lost: 0,
   }
   for (const inquiry of inquiries) {
     counts[inquiry.status] += 1
@@ -110,124 +90,55 @@ export function filterAdminInquiries(
   })
 }
 
-const SUPABASE_INQUIRY_SELECT = [
-  'id',
-  'reference_code',
-  'product_id',
-  'plan_id',
-  'contact_name',
-  'business_name',
-  'email',
-  'phone',
-  'message',
-  'status',
-  'assigned_to',
-  'created_at',
-  'updated_at',
-].join(',')
-
-const SUPABASE_EVENT_SELECT = [
-  'id',
-  'inquiry_id',
-  'actor_id',
-  'old_status',
-  'new_status',
-  'note',
-  'created_at',
-].join(',')
-
-interface SupabaseInquiryRow {
-  id: string
-  reference_code: string
-  product_id: string | null
-  plan_id: string | null
-  contact_name: string
-  business_name: string | null
-  email: string
-  phone: string | null
-  message: string
-  status: string
-  assigned_to: string | null
-  created_at: string
-  updated_at: string
-}
-
-interface SupabaseInquiryEventRow {
-  id: string
-  inquiry_id: string
-  actor_id: string | null
-  old_status: string | null
-  new_status: string
-  note: string | null
-  created_at: string
-}
-
-async function loadClient() {
-  const { getSupabaseClient } = await import('../supabase/client')
-  const client = getSupabaseClient()
-  if (!client) throw new Error('Supabase belum dikonfigurasi.')
-  return client
-}
-
-function mapInquiryRow(row: SupabaseInquiryRow): AdminInquiry {
+function mapInquiryRow(row: any): AdminInquiry {
   return {
-    ...row,
+    id: row.id,
+    reference_code: row.reference_code,
+    product_id: row.product_id,
+    plan_id: row.plan_id,
+    contact_name: row.contact_name,
+    business_name: row.business_name,
+    email: row.email,
+    phone: row.phone,
+    message: row.message,
     status: isInquiryStatus(row.status) ? row.status : 'new',
+    assigned_to: row.assigned_to,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
   }
 }
 
-function mapEventRow(row: SupabaseInquiryEventRow): InquiryEvent {
+function mapEventRow(row: any): InquiryEvent {
   return {
-    ...row,
+    id: row.id,
+    inquiry_id: row.inquiry_id,
+    actor_id: row.actor_id,
     old_status: isInquiryStatus(row.old_status) ? row.old_status : null,
     new_status: isInquiryStatus(row.new_status) ? row.new_status : 'new',
+    note: row.note,
+    created_at: row.created_at,
   }
 }
 
 /**
- * Daftar seluruh permintaan (semua status). RLS admin adalah otorisasi
- * sebenarnya; UI hanya memfilter tampilan.
+ * Daftar seluruh permintaan (semua status).
  */
 export async function listAdminInquiries(): Promise<ApiResponse<AdminInquiry[]>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase
-    .from('inquiries')
-    .select(SUPABASE_INQUIRY_SELECT)
-    .order('created_at', { ascending: false })
-
-  if (error) {
-    throw new Error('Daftar permintaan belum dapat dimuat. Coba lagi sebentar lagi.')
-  }
-
-  const inquiries = ((data ?? []) as unknown as SupabaseInquiryRow[]).map(mapInquiryRow)
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.listInquiries()
+  const inquiries = (response.data as any[]).map(mapInquiryRow)
   return { data: inquiries }
 }
 
-/** Riwayat event (append-only) untuk satu permintaan. */
 export async function listAdminInquiryEvents(
   inquiryId: string,
 ): Promise<ApiResponse<InquiryEvent[]>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase
-    .from('inquiry_events')
-    .select(SUPABASE_EVENT_SELECT)
-    .eq('inquiry_id', inquiryId)
-    .order('created_at', { ascending: true })
-
-  if (error) {
-    throw new Error('Riwayat permintaan belum dapat dimuat. Coba lagi sebentar lagi.')
-  }
-
-  const events = ((data ?? []) as unknown as SupabaseInquiryEventRow[]).map(mapEventRow)
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.listInquiryEvents(inquiryId)
+  const events = (response.data as any[]).map(mapEventRow)
   return { data: events }
 }
 
-/**
- * Ubah status, catatan, dan/atau penugasan dalam satu RPC atomik
- * (`admin_update_inquiry`, migration 0005). Trigger database mencatat
- * inquiry_events beserta catatan, sehingga aplikasi tidak menulis langsung
- * ke tabel event (append-only).
- */
 export async function updateAdminInquiry(
   id: string,
   input: InquiryUpdateInput,
@@ -239,22 +150,12 @@ export async function updateAdminInquiry(
     throw new Error('Tidak ada perubahan yang dipilih.')
   }
 
-  const supabase = await loadClient()
-  const { data, error } = await supabase.rpc('admin_update_inquiry', {
-    p_inquiry_id: id,
-    p_status: input.status ?? null,
-    p_note: note,
-    p_assign_to: typeof input.assigned_to === 'string' ? input.assigned_to : null,
-    p_clear_assignee: input.assigned_to === null,
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.updateInquiry(id, {
+    status: input.status,
+    note: note ?? undefined,
+    assigned_to: input.assigned_to,
   })
-
-  if (error) {
-    throw new Error('Perubahan permintaan belum bisa disimpan. Coba lagi sebentar lagi.')
-  }
-
-  const row = (Array.isArray(data) ? data[0] : data) as unknown as SupabaseInquiryRow | null
-  if (!row) {
-    throw new Error('Perubahan tersimpan tetapi detailnya belum dapat dibaca ulang.')
-  }
+  const row = response.data as any
   return { data: mapInquiryRow(row) }
 }

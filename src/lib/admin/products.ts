@@ -2,14 +2,26 @@ import type { ApiResponse } from '../api/client'
 import type {
   BillingType,
   EbookDetails,
+  FulfillmentType,
   Product,
+  ProductKind,
+  SalesModel,
   UndanganDesainDetails,
   WebsiteDetails,
 } from '../../data/products'
-import { mapSupabaseProductRow, type SupabaseProductRow } from '../catalog/catalog'
 
 export type AdminProductStatus = 'draft' | 'published' | 'archived'
-export type AdminProductType = 'saas' | 'web_app' | 'template' | 'service'
+export type AdminProductType = ProductKind | 'saas' | 'web_app' | 'template'
+
+const LEGACY_PRODUCT_TYPE_MAP: Record<string, ProductKind> = {
+  saas: 'subscription',
+  web_app: 'digital',
+  template: 'digital',
+}
+
+export function toDbProductType(value: AdminProductType): ProductKind {
+  return LEGACY_PRODUCT_TYPE_MAP[value] ?? (value as ProductKind)
+}
 
 export interface AdminProductPlanInput {
   name: string
@@ -27,14 +39,16 @@ export interface AdminProductInput {
   description: string
   status: AdminProductStatus
   featured: boolean
+  salesModel?: SalesModel | null
+  fulfillmentType?: FulfillmentType | null
+  sku?: string | null
   targetIndustries: string[]
   plans: AdminProductPlanInput[]
-  /** Detail khusus ebook; wajib null untuk kategori selain Ebook. */
   ebookDetails: EbookDetails | null
-  /** Konfigurasi khusus undangan/desain; wajib null untuk kategori selain Undangan & Desain. */
   undanganDesainDetails: UndanganDesainDetails | null
-  /** Konfigurasi khusus website; wajib null untuk kategori selain Website. */
   websiteDetails: WebsiteDetails | null
+  gallery?: string[]
+  previewImages?: string[]
 }
 
 export interface AdminCategory {
@@ -53,58 +67,61 @@ export interface AdminCategoryInput {
   sortOrder: number
 }
 
-const ADMIN_PRODUCT_SELECT = [
-  'id',
-  'name',
-  'slug',
-  'short_description',
-  'description',
-  'product_type',
-  'target_industries',
-  'featured',
-  'ebook_details',
-  'undangan_desain_details',
-  'website_details',
-  'published_at',
-  'status',
-  'category_id',
-  'categories(id,name,slug,is_active)',
-  'product_plans(id,name,billing_type,price_amount,currency_code,features,is_active)',
-].join(',')
+function mapAdminProduct(row: any): Product | null {
+  const plans: any[] = row.plans ?? []
+  const priced = plans.filter((pl) => pl.billingType !== 'custom_quote' && pl.priceAmount !== null)
+  const lowestPrice = priced.length > 0 ? Math.min(...priced.map((pl) => pl.priceAmount as number)) : 0
+  const hasCustomQuote = plans.some((pl) => pl.billingType === 'custom_quote')
 
-async function loadClient() {
-  const { getSupabaseClient } = await import('../supabase/client')
-  const client = getSupabaseClient()
-  if (!client) throw new Error('Supabase belum dikonfigurasi.')
-  return client
-}
-
-function mapAdminProduct(row: SupabaseProductRow): Product | null {
-  const mapped = mapSupabaseProductRow(row)
-  if (!mapped) return null
-  const status = row.status === 'draft' || row.status === 'archived' ? row.status : 'published'
-  return { ...mapped, status, isActive: status === 'published' }
+  return {
+    id: row.id,
+    slug: row.slug,
+    name: row.name,
+    category: row.category ?? 'all',
+    categoryName: row.categoryName,
+    price: lowestPrice,
+    priceLabel: priced.length > 0 ? `Mulai ${(row as any).priceLabel ?? lowestPrice.toLocaleString('id-ID', { style: 'currency', currency: 'IDR' })}` : hasCustomQuote ? 'Konsultasi harga' : 'Hubungi kami',
+    image: row.image ?? '📦',
+    shortDescription: row.shortDescription,
+    longDescription: row.longDescription,
+    isDemo: false,
+    isActive: row.status === 'published',
+    status: row.status,
+    featured: row.featured,
+    requiresConsultation: hasCustomQuote,
+    orderFlow: row.orderFlow ?? 'analysis-consultation',
+    targetAudience: row.targetAudience ?? 'Bisnis yang membutuhkan solusi ini',
+    deliverables: row.deliverables ?? [],
+    estimatedDays: row.estimatedDays ?? 0,
+    estimatedText: row.estimatedText ?? 'Sesuai kesepakatan',
+    requirements: row.requirements ?? [],
+    revisionPolicy: row.revisionPolicy ?? 'Kebijakan revisi disepakati saat konsultasi.',
+    deliveryMethod: row.deliveryMethod ?? 'Detail penyerahan disepakati saat konsultasi.',
+    tags: row.tags ?? [],
+    plans: plans.map((pl: any) => ({
+      id: pl.id,
+      name: pl.name,
+      billingType: pl.billingType,
+      priceAmount: pl.priceAmount,
+      currencyCode: pl.currencyCode,
+      features: pl.features,
+    })),
+    productKind: row.productKind,
+    salesModel: row.salesModel,
+    fulfillmentType: row.fulfillmentType,
+    sku: row.sku,
+    gallery: row.gallery ?? [],
+    previewImages: row.previewImages ?? [],
+  }
 }
 
 /**
- * Daftar produk untuk admin (semua status). RLS admin yang menjadi
- * otorisasi sebenarnya; UI hanya memfilter tampilan.
+ * Daftar produk untuk admin (semua status).
  */
 export async function listAdminProducts(): Promise<ApiResponse<Product[]>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase
-    .from('products')
-    .select(ADMIN_PRODUCT_SELECT)
-    .order('updated_at', { ascending: false })
-
-  if (error) {
-    throw new Error('Daftar produk belum dapat dimuat. Coba lagi sebentar lagi.')
-  }
-
-  const products = ((data ?? []) as unknown as SupabaseProductRow[])
-    .map(mapAdminProduct)
-    .filter((product): product is Product => product !== null)
-
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.listProducts()
+  const products = (response.data as any[]).map(mapAdminProduct).filter((p): p is Product => p !== null)
   return { data: products }
 }
 
@@ -112,19 +129,9 @@ export async function setAdminProductStatus(
   id: string,
   status: 'draft' | 'published' | 'archived',
 ): Promise<ApiResponse<Product>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase
-    .from('products')
-    .update({ status })
-    .eq('id', id)
-    .select(ADMIN_PRODUCT_SELECT)
-    .single()
-
-  if (error || !data) {
-    throw new Error('Status produk belum bisa disimpan. Coba lagi sebentar lagi.')
-  }
-
-  const product = mapAdminProduct(data as unknown as SupabaseProductRow)
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.setProductActive(id, status === 'published')
+  const product = mapAdminProduct(response.data as any)
   if (!product) {
     throw new Error('Produk tersimpan tetapi detailnya belum dapat dibaca ulang.')
   }
@@ -135,138 +142,81 @@ function toProductRow(input: AdminProductInput) {
   return {
     name: input.name.trim(),
     slug: input.slug.trim(),
-    category_id: input.categoryValue,
-    product_type: input.productType,
-    short_description: input.shortDescription.trim(),
+    categoryValue: input.categoryValue,
+    productType: toDbProductType(input.productType),
+    salesModel: input.salesModel ?? null,
+    fulfillmentType: input.fulfillmentType ?? null,
+    sku: input.sku?.trim() ? input.sku.trim() : null,
+    shortDescription: input.shortDescription.trim(),
     description: input.description.trim(),
     status: input.status,
     featured: input.featured,
-    ebook_details: input.ebookDetails,
-    undangan_desain_details: input.undanganDesainDetails,
-    website_details: input.websiteDetails,
-    target_industries: input.targetIndustries,
+    ebookDetails: input.ebookDetails,
+    undanganDesainDetails: input.undanganDesainDetails,
+    websiteDetails: input.websiteDetails,
+    targetIndustries: input.targetIndustries,
+    gallery: input.gallery?.map((url) => url.trim()).filter(Boolean) ?? [],
+    previewImages: input.previewImages?.map((url) => url.trim()).filter(Boolean) ?? [],
+    plans: input.plans.map((plan) => ({
+      name: plan.name.trim(),
+      billingType: plan.billingType,
+      priceAmount: plan.billingType === 'custom_quote' ? null : plan.priceAmount,
+      features: plan.features,
+    })),
   }
-}
-
-function toPlanRows(productId: string, plans: AdminProductPlanInput[]) {
-  return plans.map((plan) => ({
-    product_id: productId,
-    name: plan.name.trim(),
-    billing_type: plan.billingType,
-    price_amount: plan.billingType === 'custom_quote' ? null : plan.priceAmount,
-    currency_code: 'IDR',
-    features: plan.features,
-    is_active: true,
-  }))
-}
-
-async function reloadAdminProduct(supabase: Awaited<ReturnType<typeof loadClient>>, id: string): Promise<Product> {
-  const { data, error } = await supabase.from('products').select(ADMIN_PRODUCT_SELECT).eq('id', id).single()
-  if (error || !data) throw new Error('Produk tersimpan tetapi detailnya belum dapat dibaca ulang.')
-  const product = mapAdminProduct(data as unknown as SupabaseProductRow)
-  if (!product) throw new Error('Produk tersimpan tetapi detailnya belum dapat dibaca ulang.')
-  return product
 }
 
 export async function createAdminProduct(input: AdminProductInput): Promise<ApiResponse<Product>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase.from('products').insert(toProductRow(input)).select('id').single()
-  if (error || !data) {
-    throw new Error(
-      error?.code === '23505'
-        ? 'Slug sudah dipakai produk lain. Gunakan slug yang berbeda.'
-        : 'Produk belum bisa dibuat. Periksa isian lalu coba lagi.',
-    )
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.createProduct(toProductRow(input))
+  const product = mapAdminProduct(response.data as any)
+  if (!product) {
+    throw new Error('Produk tersimpan tetapi detailnya belum dapat dibaca ulang.')
   }
-
-  if (input.plans.length > 0) {
-    const { error: planError } = await supabase.from('product_plans').insert(toPlanRows(data.id, input.plans))
-    if (planError) throw new Error('Produk dibuat, tetapi paketnya belum bisa disimpan. Ubah produk lagi untuk melengkapi paket.')
-  }
-
-  return { data: await reloadAdminProduct(supabase, data.id) }
+  return { data: product }
 }
 
 export async function updateAdminProduct(id: string, input: AdminProductInput): Promise<ApiResponse<Product>> {
-  const supabase = await loadClient()
-  const { error } = await supabase.from('products').update(toProductRow(input)).eq('id', id)
-  if (error) {
-    throw new Error(
-      error.code === '23505'
-        ? 'Slug sudah dipakai produk lain. Gunakan slug yang berbeda.'
-        : 'Produk belum bisa disimpan. Periksa isian lalu coba lagi.',
-    )
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.updateProduct(id, toProductRow(input))
+  const product = mapAdminProduct(response.data as any)
+  if (!product) {
+    throw new Error('Produk tersimpan tetapi detailnya belum dapat dibaca ulang.')
   }
-
-  const { error: deleteError } = await supabase.from('product_plans').delete().eq('product_id', id)
-  if (deleteError) throw new Error('Produk tersimpan, tetapi paket lama belum bisa diganti. Coba simpan lagi.')
-
-  if (input.plans.length > 0) {
-    const { error: planError } = await supabase.from('product_plans').insert(toPlanRows(id, input.plans))
-    if (planError) throw new Error('Produk tersimpan, tetapi paket barunya belum bisa disimpan. Coba simpan lagi.')
-  }
-
-  return { data: await reloadAdminProduct(supabase, id) }
+  return { data: product }
 }
 
 export async function listAdminCategories(): Promise<ApiResponse<AdminCategory[]>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase
-    .from('categories')
-    .select('id,name,slug,description,is_active,sort_order')
-    .order('sort_order', { ascending: true })
-
-  if (error) throw new Error('Kategori belum dapat dimuat. Coba lagi sebentar lagi.')
-
-  const categories = ((data ?? []) as Array<{
-    id: string
-    name: string
-    slug: string
-    description: string | null
-    is_active: boolean
-    sort_order: number
-  }>).map((row) => ({
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.listCategories()
+  const categories = (response.data as any[]).map((row) => ({
     id: row.id,
     name: row.name,
     slug: row.slug,
     description: row.description,
-    isActive: row.is_active,
-    sortOrder: row.sort_order,
+    isActive: row.isActive,
+    sortOrder: row.sortOrder,
   }))
-
   return { data: categories }
 }
 
 export async function createAdminCategory(input: AdminCategoryInput): Promise<ApiResponse<AdminCategory>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase
-    .from('categories')
-    .insert({
-      name: input.name.trim(),
-      slug: input.slug.trim(),
-      description: input.description,
-      sort_order: input.sortOrder,
-      is_active: true,
-    })
-    .select('id,name,slug,description,is_active,sort_order')
-    .single()
-
-  if (error || !data) {
-    throw new Error(
-      error?.code === '23505'
-        ? 'Slug kategori sudah dipakai. Gunakan slug yang berbeda.'
-        : 'Kategori belum bisa dibuat. Periksa isian lalu coba lagi.',
-    )
-  }
-
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.createCategory({
+    name: input.name.trim(),
+    slug: input.slug.trim(),
+    description: input.description,
+    sortOrder: input.sortOrder,
+  })
+  const row = response.data as any
   return {
     data: {
-      id: data.id,
-      name: data.name,
-      slug: data.slug,
-      description: data.description,
-      isActive: data.is_active,
-      sortOrder: data.sort_order,
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      description: row.description,
+      isActive: row.isActive,
+      sortOrder: row.sortOrder,
     },
   }
 }
@@ -275,24 +225,17 @@ export async function setAdminCategoryActive(
   id: string,
   isActive: boolean,
 ): Promise<ApiResponse<AdminCategory>> {
-  const supabase = await loadClient()
-  const { data, error } = await supabase
-    .from('categories')
-    .update({ is_active: isActive })
-    .eq('id', id)
-    .select('id,name,slug,description,is_active,sort_order')
-    .single()
-
-  if (error || !data) throw new Error('Status kategori belum bisa disimpan. Coba lagi sebentar lagi.')
-
+  const { adminApi } = await import('../api/client')
+  const response = await adminApi.setCategoryActive(id, isActive)
+  const row = response.data as any
   return {
     data: {
-      id: data.id,
-      name: data.name,
-      slug: data.slug,
-      description: data.description,
-      isActive: data.is_active,
-      sortOrder: data.sort_order,
+      id: row.id,
+      name: row.name,
+      slug: row.slug,
+      description: row.description,
+      isActive: row.isActive,
+      sortOrder: row.sortOrder,
     },
   }
 }

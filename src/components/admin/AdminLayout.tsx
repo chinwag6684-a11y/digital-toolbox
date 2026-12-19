@@ -16,14 +16,14 @@ export function AdminLayout() {
       {mode === 'demo' && (
         <div className="admin-demo-banner admin-demo-banner-top" role="note">
           <strong>MODE DEMO (MSW)</strong> — data contoh untuk development. Bukan backend/database
-          nyata. Integrasi Supabase diuji setelah project tersedia.
+          nyata. Backend produksi memakai Cloudflare Worker + D1.
         </div>
       )}
 
       <header className="admin-topbar">
         <div className="admin-topbar-inner">
           <Link to="/admin" className="admin-brand">
-            <span aria-hidden="true">🧰</span> Admin Toolbox
+            <span aria-hidden="true">🧰</span> Admin DigitalBox
           </Link>
           <nav className="admin-nav" aria-label="Navigasi admin">
             <NavLink
@@ -46,10 +46,22 @@ export function AdminLayout() {
               Kategori
             </NavLink>
             <NavLink
-              to="/admin/inquiry"
+              to="/admin/orderan"
               className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`}
             >
-              Permintaan
+              Orderan
+            </NavLink>
+            <NavLink
+              to="/admin/template-form"
+              className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`}
+            >
+              Template &amp; Harga
+            </NavLink>
+            <NavLink
+              to="/admin/pengaturan"
+              className={({ isActive }) => `admin-nav-link${isActive ? ' active' : ''}`}
+            >
+              Pengaturan
             </NavLink>
             <Link to="/" className="admin-nav-link">
               Beranda

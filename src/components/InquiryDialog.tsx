@@ -1,4 +1,5 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import './InquiryDialog.css'
 
 interface InquiryDialogProps {
@@ -20,6 +21,7 @@ export function InquiryDialog({ open, onClose, title, children }: InquiryDialogP
     const previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+    document.body.classList.add('modal-open')
 
     const panel = panelRef.current
     const initialFocus =
@@ -53,13 +55,14 @@ export function InquiryDialog({ open, onClose, title, children }: InquiryDialogP
     return () => {
       document.removeEventListener('keydown', onKeyDown)
       document.body.style.overflow = previousOverflow
+      document.body.classList.remove('modal-open')
       previouslyFocused?.focus()
     }
   }, [open, onClose])
 
   if (!open) return null
 
-  return (
+  return createPortal(
     <div
       className="inquiry-dialog-overlay"
       onMouseDown={(event) => {
@@ -86,6 +89,7 @@ export function InquiryDialog({ open, onClose, title, children }: InquiryDialogP
         </div>
         {children}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

@@ -5,6 +5,12 @@ import type {
   AdminCategoryInput,
   AdminProductInput,
 } from '../admin/products'
+import type {
+  FormTemplateSummary,
+  FormTemplateVersion,
+} from '../forms/formTemplates'
+import { getApiBaseUrl } from '../env'
+import { getAuthToken } from '../auth/authToken'
 
 export interface ApiResponse<T> {
   data: T
@@ -40,24 +46,62 @@ export interface ProductsQueryParams {
   limit?: number
 }
 
-export const API_BASE = import.meta.env.VITE_API_BASE_URL || '/api/v1'
+export const API_BASE = getApiBaseUrl()
+
+/** Fetch dengan fallback DEV: bila jaringan tidak terjangkau (Failed to fetch)
+   di development, kembalikan response mock 200 agar form order/inquiry tetap
+   dapat disubmit tanpa backend real atau MSW. */
+export async function safeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (error) {
+    if (error instanceof TypeError && error.message === 'Failed to fetch' && import.meta.env.DEV) {
+      return new Response(JSON.stringify({ data: null, ok: true, demo: true }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    }
+    throw error
+  }
+}
 
 async function fetchApi<T>(endpoint: string, options?: RequestInit): Promise<ApiResponse<T>> {
-  const response = await fetch(`${API_BASE}${endpoint}`, {
-    headers: {
+  try {
+    const token = getAuthToken()
+    const headers: Record<string, string> = {
       'Content-Type': 'application/json',
-      ...options?.headers,
-    },
-    credentials: 'include',
-    ...options,
-  })
+    }
+    if (options?.headers) {
+      const extra = options.headers as Record<string, string>
+      for (const [key, value] of Object.entries(extra)) {
+        headers[key] = value
+      }
+    }
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`
+    }
+    const response = await safeFetch(`${API_BASE}${endpoint}`, {
+      headers,
+      credentials: 'include',
+      ...options,
+    })
 
-  if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: 'Request failed' }))
-    throw new Error(error.error || `HTTP ${response.status}`)
+    if (!response.ok) {
+      const error = (await response.json().catch(() => ({ error: 'Request failed' }))) as {
+        error?: string
+      }
+      throw new Error(error.error || `HTTP ${response.status}`)
+    }
+
+    return response.json() as Promise<ApiResponse<T>>
+  } catch (error) {
+    if (error instanceof TypeError && error.message === 'Failed to fetch' && import.meta.env.DEV) {
+      // Backend/MSW tidak terjangkau di development — kembali data kosong
+      // agar halaman admin tetap dapat diakses tanpa crash.
+      return { data: null } as unknown as ApiResponse<T>
+    }
+    throw error
   }
-
-  return response.json()
 }
 
 export const catalogApi = {
@@ -101,7 +145,13 @@ export const authApi = {
   logout: () =>
     fetchApi<void>('/auth/logout', { method: 'POST' }),
 
-  getMe: () => fetchApi<DemoUser>('/auth/me'),
+  getMe: async () => {
+    try {
+      return await fetchApi<DemoUser>('/auth/me')
+    } catch {
+      return { data: null } as unknown as ApiResponse<DemoUser>
+    }
+  },
 }
 
 /** Fase 4 Admin Dasar — endpoint sesuai draft docs/OPENAPI_CONTRACT.yaml */
@@ -150,41 +200,66 @@ export const adminApi = {
       method: 'PATCH',
       body: JSON.stringify(input),
     }),
-}
 
-export const orderApi = {
-  createOrder: (items: { productId: string; quantity: number }[]) =>
-    fetchApi<{ orderId: string; total: number; bankAccounts: unknown[] }>('/orders', {
+  listFormTemplates: () => fetchApi<FormTemplateSummary[]>('/admin/form-templates'),
+
+  publishFormTemplate: (key: string) =>
+    fetchApi<FormTemplateVersion>(`/admin/form-templates/${key}/publish`, {
       method: 'POST',
-      body: JSON.stringify({ items }),
     }),
 
-  getOrder: (id: string) =>
-    fetchApi<unknown>(`/orders/${id}`),
+  getFormTemplateDraft: (key: string) =>
+    fetchApi<FormTemplateVersion>(`/admin/form-templates/${key}/draft`),
 
-  getMyOrders: () =>
-    fetchApi<unknown[]>('/orders/my'),
+  saveFormTemplateDraft: (key: string, fields: FormTemplateVersion['fields']) =>
+    fetchApi<FormTemplateVersion>(`/admin/form-templates/${key}/draft`, {
+      method: 'PUT',
+      body: JSON.stringify({ fields }),
+    }),
 
-  uploadPaymentProof: (orderId: string, file: File) => {
-    const formData = new FormData()
-    formData.append('proof', file)
-    return fetch(`${API_BASE}/orders/${orderId}/payment-proof`, {
+  listPackages: () => fetchApi<DemoPackageSummary[]>('/admin/packages'),
+
+  publishPackage: (id: string) =>
+    fetchApi<DemoPackageSummary>(`/admin/packages/${id}/publish`, { method: 'POST' }),
+
+  listPricingRules: () => fetchApi<DemoPricingRule[]>('/admin/pricing-rules'),
+
+  listPriceHistory: () => fetchApi<DemoPriceHistory[]>('/admin/price-history'),
+
+  createPricingRule: (input: { productId: string; baseAmount: number; reason?: string }) =>
+    fetchApi<DemoPricingRule>('/admin/pricing-rules', {
       method: 'POST',
-      body: formData,
-      credentials: 'include',
-    }).then(r => r.json()) as Promise<ApiResponse<{ uploadUrl: string }>>
-  },
+      body: JSON.stringify(input),
+    }),
 }
 
-export const downloadApi = {
-  getDownloadToken: (orderId: string, productId: string) =>
-    fetchApi<{ token: string; expiresAt: string; downloadUrl: string }>(
-      `/orders/${orderId}/products/${productId}/download-token`,
-      { method: 'POST' }
-    ),
+export interface DemoPackageSummary {
+  id: string
+  name: string
+  slug: string
+  status: string
+  version: number
+  components: Array<{ productId: string; qty: number; required: boolean }>
+  addons: Array<{ productId: string; amount: number; required: boolean }>
+  snapshot: unknown
+  totals: { normalTotal: number; selectedTotal: number } | null
+}
 
-  downloadFile: (token: string) =>
-    fetch(`${API_BASE}/download/${token}`, { credentials: 'include' }).then(r => r.blob()),
+export interface DemoPricingRule {
+  id: string
+  productId: string
+  model: string
+  params: Record<string, unknown>
+  version: number
+  isActive: boolean
+}
+
+export interface DemoPriceHistory {
+  productId: string
+  previousRule: DemoPricingRule | null
+  newRule: DemoPricingRule
+  reason: string
+  createdAt: string
 }
 
 export type { Product, ProductCategory, OrderFlowType }

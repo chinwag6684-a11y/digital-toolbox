@@ -2,7 +2,7 @@
 
 **Status:** KEPUTUSAN TERKUNCI PEMILIK PROYEK (2026-12-11) — **spesifikasi disetujui; belum diimplementasikan**. Tidak ada tabel order/request, endpoint order, upload bukti, pembayaran, atau notifikasi yang berjalan hari ini (bukti: `FEATURE_MATRIX.md` klasifikasi 3–4). Penguncian keputusan tidak boleh diklaim sebagai penyelesaian implementasi.
 **Sumber:** Permintaan pemilik proyek 2026-12-11 (keputusan Supabase tunggal D-29, scope D-22/D-25/D-26/D-27/D-28/D-30, estimasi D-23, pengiriman D-21).
-**Konflik keputusan (terselesaikan secara formal):** D-05 (inquiry-first) dan D-17 (order di luar MVP) kini berstatus **SUPERSEDED** oleh D-22/D-25/D-26/D-27 (lihat `DECISION_LOG.md`); riwayatnya dipertahankan, implementasi inquiry yang ada tidak dihapus. Backend tunggal yang terkunci adalah **Supabase** (D-29); backend MySQL/API eksternal lama superseded untuk proyek ini. Implementasi tetap mengikuti tahapan berurutan pada `ROADMAP.md` (fondasi project lebih dulu).
+**Konflik keputusan (terselesaikan secara formal):** D-05 (inquiry-first) dan D-17 (order di luar MVP) kini berstatus **SUPERSEDED** oleh D-22/D-25/D-26/D-27 (lihat `DECISION_LOG.md`); riwayatnya dipertahankan, implementasi inquiry yang ada tidak dihapus. Backend tunggal yang terkunci adalah **MySQL + Express** (`server/src/`); backend Supabase dinyatakan SUPERSEDED untuk produksi. Implementasi tetap mengikuti tahapan berurutan pada `ROADMAP.md` (fondasi project lebih dulu).
 
 ## 1. Prinsip
 

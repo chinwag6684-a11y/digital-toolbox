@@ -1,6 +1,9 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import { useAdminInquiries, useAdminProducts } from '../../lib/api/hooks'
+import { listAdminOrders } from '../../lib/orders/adminApi'
+import { listAdminInvitationOrders } from '../../lib/orders/invitationAdminApi'
 import { CATEGORIES } from '../../data/products'
 import {
   getInquiryStatusCounts,
@@ -16,6 +19,26 @@ export function AdminDashboard() {
   const { mode } = useAdminAuth()
   const productsQuery = useAdminProducts(true)
   const inquiriesQuery = useAdminInquiries(true)
+  const ordersQuery = useQuery({
+    queryKey: ['admin', 'orders', 'dashboard'],
+    queryFn: listAdminOrders,
+    retry: false,
+  })
+  const awaitingVerification = (ordersQuery.data ?? []).filter(
+    (o) => o.paymentStatus === 'proof_submitted',
+  ).length
+  const deliveryFailed = (ordersQuery.data ?? []).filter(
+    (o) => o.fulfillmentStatus === 'failed',
+  ).length
+  const invitationsQuery = useQuery({
+    queryKey: ['admin', 'invitations', 'dashboard'],
+    queryFn: listAdminInvitationOrders,
+    retry: false,
+  })
+  const invitationAwaiting = [
+    ...((invitationsQuery.data ?? []) as Array<{ paymentStatus: string; shippingPaymentStatus: string }>),
+  ].filter((o) => o.paymentStatus === 'proof_submitted' || o.shippingPaymentStatus === 'proof_submitted')
+    .length
 
   const products = useMemo(() => productsQuery.data?.data ?? [], [productsQuery.data])
   const inquiries = useMemo<AdminInquiry[]>(
@@ -68,7 +91,7 @@ export function AdminDashboard() {
       <p className="admin-subtitle">
         {mode === 'demo'
           ? 'Ringkasan katalog dan permintaan contoh (MSW). Angka ini bukan data penjualan/transaksi nyata.'
-          : 'Ringkasan katalog dan permintaan dari database Supabase. Data ditampilkan sesuai hak akses admin (RLS).'}
+          : 'Ringkasan katalog dan permintaan dari backend Cloudflare Worker + D1. Data ditampilkan hanya untuk admin yang sudah login.'}
       </p>
 
       <h2 className="admin-section-title">Ringkasan Permintaan</h2>
@@ -96,7 +119,7 @@ export function AdminDashboard() {
           <h2 id="admin-recent-inquiry-title" className="admin-card-title">
             Permintaan Terbaru
           </h2>
-          <Link to="/admin/inquiry" className="admin-card-link">
+          <Link to="/admin/orderan" className="admin-card-link">
             Lihat semua →
           </Link>
         </div>
@@ -109,7 +132,7 @@ export function AdminDashboard() {
             {recentInquiries.map((inquiry) => (
               <li key={inquiry.id}>
                 <Link
-                  to={`/admin/inquiry?inquiry=${inquiry.id}`}
+                  to={`/admin/orderan?inquiry=${inquiry.id}`}
                   className="admin-recent-link"
                 >
                   <span className={`admin-status admin-status-${inquiry.status}`}>
@@ -162,13 +185,55 @@ export function AdminDashboard() {
         ))}
       </section>
 
+      <section className="admin-card" aria-labelledby="admin-orders-title">
+        <div className="admin-card-head">
+          <h2 id="admin-orders-title" className="admin-card-title">
+            Orderan
+          </h2>
+          <Link to="/admin/orderan" className="admin-card-link">
+            Buka antrean order →
+          </Link>
+        </div>
+        {ordersQuery.isError ? (
+          <p className="admin-card-text" role="alert">
+            Ringkasan order belum dapat dimuat.
+          </p>
+        ) : (
+          <p className="admin-card-text">
+            {awaitingVerification > 0 || invitationAwaiting > 0 ? (
+              <>
+                {awaitingVerification > 0 && (
+                  <>
+                    <strong>{awaitingVerification} order ebook</strong> menunggu verifikasi bukti pembayaran
+                  </>
+                )}
+                {awaitingVerification > 0 && invitationAwaiting > 0 && ' · '}
+                {invitationAwaiting > 0 && (
+                  <>
+                    <strong>{invitationAwaiting} order undangan</strong> menunggu verifikasi (produk/ongkir)
+                  </>
+                )}
+                {deliveryFailed > 0 && (
+                  <>
+                    {' '}· <strong>{deliveryFailed} pengiriman gagal</strong> perlu dicoba ulang
+                  </>
+                )}
+                .
+              </>
+            ) : (
+              'Tidak ada order yang menunggu verifikasi saat ini.'
+            )}
+          </p>
+        )}
+      </section>
+
       <section className="admin-card" aria-labelledby="admin-next-title">
         <h2 id="admin-next-title" className="admin-card-title">
           Langkah Berikutnya
         </h2>
         <p className="admin-card-text">
           Workflow permintaan (status, penugasan, catatan, riwayat) tersedia di{' '}
-          <Link to="/admin/inquiry">halaman Permintaan</Link>. Pengelolaan kategori dan formulir
+          <Link to="/admin/orderan">halaman Orderan</Link> bagian Permintaan Masuk. Pengelolaan kategori dan formulir
           produk lengkap dikerjakan pada IMP-08. <Link to="/admin/produk">Kelola status produk</Link>.
         </p>
       </section>

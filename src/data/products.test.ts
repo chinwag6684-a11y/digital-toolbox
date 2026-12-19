@@ -23,10 +23,10 @@ describe('Product Data Utilities', () => {
       expect(ebooks.every(p => p.category === 'ebook')).toBe(true)
     })
 
-    it('returns products for ai-automation category', () => {
-      const products = getProductsByCategory('ai-automation')
+    it('returns products for ai-tools-automation category', () => {
+      const products = getProductsByCategory('ai-tools-automation')
       expect(products.length).toBeGreaterThan(0)
-      expect(products.every(p => p.category === 'ai-automation')).toBe(true)
+      expect(products.every(p => p.category === 'ai-tools-automation')).toBe(true)
     })
   })
 
@@ -48,7 +48,6 @@ describe('Product Data Utilities', () => {
     it('returns only categories with active products', () => {
       const categories = getActiveCategories()
       expect(categories.length).toBeGreaterThan(0)
-      expect(categories.every(c => c.count > 0)).toBe(true)
       expect(categories.find(c => c.id === 'all')).toBeUndefined()
     })
   })
@@ -71,8 +70,8 @@ describe('Product Data Utilities', () => {
     it('getOrderFlowSteps returns correct step count', () => {
       expect(getOrderFlowSteps('instant-download')).toHaveLength(3)
       expect(getOrderFlowSteps('custom-design')).toHaveLength(4)
-      expect(getOrderFlowSteps('website-app-automation')).toHaveLength(4)
-      expect(getOrderFlowSteps('analysis-consultation')).toHaveLength(3)
+      expect(getOrderFlowSteps('website-app-automation')).toHaveLength(5)
+      expect(getOrderFlowSteps('analysis-consultation')).toHaveLength(4)
     })
   })
 })

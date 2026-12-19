@@ -1,5 +1,5 @@
-// Edge Function: create-inquiry
-// Satu-satunya jalur tulis publik untuk inquiry (lihat docs/API_CONTRACT.md §2.4).
+﻿// Edge Function: create-inquiry
+// Satu-satunya jalur tulis publik untuk inquiry (lihat docs/API_CONTRACT.md Â§2.4).
 // Deploy: supabase functions deploy create-inquiry
 // Env yang disediakan runtime Supabase: SUPABASE_URL, SUPABASE_ANON_KEY,
 // SUPABASE_SERVICE_ROLE_KEY. Service role hanya dipakai di file ini.
@@ -9,7 +9,6 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 const PHONE_RE = /^[+0-9][0-9\s\-()]{4,29}$/
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const REFERENCE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 
 /**
  * Origin allowlist. Set `ALLOWED_ORIGINS` (comma-separated) pada secret
@@ -42,14 +41,6 @@ function buildCorsHeaders(req: Request): Record<string, string> {
   }
 }
 
-function makeReferenceCode(): string {
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, '')
-  const bytes = new Uint8Array(6)
-  crypto.getRandomValues(bytes)
-  const suffix = Array.from(bytes, (b) => REFERENCE_ALPHABET[b % REFERENCE_ALPHABET.length]).join('')
-  return `INQ-${date}-${suffix}`
-}
-
 interface InquiryPayload {
   product_id?: string | null
   plan_id?: string | null
@@ -59,6 +50,89 @@ interface InquiryPayload {
   phone?: unknown
   message?: unknown
   website?: unknown
+  answers?: unknown
+}
+
+interface SnapshotField {
+  key: string
+  label: string
+  type: string
+  required?: boolean
+  options?: string[]
+  minLength?: number
+  maxLength?: number
+  minValue?: number
+  maxValue?: number
+}
+
+interface SnapshotCondition {
+  sourceFieldKey: string
+  operator: string
+  compareValue?: string
+  targetFieldKey: string
+}
+
+function answerText(value: unknown): string {
+  if (value === null || value === undefined) return ''
+  if (typeof value === 'string') return value
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  return JSON.stringify(value)
+}
+
+function evaluateSnapshotCondition(condition: SnapshotCondition, answers: Record<string, unknown>): boolean {
+  const text = answerText(answers[condition.sourceFieldKey])
+  const compare = condition.compareValue ?? ''
+  switch (condition.operator) {
+    case 'eq': return text === compare
+    case 'neq': return text !== compare
+    case 'contains': return text.toLowerCase().includes(compare.toLowerCase())
+    case 'gt': return Number(text) > Number(compare)
+    case 'lt': return Number(text) < Number(compare)
+    case 'is_empty': return text.trim() === ''
+    case 'is_not_empty': return text.trim() !== ''
+    default: return false
+  }
+}
+
+function validateSnapshotAnswers(
+  fields: SnapshotField[],
+  conditions: SnapshotCondition[],
+  answers: Record<string, unknown>,
+): Record<string, string[]> {
+  const errors: Record<string, string[]> = {}
+  const add = (key: string, message: string) => {
+    errors[key] = [...(errors[key] ?? []), message]
+  }
+  const conditionallyRequired = new Set<string>()
+  for (const condition of conditions) {
+    if (evaluateSnapshotCondition(condition, answers)) conditionallyRequired.add(condition.targetFieldKey)
+  }
+  for (const field of fields) {
+    const text = answerText(answers[field.key]).trim()
+    const required = field.required === true || conditionallyRequired.has(field.key)
+    if (text === '') {
+      if (required) add(`answers.${field.key}`, `${field.label} wajib diisi.`)
+      continue
+    }
+    if (field.minLength !== undefined && text.length < field.minLength) add(`answers.${field.key}`, `Minimal ${field.minLength} karakter.`)
+    if (field.maxLength !== undefined && text.length > field.maxLength) add(`answers.${field.key}`, `Maksimal ${field.maxLength} karakter.`)
+    if (field.type === 'number') {
+      const numeric = Number(text)
+      if (!Number.isFinite(numeric)) add(`answers.${field.key}`, 'Harus berupa angka.')
+      else {
+        if (field.minValue !== undefined && numeric < field.minValue) add(`answers.${field.key}`, `Minimal ${field.minValue}.`)
+        if (field.maxValue !== undefined && numeric > field.maxValue) add(`answers.${field.key}`, `Maksimal ${field.maxValue}.`)
+      }
+    }
+    if (field.type === 'email' && !EMAIL_RE.test(text)) add(`answers.${field.key}`, 'Format email belum benar.')
+    if ((field.type === 'dropdown' || field.type === 'radio') && field.options && field.options.length > 0 && !field.options.includes(text)) {
+      add(`answers.${field.key}`, 'Pilihan tidak tersedia.')
+    }
+    if (field.type === 'file' || field.type === 'image') {
+      add(`answers.${field.key}`, 'Unggahan berkas belum tersedia; kirim tautan referensi pada kolom teks.')
+    }
+  }
+  return errors
 }
 
 Deno.serve(async (req: Request) => {
@@ -122,6 +196,10 @@ Deno.serve(async (req: Request) => {
       : null
   const planId =
     typeof payload.plan_id === 'string' && payload.plan_id !== '' ? payload.plan_id : null
+  const answers =
+    typeof payload.answers === 'object' && payload.answers !== null && !Array.isArray(payload.answers)
+      ? (payload.answers as Record<string, unknown>)
+      : null
 
   if (!contactName) addFieldError('contact_name', 'Nama lengkap wajib diisi.')
   else if (contactName.length > 100) addFieldError('contact_name', 'Nama terlalu panjang (maksimal 100 karakter).')
@@ -156,10 +234,12 @@ Deno.serve(async (req: Request) => {
 
   // Verifikasi produk/paket: hanya produk published pada kategori aktif,
   // dan paket aktif milik produk tersebut.
+  let resolvedTemplateVersionId: string | null = null
+  let resolvedSnapshotFields: SnapshotField[] = []
   if (productId) {
     const { data: product, error: productError } = await supabase
       .from('products')
-      .select('id, status, category_id')
+      .select('id, status, category_id, form_template_id, form_template_version')
       .eq('id', productId)
       .maybeSingle()
     if (productError || !product || product.status !== 'published') {
@@ -176,6 +256,28 @@ Deno.serve(async (req: Request) => {
       return errorResponse(400, 'VALIDATION_ERROR', 'Periksa kembali isian Anda, lalu kirim ulang.', {
         product_id: ['Kategori produk ini sedang tidak aktif.'],
       })
+    }
+
+    if (answers && product.form_template_id && product.form_template_version) {
+      const { data: version } = await supabase
+        .from('form_template_versions')
+        .select('id, status, snapshot')
+        .eq('template_id', product.form_template_id)
+        .eq('version', product.form_template_version)
+        .maybeSingle()
+      if (version?.status === 'published') {
+        const snapshot = (version.snapshot ?? {}) as { fields?: SnapshotField[]; conditions?: SnapshotCondition[] }
+        resolvedTemplateVersionId = version.id
+        resolvedSnapshotFields = Array.isArray(snapshot.fields) ? snapshot.fields : []
+        const answerErrors = validateSnapshotAnswers(
+          resolvedSnapshotFields,
+          Array.isArray(snapshot.conditions) ? snapshot.conditions : [],
+          answers,
+        )
+        if (Object.keys(answerErrors).length > 0) {
+          return errorResponse(400, 'VALIDATION_ERROR', 'Periksa kembali isian Anda, lalu kirim ulang.', answerErrors)
+        }
+      }
     }
   }
 
@@ -196,7 +298,7 @@ Deno.serve(async (req: Request) => {
   const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString()
 
   // Deduplikasi konten dalam jendela 5 menit (dobel klik/retry jaringan):
-  // email + produk + pesan sama → kembalikan inquiry yang sudah ada.
+  // email + produk + pesan sama â†’ kembalikan inquiry yang sudah ada.
   let duplicateQuery = supabase
     .from('inquiries')
     .select('reference_code, status')
@@ -227,52 +329,38 @@ Deno.serve(async (req: Request) => {
     return errorResponse(429, 'RATE_LIMITED', 'Terlalu banyak percobaan pengiriman. Coba lagi sebentar lagi.')
   }
 
-  let insertedId: string | null = null
-  let referenceCode = ''
-  for (let attempt = 0; attempt < 5 && !insertedId; attempt += 1) {
-    referenceCode = makeReferenceCode()
-    const { data, error } = await supabase
-      .from('inquiries')
-      .insert({
-        reference_code: referenceCode,
-        product_id: productId,
-        plan_id: planId,
-        contact_name: contactName,
-        business_name: businessName,
-        email,
-        phone,
-        message,
-        status: 'new',
-        assigned_to: null,
-      })
-      .select('id')
-      .single()
-    if (!error && data) {
-      insertedId = data.id
-      break
-    }
-    // Bentrok format reference_code: coba lagi dengan kode baru. Kesalahan
-    // lain diteruskan sebagai kegagalan umum tanpa detail.
-    if (!error?.message?.includes('reference_code')) {
-      return errorResponse(500, 'INTERNAL_ERROR', 'Permintaan belum bisa disimpan. Coba lagi sebentar lagi.')
-    }
-  }
-  if (!insertedId) {
-    return errorResponse(500, 'INTERNAL_ERROR', 'Permintaan belum bisa disimpan. Coba lagi sebentar lagi.')
-  }
 
-  const { error: eventError } = await supabase.from('inquiry_events').insert({
-    inquiry_id: insertedId,
-    actor_id: null,
-    old_status: null,
-    new_status: 'new',
-    note: null,
+  const answersJson = answers && resolvedTemplateVersionId
+    ? Object.entries(answers)
+        .filter(([key]) => resolvedSnapshotFields.some((f) => f.key === key))
+        .map(([key, value]) => {
+          const field = resolvedSnapshotFields.find((f) => f.key === key) as SnapshotField
+          const numeric = field.type === 'number' ? Number(answerText(value)) : NaN
+          return {
+            field_key: key,
+            field_type: field.type,
+            value_text: field.type === 'number' ? null : answerText(value),
+            value_number: Number.isFinite(numeric) ? numeric : null,
+            value_json: null,
+          }
+        })
+    : []
+
+  const { data: submitted, error: submitError } = await supabase.rpc('submit_inquiry_atomic', {
+    p_product_id: productId,
+    p_plan_id: planId,
+    p_contact_name: contactName,
+    p_business_name: businessName,
+    p_email: email,
+    p_phone: phone,
+    p_message: message,
+    p_form_template_version_id: resolvedTemplateVersionId,
+    p_answers: answersJson,
   })
-  if (eventError) {
-    // Rollback manual: jangan tinggalkan inquiry tanpa event awal.
-    await supabase.from('inquiries').delete().eq('id', insertedId)
+  const row = Array.isArray(submitted) ? submitted[0] : submitted
+  if (submitError || !row?.reference_code) {
     return errorResponse(500, 'INTERNAL_ERROR', 'Permintaan belum bisa disimpan. Coba lagi sebentar lagi.')
   }
 
-  return jsonResponse(201, { reference_code: referenceCode, status: 'new' })
+  return jsonResponse(201, { reference_code: row.reference_code, status: 'new' })
 })

@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { catalogApi, orderApi, authApi, downloadApi, adminApi } from './client'
+import { catalogApi, authApi, adminApi } from './client'
+import { createEbookOrder, fetchEbookOrder, submitPaymentProof } from '../orders/api'
 import type { ProductsQueryParams, ProductCategory } from './client'
-import { isSupabaseConfigured } from '../env'
 import {
   listAdminProducts,
   setAdminProductStatus,
@@ -19,6 +19,7 @@ import {
   updateAdminInquiry,
   type InquiryUpdateInput,
 } from '../admin/inquiries'
+import type { FormTemplateVersion } from '../forms/formTemplates'
 
 export function useCategories() {
   return useQuery({
@@ -57,34 +58,23 @@ export function useCategoryProducts(categoryId: ProductCategory, params: Omit<Pr
 }
 
 export function useCreateOrder() {
-  const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: orderApi.createOrder,
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['orders'] })
-    },
+    mutationFn: createEbookOrder,
   })
 }
 
-export function useOrder(id: string) {
+export function useOrder(orderCode: string, accessToken: string) {
   return useQuery({
-    queryKey: ['order', id],
-    queryFn: () => orderApi.getOrder(id),
-    enabled: !!id,
-  })
-}
-
-export function useMyOrders() {
-  return useQuery({
-    queryKey: ['orders', 'my'],
-    queryFn: orderApi.getMyOrders,
+    queryKey: ['order', orderCode],
+    queryFn: () => fetchEbookOrder(orderCode, accessToken),
+    enabled: Boolean(orderCode && accessToken),
   })
 }
 
 export function useUploadPaymentProof() {
   return useMutation({
-    mutationFn: ({ orderId, file }: { orderId: string; file: File }) =>
-      orderApi.uploadPaymentProof(orderId, file),
+    mutationFn: ({ orderCode, accessToken, file }: { orderCode: string; accessToken: string; file: File }) =>
+      submitPaymentProof(orderCode, accessToken, file),
   })
 }
 
@@ -129,24 +119,11 @@ export function useMe() {
   })
 }
 
-export function useDownloadToken(orderId: string, productId: string) {
-  return useMutation({
-    mutationFn: () => downloadApi.getDownloadToken(orderId, productId),
-  })
-}
-
-export function useDownloadFile() {
-  return useMutation({
-    mutationFn: (token: string) => downloadApi.downloadFile(token),
-  })
-}
-
-/** Fase 4 Admin Dasar (demo MSW sampai backend real tersedia) */
+/** Admin Dasar — semua via REST API (MySQL backend). */
 export function useAdminProducts(enabled: boolean) {
-  const supabaseMode = isSupabaseConfigured()
   return useQuery({
-    queryKey: ['admin', 'products', supabaseMode ? 'supabase' : 'demo'],
-    queryFn: supabaseMode ? listAdminProducts : adminApi.listProducts,
+    queryKey: ['admin', 'products'],
+    queryFn: listAdminProducts,
     enabled,
     staleTime: 30 * 1000,
   })
@@ -156,9 +133,7 @@ export function useSetProductActive() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      isSupabaseConfigured()
-        ? setAdminProductStatus(id, isActive ? 'published' : 'draft')
-        : adminApi.setProductActive(id, isActive),
+      setAdminProductStatus(id, isActive ? 'published' : 'draft'),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
       queryClient.invalidateQueries({ queryKey: ['products'] })
@@ -168,7 +143,6 @@ export function useSetProductActive() {
   })
 }
 
-/** IMP-08 — CRUD produk, paket, kategori (demo MSW atau Supabase). */
 function invalidateCatalog(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
   queryClient.invalidateQueries({ queryKey: ['admin', 'categories'] })
@@ -178,10 +152,9 @@ function invalidateCatalog(queryClient: ReturnType<typeof useQueryClient>) {
 }
 
 export function useAdminCategories(enabled: boolean) {
-  const supabaseMode = isSupabaseConfigured()
   return useQuery({
-    queryKey: ['admin', 'categories', supabaseMode ? 'supabase' : 'demo'],
-    queryFn: supabaseMode ? listAdminCategories : adminApi.listCategories,
+    queryKey: ['admin', 'categories'],
+    queryFn: listAdminCategories,
     enabled,
     staleTime: 30 * 1000,
   })
@@ -190,8 +163,7 @@ export function useAdminCategories(enabled: boolean) {
 export function useCreateProduct() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: AdminProductInput) =>
-      isSupabaseConfigured() ? createAdminProduct(input) : adminApi.createProduct(input),
+    mutationFn: (input: AdminProductInput) => createAdminProduct(input),
     onSuccess: () => invalidateCatalog(queryClient),
   })
 }
@@ -200,7 +172,7 @@ export function useUpdateProduct() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, input }: { id: string; input: AdminProductInput }) =>
-      isSupabaseConfigured() ? updateAdminProduct(id, input) : adminApi.updateProduct(id, input),
+      updateAdminProduct(id, input),
     onSuccess: () => invalidateCatalog(queryClient),
   })
 }
@@ -208,8 +180,7 @@ export function useUpdateProduct() {
 export function useCreateCategory() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (input: AdminCategoryInput) =>
-      isSupabaseConfigured() ? createAdminCategory(input) : adminApi.createCategory(input),
+    mutationFn: (input: AdminCategoryInput) => createAdminCategory(input),
     onSuccess: () => invalidateCatalog(queryClient),
   })
 }
@@ -218,30 +189,25 @@ export function useSetCategoryActive() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, isActive }: { id: string; isActive: boolean }) =>
-      isSupabaseConfigured() ? setAdminCategoryActive(id, isActive) : adminApi.setCategoryActive(id, isActive),
+      setAdminCategoryActive(id, isActive),
     onSuccess: () => invalidateCatalog(queryClient),
   })
 }
 
-/** IMP-09 — workflow permintaan admin (demo MSW atau Supabase). */
+/** Admin workflow permintaan (via REST API). */
 export function useAdminInquiries(enabled: boolean) {
-  const supabaseMode = isSupabaseConfigured()
   return useQuery({
-    queryKey: ['admin', 'inquiries', supabaseMode ? 'supabase' : 'demo'],
-    queryFn: supabaseMode ? listAdminInquiries : adminApi.listInquiries,
+    queryKey: ['admin', 'inquiries'],
+    queryFn: listAdminInquiries,
     enabled,
     staleTime: 15 * 1000,
   })
 }
 
 export function useAdminInquiryEvents(inquiryId: string | null) {
-  const supabaseMode = isSupabaseConfigured()
   return useQuery({
-    queryKey: ['admin', 'inquiry-events', inquiryId, supabaseMode ? 'supabase' : 'demo'],
-    queryFn: () =>
-      supabaseMode
-        ? listAdminInquiryEvents(inquiryId as string)
-        : adminApi.listInquiryEvents(inquiryId as string),
+    queryKey: ['admin', 'inquiry-events', inquiryId],
+    queryFn: () => listAdminInquiryEvents(inquiryId as string),
     enabled: Boolean(inquiryId),
     staleTime: 10 * 1000,
   })
@@ -251,12 +217,99 @@ export function useUpdateInquiry() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, ...input }: InquiryUpdateInput & { id: string }) =>
-      isSupabaseConfigured()
-        ? updateAdminInquiry(id, input)
-        : adminApi.updateInquiry(id, input),
+      updateAdminInquiry(id, input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['admin', 'inquiries'] })
       queryClient.invalidateQueries({ queryKey: ['admin', 'inquiry-events'] })
+    },
+  })
+}
+
+export function useAdminFormTemplates(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'form-templates'],
+    queryFn: () => adminApi.listFormTemplates(),
+    enabled,
+    staleTime: 15 * 1000,
+  })
+}
+
+export function usePublishFormTemplate() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (key: string) => adminApi.publishFormTemplate(key),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'form-templates'] })
+    },
+  })
+}
+
+export function useFormTemplateDraft(key: string | null) {
+  return useQuery({
+    queryKey: ['admin', 'form-template-draft', key],
+    queryFn: () => adminApi.getFormTemplateDraft(key as string),
+    enabled: Boolean(key),
+    staleTime: 10 * 1000,
+  })
+}
+
+export function useSaveFormTemplateDraft() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ key, fields }: { key: string; fields: FormTemplateVersion['fields'] }) =>
+      adminApi.saveFormTemplateDraft(key, fields),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'form-templates'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'form-template-draft'] })
+    },
+  })
+}
+
+export function useAdminPackages(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'packages'],
+    queryFn: () => adminApi.listPackages(),
+    enabled,
+    staleTime: 15 * 1000,
+  })
+}
+
+export function usePublishPackage() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => adminApi.publishPackage(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'packages'] })
+    },
+  })
+}
+
+export function usePricingRules(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'pricing-rules'],
+    queryFn: () => adminApi.listPricingRules(),
+    enabled,
+    staleTime: 15 * 1000,
+  })
+}
+
+export function usePriceHistory(enabled: boolean) {
+  return useQuery({
+    queryKey: ['admin', 'price-history'],
+    queryFn: () => adminApi.listPriceHistory(),
+    enabled,
+    staleTime: 15 * 1000,
+  })
+}
+
+export function useCreatePricingRule() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { productId: string; baseAmount: number; reason?: string }) =>
+      adminApi.createPricingRule(input),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin', 'pricing-rules'] })
+      queryClient.invalidateQueries({ queryKey: ['admin', 'price-history'] })
     },
   })
 }

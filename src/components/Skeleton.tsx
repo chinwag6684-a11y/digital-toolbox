@@ -3,7 +3,6 @@ import './Skeleton.css'
 export function ProductCardSkeleton() {
   return (
     <article className="product-card skeleton-card">
-      <div className="product-image skeleton-image"></div>
       <div className="product-content skeleton-content">
         <div className="skeleton-line skeleton-category"></div>
         <div className="skeleton-line skeleton-title"></div>

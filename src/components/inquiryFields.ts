@@ -18,8 +18,7 @@ export interface InquiryCategoryField {
 
 export const INQUIRY_FIELDS_BY_FLOW: Record<OrderFlowType, InquiryCategoryField[]> = {
   'instant-download': [],
-  'custom-design': [
-    {
+  'custom-design': [    {
       key: 'jenis_format',
       label: 'Jenis / format yang diinginkan *',
       type: 'text',
@@ -153,6 +152,8 @@ export const INQUIRY_FIELDS_BY_FLOW: Record<OrderFlowType, InquiryCategoryField[
       placeholder: 'Contoh: nama bisnis/domain kompetitor',
     },
   ],
+  'legalitas-pengurusan': [],
+  'brand-identity-kuliner': [],
 }
 
 export function getInquiryFields(orderFlow?: OrderFlowType): InquiryCategoryField[] {

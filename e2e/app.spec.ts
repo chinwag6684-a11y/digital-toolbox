@@ -158,14 +158,14 @@ test.describe('Product Detail Page', () => {
     await expect(page.locator('.demo-badge-large, .demo-notice').first()).toBeVisible()
   })
 
-  test('standard product hides the form until Pesan Sekarang opens the order dialog', async ({ page }) => {
+  test('ebook product hides the form until Beli Sekarang opens the order dialog', async ({ page }) => {
     await expect(page.locator('.inquiry-form')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'Lihat Alur Pemesanan' })).toBeVisible()
     await expect(page.getByText('Harga tetap dengan alur pemesanan standar')).toBeVisible()
-    await page.getByRole('button', { name: /Pesan Sekarang/ }).click()
+    await page.getByRole('button', { name: /Beli Sekarang/ }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
-    await expect(page.getByLabel(/Nomor HP \/ WhatsApp/)).toBeVisible()
-    await expect(page.getByLabel(/Saya bersedia dihubungi/)).toBeVisible()
+    await expect(page.getByLabel(/Nama lengkap/)).toBeVisible()
+    await expect(page.getByLabel(/Nomor WhatsApp/)).toBeVisible()
   })
 
   test('standard product action opens the ordering flow', async ({ page }) => {
@@ -300,24 +300,30 @@ test.describe('Admin inquiry workflow (demo)', () => {
     await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({
       timeout: 20000,
     })
-    await page.getByRole('link', { name: 'Permintaan', exact: true }).click()
-    await expect(page.getByRole('heading', { name: 'Permintaan', exact: true })).toBeVisible()
-    await expect(page.locator('.admin-inquiry-row').first()).toBeVisible({ timeout: 15000 })
+    await page.getByRole('link', { name: 'Orderan', exact: true }).click()
+    await expect(page).toHaveURL(/\/admin\/orderan$/)
+    await expect(
+      page.getByRole('heading', { level: 1, name: 'Orderan', exact: true }),
+    ).toBeVisible()
+    await expect(
+      page.locator('.admin-recent-link', { hasText: 'INQ-' }).first(),
+    ).toBeVisible({ timeout: 15000 })
   }
 
-  test('lists seeded inquiries and filters by status', async ({ page }) => {
+  test('lists seeded inquiries and filters by pipeline status', async ({ page }) => {
     await loginAndOpenInquiries(page)
 
-    await expect(page.locator('.admin-inquiry-row')).toHaveCount(5)
+    await expect(page.locator('.admin-recent-link', { hasText: 'INQ-' })).toHaveCount(5)
     await page.locator('.admin-filters').getByRole('button', { name: /^Menang/ }).click()
-    await expect(page.locator('.admin-inquiry-row')).toHaveCount(1)
-    await expect(page.locator('.admin-inquiry-row')).toContainText('Andi Pratama')
+    await expect(page.locator('.admin-recent-link', { hasText: 'INQ-' })).toHaveCount(1)
+    await expect(page.locator('.admin-recent-link', { hasText: 'Andi Pratama' })).toBeVisible()
   })
 
   test('updates status, adds a note, and records history', async ({ page }) => {
     await loginAndOpenInquiries(page)
 
-    await page.locator('.admin-inquiry-row').first().click()
+    const inquiryRow = page.locator('.admin-recent-link', { hasText: 'INQ-' }).first()
+    await inquiryRow.click()
     const detail = page.locator('.admin-inquiry-detail')
     await expect(detail).toBeVisible()
 
@@ -332,15 +338,13 @@ test.describe('Admin inquiry workflow (demo)', () => {
     await expect(detail.locator('.admin-timeline')).toContainText(
       'Sudah dihubungi melalui telepon.',
     )
-    await expect(
-      page.locator('.admin-inquiry-row').first().locator('.admin-status'),
-    ).toHaveText('Dihubungi')
+    await expect(inquiryRow).toContainText('Pipeline: Dihubungi')
   })
 
   test('assigns an inquiry to the signed-in admin', async ({ page }) => {
     await loginAndOpenInquiries(page)
 
-    await page.locator('.admin-inquiry-row').first().click()
+    await page.locator('.admin-recent-link', { hasText: 'INQ-' }).first().click()
     const detail = page.locator('.admin-inquiry-detail')
     await expect(detail.locator('.admin-inquiry-contact')).toContainText('Belum ditugaskan')
 
@@ -350,18 +354,44 @@ test.describe('Admin inquiry workflow (demo)', () => {
     await expect(detail.getByRole('button', { name: 'Lepas penugasan' })).toBeVisible()
   })
 
-  test('exports filtered inquiries as CSV', async ({ page }) => {
+  test('opens an inquiry from the dashboard deep link', async ({ page }) => {
+    await page.goto('/admin/login')
+    await page.waitForLoadState('networkidle')
+    await page.evaluate(async () => {
+      await Promise.race([
+        navigator.serviceWorker.ready,
+        new Promise((resolve) => setTimeout(resolve, 10000)),
+      ])
+    })
+    await page.getByRole('button', { name: 'Isi Kredensial Demo' }).click()
+    await page.getByRole('button', { name: 'Masuk Admin' }).click()
+    await expect(page.getByRole('heading', { name: 'Dashboard', exact: true })).toBeVisible({
+      timeout: 20000,
+    })
+
+    const recentInquiries = page.locator(
+      'section[aria-labelledby="admin-recent-inquiry-title"] .admin-recent-link',
+    )
+    await expect(recentInquiries.first()).toBeVisible({ timeout: 15000 })
+    await recentInquiries.first().click()
+
+    await expect(page).toHaveURL(/\/admin\/orderan\?inquiry=/)
+    await expect(page.locator('.admin-inquiry-detail')).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.admin-inquiry-detail-title')).toContainText('INQ-')
+  })
+
+  test('exports filtered orderan (including inquiries) as CSV', async ({ page }) => {
     await loginAndOpenInquiries(page)
 
     const downloadPromise = page.waitForEvent('download')
     await page.getByRole('button', { name: 'Unduh CSV (sesuai filter)' }).click()
     const download = await downloadPromise
-    expect(download.suggestedFilename()).toMatch(/^permintaan-\d{4}-\d{2}-\d{2}\.csv$/)
+    expect(download.suggestedFilename()).toMatch(/^orderan-\d{4}-\d{2}-\d{2}\.csv$/)
 
     const exportPath = await download.path()
     const { readFileSync } = await import('node:fs')
     const csv = readFileSync(exportPath, 'utf8')
-    expect(csv).toContain('Kode Referensi')
+    expect(csv).toContain('Kode Order/Referensi')
     expect(csv).toContain('INQ-')
   })
 })
@@ -397,7 +427,7 @@ test.describe('Admin product & category CRUD (demo)', () => {
     await page
       .getByLabel(/Cara akses/)
       .selectOption({ label: 'Tautan Google Drive privat setelah pembayaran terverifikasi' })
-    await page.getByLabel(/Jenis produk/).selectOption({ label: 'Template / unduhan instan' })
+    await page.getByLabel(/Jenis produk/).selectOption({ label: 'Produk digital' })
     await page.getByLabel(/Deskripsi singkat/).fill('Produk uji untuk verifikasi CRUD admin.')
     await page.getByLabel(/Deskripsi lengkap/).fill('Deskripsi lengkap produk uji untuk verifikasi CRUD admin.')
     await page.getByLabel(/^Status/).selectOption({ value: 'published' })

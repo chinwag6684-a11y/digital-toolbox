@@ -1,27 +1,52 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, type ReactNode } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMe, useLogin, useLogout } from '../../lib/api/hooks'
-import type { DemoUser } from '../../lib/api/client'
-import { isSupabaseConfigured } from '../../lib/env'
-import { readCurrentAdmin, signInAdmin, signOutAdmin } from '../../lib/auth/adminAuth'
+import {
+  clearAdminSession,
+  isAdminSessionExpired,
+  touchAdminSession,
+} from '../../lib/auth/sessionExpiry'
+import { signInAdmin } from '../../lib/auth/adminAuth'
 import { AdminAuthContext, useAdminAuth } from './adminSession'
 import './Admin.css'
 
 /**
- * Provider sesi admin.
- * - Dengan env Supabase: Supabase Auth + role dari tabel profiles (RLS).
- * - Tanpa env Supabase (development lokal): MSW demo, hanya di memori.
- * Kredensial demo tidak pernah diimpor pada build produksi (lihat TC-19).
+ * Logout otomatis saat sesi admin melewati masa berlaku (idle 3 jam,
+ * maks. 12 jam). Aktivitas pengguna memperpanjang sesi (throttle 60 dtk).
  */
-export function AdminAuthProvider({ children }: { children: ReactNode }) {
-  if (isSupabaseConfigured()) {
-    return <SupabaseAdminAuthProvider>{children}</SupabaseAdminAuthProvider>
-  }
-  return <DemoAdminAuthProvider>{children}</DemoAdminAuthProvider>
+function useAdminSessionTimeout(active: boolean, onExpire: () => void) {
+  useEffect(() => {
+    if (!active) return
+    let lastTouch = 0
+    const onActivity = () => {
+      const now = Date.now()
+      if (now - lastTouch < 60_000) return
+      lastTouch = now
+      touchAdminSession(now)
+    }
+    const timer = window.setInterval(() => {
+      if (isAdminSessionExpired()) onExpire()
+    }, 30_000)
+    window.addEventListener('pointerdown', onActivity, { passive: true })
+    window.addEventListener('keydown', onActivity)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('pointerdown', onActivity)
+      window.removeEventListener('keydown', onActivity)
+    }
+  }, [active, onExpire])
 }
 
-function DemoAdminAuthProvider({ children }: { children: ReactNode }) {
+/**
+ * Provider sesi admin menggunakan REST API (backend Cloudflare Worker + D1).
+ * Sesi disimpan di sessionStorage dengan masa berlaku terbatas.
+ */
+export function AdminAuthProvider({ children }: { children: ReactNode }) {
+  return <ApiAdminAuthProvider>{children}</ApiAdminAuthProvider>
+}
+
+function ApiAdminAuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
   const meQuery = useMe()
   const loginMutation = useLogin()
@@ -30,11 +55,12 @@ function DemoAdminAuthProvider({ children }: { children: ReactNode }) {
   const user = meQuery.data?.data ?? null
 
   const login = async (email: string, password: string) => {
-    const res = await loginMutation.mutateAsync({ email, password })
-    queryClient.setQueryData(['auth', 'me'], { data: res.data.user })
+    const profile = await signInAdmin(email, password)
+    queryClient.setQueryData(['auth', 'me'], { data: profile })
   }
 
   const logout = async () => {
+    clearAdminSession()
     try {
       await logoutMutation.mutateAsync()
     } finally {
@@ -42,65 +68,20 @@ function DemoAdminAuthProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  useAdminSessionTimeout(Boolean(user), () => {
+    void logout()
+  })
+
   return (
     <AdminAuthContext.Provider
       value={{
         user,
-        mode: 'demo',
+        mode: 'api',
         isLoading: meQuery.isLoading,
         login,
         logout,
         isLoggingIn: loginMutation.isPending,
       }}
-    >
-      {children}
-    </AdminAuthContext.Provider>
-  )
-}
-
-function SupabaseAdminAuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<DemoUser | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [isLoggingIn, setIsLoggingIn] = useState(false)
-
-  useEffect(() => {
-    let cancelled = false
-    void readCurrentAdmin()
-      .then((current) => {
-        if (!cancelled) setUser(current)
-      })
-      .catch(() => {
-        if (!cancelled) setUser(null)
-      })
-      .finally(() => {
-        if (!cancelled) setIsLoading(false)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [])
-
-  const login = async (email: string, password: string) => {
-    setIsLoggingIn(true)
-    try {
-      const profile = await signInAdmin(email, password)
-      setUser(profile)
-    } finally {
-      setIsLoggingIn(false)
-    }
-  }
-
-  const logout = async () => {
-    try {
-      await signOutAdmin()
-    } finally {
-      setUser(null)
-    }
-  }
-
-  return (
-    <AdminAuthContext.Provider
-      value={{ user, mode: 'supabase', isLoading, login, logout, isLoggingIn }}
     >
       {children}
     </AdminAuthContext.Provider>

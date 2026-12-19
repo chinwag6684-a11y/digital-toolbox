@@ -1,6 +1,6 @@
 # Supabase Setup & Verification — Digital Toolbox
 
-Dokumen ini adalah prosedur operasional untuk menerapkan `supabase/migrations/0001–0005`, men-deploy Edge Function `create-inquiry`, dan menjalankan verifikasi keamanan **TC-15..TC-19** pada project Supabase nyata. Semua langkah di bawah belum dijalankan pada repo ini karena project belum ter-link dan `.env` belum terisi.
+Dokumen ini adalah prosedur operasional untuk menerapkan `supabase/migrations/0001–0008`, men-deploy Edge Function `create-inquiry`, dan menjalankan verifikasi keamanan **TC-15..TC-19** pada project Supabase nyata. Semua langkah di bawah belum dijalankan pada repo ini karena project belum ter-link dan `.env` belum terisi.
 
 > Jangan menempelkan service role key, password database, atau anon key mentah ke chat/commit. Simpan hanya di secret manager/Supabase Dashboard dan `.env` lokal yang di-ignore.
 
@@ -28,6 +28,7 @@ Yang diharapkan setelah `db push`:
 
 - Tabel: `profiles`, `categories`, `products`, `product_plans`, `inquiries`, `inquiry_events`.
 - RLS aktif pada keenam tabel.
+- Kolom jsonb detail kategori pada `products` dari `0006_ebook_details.sql`, `0007_undangan_desain_details.sql`, `0008_website_details.sql` beserta CHECK bentuknya (nullable; hanya diisi produk kategori terkait oleh aplikasi).
 - Trigger `set_products_published_at` mengisi `published_at` saat status menjadi `published`.
 - RPC `admin_update_inquiry` (migration `0005_inquiry_workflow.sql`) tersedia untuk workflow inquiry admin.
 - Tidak ada seed produk produksi (sesuai `DATABASE_SPECIFICATION.md` §8). Sampai kategori/produk `published` diisi (§5), etalase Supabase akan kosong — perilaku benar, bukan bug.
@@ -133,7 +134,7 @@ Ekspektasi: tidak ada baris PII/draft yang keluar. Status HTTP boleh 200 dengan 
 
 ### TC-15/TC-16 — login admin & guard rute
 
-- Login `/admin/login` harus memakai Supabase Auth (setelah IMP-07 auth nyata diterapkan).
+- Login `/admin/login` harus memakai Supabase Auth (jalur auth Supabase sudah terimplementasi di kode — IMP-07; verifikasi ini menunggu project nyata dari §1–§4).
 - Akses `/admin` dan `/admin/produk` tanpa sesi harus redirect ke login.
 - User non-admin yang login harus ditolak dari area admin (UI) dan RLS tetap menolak query data admin.
 
@@ -192,6 +193,10 @@ Batasan yang diketahui: rate limit saat ini **per email**, belum per IP; dedupli
 
 ## 8. Setelah verifikasi
 
+- **Preflight lokal 2026-12-11 (hasil aktual, Gerbang 0 BELUM lulus):** CLI Supabase tersedia via `npx` (3.6.0); migration `0001–0008` dan Edge Function `create-inquiry` ada di repo; `supabase/config.toml` selaras (`project_id=digital-toolbox`, PG15, `enable_signup=false`, site_url `5174`). **Belum tersedia:** file `.env` lokal (hanya `.env.example`), link project (`supabase/.temp/project-ref` tidak ada), dan login CLI (`projects list` → `AccessTokenRequiredError`). Tidak ada migration/deploy/uji yang dijalankan pada preflight ini. Langkah pemilik berikutnya: §1–§2 dokumen ini (buat/link project, isi `.env` lokal sendiri), lalu persetujuan eksplisit sebelum `db push`/deploy oleh agen.
+- **Verifikasi ulang 2026-12-11 (pemilik menyatakan project dibuat + CLI login/link + `.env` terisi): TIDAK TERBUKTI di mesin/repo ini** — `.env` tetap tidak ada, marker `supabase/.temp/project-ref` tetap tidak ada, dan `npx supabase projects list` tetap `AccessTokenRequiredError`. Kemungkinan setup dilakukan di mesin/salinan lain. Gerbang 0 berhenti di langkah verifikasi ini; tidak ada `db push`, admin, deploy, atau pengujian yang dijalankan. Tindakan pemilik: lakukan §1–§2 pada salinan repo ini (atau arahkan agen ke salinan yang benar), lalu minta verifikasi ulang.
+- **Preflight ulang 2026-12-12 (pemilik menyatakan setup selesai pada salinan `digital-toolbox` ini): TETAP TIDAK TERBUKTI** — folder kerja terkonfirmasi salinan yang benar, tetapi `.env` tidak ada, marker `supabase/.temp/project-ref` tidak ada, dan login CLI tetap `AccessTokenRequiredError`. Berhenti pada preflight; tidak ada tindakan Supabase yang dijalankan.
+- **Persiapan lokal Phase 1 (2026-12-12, tanpa akses project):** migration `0009_product_taxonomy.sql` (D-31), `0010_product_templates.sql`, `0011_form_templates.sql`, `0012_form_submissions.sql`, `0013_product_variants.sql`, `0014_packages.sql`, `0015_pricing_rules.sql` ditulis dan ADITIF terhadap `0001–0008` (belum diterapkan ke project mana pun; 0016/RBAC sengaja tidak dibuat — D-08). Kode lokal: tipe taksonomi + mapping katalog, kalkulator harga server-side (`src/lib/pricing/pricing.ts`), template form dual-run D-32 (`src/lib/forms/formTemplates.ts` + MSW demo + halaman admin “Template & Harga”), validasi jawaban pada submit demo. Verifikasi lokal aktual: `npm run lint` bersih, `npm run test` 8 file/54 test lulus, `npm run build` lulus. **Gerbang 0 tetap BELUM lulus:** project-link/`.env` tidak terbukti di sesi agen, `db push` 0001–0015 belum dijalankan (menunggu bukti link + persetujuan eksplisit satu kali), admin pertama/`create-inquiry`/TC-15..TC-19 belum dijalankan terhadap project nyata. Phase 2–5 belum diimplementasikan (menunggu Gerbang 0 nyata).
 - Catat hasil aktual (lulus/gagal per TC) di `TEST_RESULTS.md`.
 - Perbarui status IMP-03/IMP-05/IMP-07/IMP-08/IMP-09/IMP-11 di `docs/BACKLOG.md`.
-- Lanjutkan IMP-07 auth Supabase nyata, IMP-08 CRUD, IMP-09 workflow inquiry, lalu IMP-11 staging.
+- Jalur kode IMP-07 (auth Supabase), IMP-08 (CRUD produk/kategori), dan IMP-09 (workflow inquiry) sudah terimplementasi dan teruji dalam mode demo; yang tersisa adalah verifikasi jalur yang sama terhadap project nyata (§2–§7), lalu IMP-11 staging.

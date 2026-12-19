@@ -137,6 +137,14 @@ pembayaran manual, D-24 token tamu, D-08 Admin-only MVP).
 | K6 | §17 Payment gateway sebagai modul Phase 2 | **D-06 OPEN/future: gateway bukan scope sekarang**; manual penuh dulu (D-27) | Phase 2 dipecah: manual verification dulu, gateway kemudian |
 | K7 | §21 Pelanggan aplikasi berlangganan tanpa login; akun aplikasi pasca-transaksi | Konsisten dengan D-08/D-24 (guest) | Tidak konflik; subscription tetap Phase 4 Master |
 
+> **Catatan superseding (2026-12-11, ditambahkan pasca-audit — temuan tabel di atas tidak diubah):**
+> Pemilik telah memutuskan pada checkpoint Phase 1: **K4 = migrasi bertahap** ke Form Builder
+> (fallback lama + dual-run dipertahankan) → **D-32 LOCKED**; **taksonomi produk diperluas pada
+> Phase 1** (butir §8(b) di bawah; label checkpoint “K7”, berbeda dari baris K7 tabel ini) → **D-31 LOCKED**;
+> **K3 ditegaskan tetap D-08 Admin-only** (bukan keputusan RBAC baru). K1 tetap D-27 LOCKED dan
+> K5 tetap D-28 LOCKED. Rujukan kanonik: `DECISION_LOG.md` (D-31, D-32) dan `PHASE_1_BACKEND_DESIGN.md`.
+> Status audit pada §7–§8 di bawah adalah potret saat audit ditulis.
+
 ## 8. Rencana implementasi (usulan, bertahap — belum dimulai)
 
 Fondasi yang sudah ada **tidak dibuat ulang**; teknologi tidak diganti. Urutan mengikuti

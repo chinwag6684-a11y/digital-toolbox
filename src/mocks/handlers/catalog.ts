@@ -85,4 +85,10 @@ export const handlers = [
       },
     })
   }),
+
+  // Handler untuk permintaan GET ke root `/` (mis. health check API) agar MSW
+  // tidak mencetak peringatan "unhandled request" di konsol dev.
+  http.get(`${API_BASE}/`, () => {
+    return HttpResponse.json({ ok: true }, { status: 200 })
+  }),
 ]

@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { DemoUser } from '../../lib/api/client'
 
-export type AdminAuthMode = 'demo' | 'supabase'
+export type AdminAuthMode = 'demo' | 'api'
 
 export interface AdminAuthContextValue {
   user: DemoUser | null

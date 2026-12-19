@@ -1,0 +1,54 @@
+.public-invitation {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 2.5rem 1rem 3rem;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.public-invitation h1 {
+  font-size: clamp(1.8rem, 6vw, 2.8rem);
+  line-height: 1.15;
+  margin: 0.4rem 0 0.8rem;
+}
+
+.public-invitation-eyebrow {
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  opacity: 0.75;
+  margin: 0;
+}
+
+.public-invitation-date {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.public-invitation-location {
+  white-space: pre-line;
+}
+
+.public-invitation-section {
+  margin-top: 1.75rem;
+  text-align: left;
+}
+
+.public-invitation-section h2 {
+  font-size: 1.15rem;
+  text-align: center;
+}
+
+.public-invitation-section p {
+  white-space: pre-line;
+}
+
+.public-invitation-footer {
+  margin-top: 2.5rem;
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.public-invitation-icon {
+  font-size: 3rem;
+}

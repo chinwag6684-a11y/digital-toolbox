@@ -1,7 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
 import { submitInquiry, InquiryApiError, type InquiryResult } from '../lib/api/inquiry'
 import { formatJakartaDateTime } from '../lib/datetime'
-import { env } from '../lib/env'
 import {
   EBOOK_ACCESS_LABELS,
   UNDANGAN_FULFILLMENT_LABELS,
@@ -222,7 +221,7 @@ export function InquiryForm({
             <time dateTime={submittedAt.toISOString()}>{formatJakartaDateTime(submittedAt)}</time>
           </p>
         )}
-        {env.isUsingMockApi() && (
+        {import.meta.env.DEV && (
           <p className="inquiry-demo-note">Mode demo: data hanya tersimpan di mock sesi browser ini.</p>
         )}
         <button type="button" className="btn-outline" onClick={resetForm}>
@@ -667,7 +666,7 @@ export function InquiryForm({
       </button>
       <p className="inquiry-privacy-note">
         Data hanya digunakan untuk menindaklanjuti permintaan Anda. *wajib diisi
-        {env.isUsingMockApi() ? ' · Mode demo (MSW): tidak ada backend nyata.' : ''}
+        {import.meta.env.DEV ? ' · Mode demo (MSW): tidak ada backend nyata.' : ''}
       </p>
     </form>
   )

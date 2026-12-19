@@ -15,17 +15,26 @@ import {
 import { useCatalogProduct, useCatalogProducts } from '../lib/catalog/hooks';
 import { ProductDetailSkeleton } from './Skeleton';
 import { ErrorState } from './ErrorBoundary';
-import { InquiryForm } from './InquiryForm';
 import { InquiryDialog } from './InquiryDialog';
-import { getModeForProduct } from './inquiryFields';
+import { UnifiedCheckout } from './UnifiedCheckout';
+import { ProductCard } from './ProductCard';
 import './ProductDetail.css';
 
 type TabName = 'ringkasan' | 'alur' | 'detail';
+
+const KULINER_BRAND_IDENTITY_ID = 'kuliner-brand-1';
+const KULINER_BRAND_IDENTITY_SLUG = 'paket-brand-identity-usaha-kuliner-desain-cetak';
+
+function isKulinerBrandIdentity(product: Product | null): boolean {
+  if (!product) return false;
+  return product.id === KULINER_BRAND_IDENTITY_ID || getProductSlug(product) === KULINER_BRAND_IDENTITY_SLUG;
+}
 
 export function ProductDetail() {
   const { slug } = useParams<{ slug: string }>();
   const [activeTab, setActiveTabState] = useState<TabName>('ringkasan');
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [selectedProcurement, setSelectedProcurement] = useState<string>('');
   const productQuery = useCatalogProduct(slug ?? '');
   const product = productQuery.data ?? null;
   const relatedQuery = useCatalogProducts(product?.category ?? 'all', '', Boolean(product));
@@ -66,9 +75,6 @@ export function ProductDetail() {
   }
 
   const hasDiscount = Boolean(product.originalPrice && product.originalPrice > product.price);
-  const discountPercent = hasDiscount
-    ? Math.round(((product.originalPrice! - product.price) / product.originalPrice!) * 100)
-    : 0;
 
   const flowSteps = getOrderFlowSteps(product.orderFlow);
   const flowDescription = getOrderFlowDescription(product.orderFlow);
@@ -79,6 +85,241 @@ export function ProductDetail() {
     .filter((item) => getProductSlug(item) !== getProductSlug(product))
     .slice(0, 4);
 
+  const isKulinerProduct = isKulinerBrandIdentity(product);
+
+  if (isKulinerProduct) {
+    return renderKulinerBrandIdentity(
+      product,
+      related,
+      dialogOpen,
+      setDialogOpen,
+      selectedProcurement,
+      setSelectedProcurement
+    );
+  }
+
+  return renderStandardProductDetail(
+    product,
+    related,
+    hasDiscount,
+    flowSteps,
+    flowDescription,
+    flowLabel,
+    categoryLabel,
+    needsConsultation,
+    activeTab,
+    setActiveTabState,
+    dialogOpen,
+    setDialogOpen
+  );
+}
+
+function renderKulinerBrandIdentity(
+  product: Product,
+  related: Product[],
+  dialogOpen: boolean,
+  setDialogOpen: (open: boolean) => void,
+  selectedProcurement: string,
+  setSelectedProcurement: (value: string) => void
+) {
+  const procurementOptions = [
+    { id: 'desain-cetak', label: 'Desain + Cetak/Produksi', desc: 'Desain dan produksi barang fisik dalam satu paket lengkap' },
+    { id: 'desain-saja', label: 'Desain Saja', desc: 'File desain digital (vektor, siap cetak) tanpa produksi fisik' },
+    { id: 'cetak-saja', label: 'Cetak/Produksi Saja', desc: 'Produksi barang fisik dari file desain yang sudah Anda miliki' },
+    { id: 'konsultasi', label: 'Konsultasi', desc: 'Diskusikan kebutuhan terlebih dahulu sebelum menentukan paket' },
+  ];
+
+  return (
+    <div className="product-detail product-detail-kuliner">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <div className="container">
+          <ol className="breadcrumb-list">
+            <li><Link to="/">Beranda</Link></li>
+            <li><Link to="/katalog">Katalog</Link></li>
+            <li><Link to={`/kategori/${product.category}`}>{product.categoryName ?? getCategoryLabel(product.category)}</Link></li>
+            <li aria-current="page">{product.name}</li>
+          </ol>
+        </div>
+      </nav>
+
+      <section className="product-detail-header" aria-labelledby="product-title">
+        <div className="container">
+          <div className="product-info-full-kuliner">
+            <span className="product-category">{product.categoryName ?? getCategoryLabel(product.category)}</span>
+            <h1 id="product-title" className="product-title-detail">{product.name}</h1>
+
+            <div className="product-badges">
+              <span className="product-badge">Branding Kuliner</span>
+              {product.estimatedText ? (
+                <span className="product-badge">⏱️ {product.estimatedText}</span>
+              ) : product.estimatedDays > 0 ? (
+                <span className="product-badge">⏱️ Estimasi: {product.estimatedDays} hari kerja</span>
+              ) : null}
+            </div>
+
+            <p className="product-desc-detail-kuliner">
+              Paket lengkap untuk membangun identitas dan kebutuhan usaha kuliner, mulai dari logo, kemasan, perlengkapan promosi, hingga sistem digital. Membantu bisnis tampil lebih profesional, mudah ditemukan, dan siap berkembang.
+            </p>
+
+            <div className="product-scope" aria-label="Cakupan paket">
+              <h2 className="product-scope-title">Apa Saja yang Termasuk?</h2>
+              <div className="scope-grid">
+                <ScopeCard
+                  icon="🏷️"
+                  title="A. Identitas Brand"
+                  items={[
+                    'Logo dan identitas usaha',
+                    'Setup WhatsApp Business',
+                    'Google Business Profile dan Google Maps',
+                    'QR WhatsApp dan QR Maps',
+                    'Kartu nama digital',
+                  ]}
+                />
+                <ScopeCard
+                  icon="📦"
+                  title="B. Kemasan Produk"
+                  items={[
+                    'Box, pouch, botol, cup, jar, lunch box',
+                    'Stiker logo dan label produk',
+                    'Segel kemasan dan kartu ucapan',
+                  ]}
+                />
+                <ScopeCard
+                  icon="📢"
+                  title="C. Promosi & Marketing"
+                  items={[
+                    'Banner, menu, daftar harga, brosur, voucher',
+                    'Setup Instagram dan Facebook',
+                    'Template desain dan konten promosi',
+                  ]}
+                />
+                <ScopeCard
+                  icon="👕"
+                  title="D. Perlengkapan Usaha"
+                  items={[
+                    'Seragam dan apron',
+                    'Nota dan stempel',
+                    'Label produksi dan kedaluwarsa',
+                    'Kartu member dan perlengkapan lainnya',
+                  ]}
+                />
+                <ScopeCard
+                  icon="💻"
+                  title="E. Sistem Digital"
+                  items={[
+                    'Website dan katalog online',
+                    'Sistem pemesanan dan toko online',
+                    'Aplikasi kasir dan manajemen stok',
+                    'Sistem catering dan food cost',
+                    'Laporan usaha dan otomatisasi WhatsApp',
+                  ]}
+                />
+              </div>
+            </div>
+
+            <div className="product-procurement" aria-label="Pilihan pengadaan">
+              <h2 className="product-procurement-title">Pilih Kebutuhan Layanan</h2>
+              <div className="procurement-grid">
+                {procurementOptions.map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className={`procurement-card ${selectedProcurement === opt.id ? 'selected' : ''}`}
+                    onClick={() => setSelectedProcurement(opt.id)}
+                  >
+                    <div className="procurement-icon">✦</div>
+                    <h3>{opt.label}</h3>
+                    <p>{opt.desc}</p>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="product-price-kuliner">
+              <div className="price-notice">
+                <h3>Harga Menyesuaikan Kebutuhan</h3>
+                <p>Setiap usaha memiliki kebutuhan dan spesifikasi berbeda. Konsultasikan kebutuhan Anda untuk mendapatkan estimasi biaya dan penawaran yang sesuai.</p>
+                <p className="price-note">Biaya produksi dihitung berdasarkan jenis produk, jumlah, ukuran, bahan, dan lokasi pengiriman.</p>
+              </div>
+            </div>
+
+            <div className="product-actions-kuliner">
+              <button
+                type="button"
+                className="btn-primary btn-lg btn-kuliner-cta"
+                onClick={() => setDialogOpen(true)}
+                disabled={!selectedProcurement}
+              >
+                {selectedProcurement ? 'Konsultasikan Kebutuhan' : 'Pilih kebutuhan layanan terlebih dahulu'}
+              </button>
+            </div>
+
+            <section className="product-preview-section" aria-label="Pratinjau produk">
+              <div className="container">
+                <h2 className="preview-section-title">Pratinjau Produk</h2>
+                {product.previewImages && product.previewImages.length > 0 ? (
+                  <ProductPreviewCarousel product={product} />
+                ) : (
+                  <p className="preview-not-available">Pratinjau belum tersedia</p>
+                )}
+              </div>
+            </section>
+          </div>
+        </div>
+      </section>
+
+      {related.length > 0 && (
+        <section className="related-products" aria-label="Produk terkait">
+          <div className="container">
+            <h2 className="section-title">Produk Lainnya</h2>
+            <div className="product-grid">
+              {related.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <InquiryDialog
+        open={dialogOpen}
+        onClose={() => setDialogOpen(false)}
+        title={`Konsultasikan: ${product.name}`}
+      >
+        <UnifiedCheckout product={product} />
+      </InquiryDialog>
+    </div>
+  );
+}
+
+function ScopeCard({ icon, title, items }: { icon: string; title: string; items: string[] }) {
+  return (
+    <article className="scope-card">
+      <div className="scope-icon">{icon}</div>
+      <h3>{title}</h3>
+      <ul>
+        {items.map((item, i) => (
+          <li key={i}>{item}</li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+function renderStandardProductDetail(
+  product: Product,
+  related: Product[],
+  hasDiscount: boolean,
+  flowSteps: string[],
+  flowDescription: string,
+  flowLabel: string,
+  categoryLabel: string,
+  needsConsultation: boolean,
+  activeTab: TabName,
+  setActiveTabState: (tab: TabName) => void,
+  dialogOpen: boolean,
+  setDialogOpen: (open: boolean) => void
+) {
   return (
     <div className="product-detail">
       <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -94,16 +335,7 @@ export function ProductDetail() {
 
       <section className="product-detail-header" aria-labelledby="product-title">
         <div className="container">
-          <div className="product-detail-grid">
-            <div className="product-gallery">
-              <div className="main-image">
-                <span className="product-emoji-large" aria-hidden="true">{product.image}</span>
-                {product.isDemo && <span className="demo-badge-large" aria-label="Produk demo">DEMO</span>}
-                {hasDiscount && <span className="discount-badge-large" aria-label={`${discountPercent}% diskon`}>-{discountPercent}%</span>}
-              </div>
-            </div>
-
-            <div className="product-info">
+          <div className="product-info-full">
               <span className="product-category">{categoryLabel}</span>
               <h1 id="product-title" className="product-title-detail">{product.name}</h1>
 
@@ -133,11 +365,6 @@ export function ProductDetail() {
                   </span>
                 )}
                 <span className="product-price-main">{getProductPriceLabel(product)}</span>
-                {product.isDemo && (
-                  <span className="demo-notice" aria-label="Produk demo">
-                    ⚠️ Produk ini adalah DEMO/contoh, bukan transaksi nyata
-                  </span>
-                )}
               </div>
 
               {product.plans && product.plans.length > 0 && (
@@ -202,6 +429,16 @@ export function ProductDetail() {
               )}
             </div>
           </div>
+        </section>
+
+      <section className="product-preview-section" aria-label="Pratinjau produk">
+        <div className="container">
+          <h2 className="preview-section-title">Pratinjau Produk</h2>
+          {product.previewImages && product.previewImages.length > 0 ? (
+            <ProductPreviewCarousel product={product} />
+          ) : (
+            <p className="preview-not-available">Pratinjau belum tersedia</p>
+          )}
         </div>
       </section>
 
@@ -268,8 +505,8 @@ export function ProductDetail() {
                   {product.estimatedText
                     ? product.estimatedText
                     : product.estimatedDays === 0
-                      ? 'Instan (file siap unduh setelah pembayaran dikonfirmasi)'
-                      : `${product.estimatedDays} hari kerja setelah brief/data lengkap diterima`}
+                    ? 'Instan (file siap unduh setelah pembayaran dikonfirmasi)'
+                    : `${product.estimatedDays} hari kerja setelah brief/data lengkap diterima`}
                 </p>
               </div>
               {product.requirements.length > 0 && (
@@ -295,12 +532,11 @@ export function ProductDetail() {
             <div className="flow-section">
               <p className="flow-description">{flowDescription}</p>
               <ol className="flow-steps" aria-label="Langkah-langkah pemesanan">
-                {flowSteps.map((step) => (
-                  <li key={step.step} className="flow-step">
-                    <span className="flow-step-number">{step.step}</span>
+                {flowSteps.map((step, index) => (
+                  <li key={String(index)} className="flow-step">
+                    <span className="flow-step-number">{index + 1}</span>
                     <div className="flow-step-content">
-                      <h4>{step.title}</h4>
-                      <p>{step.description}</p>
+                      <h4>{step}</h4>
                     </div>
                   </li>
                 ))}
@@ -340,38 +576,11 @@ export function ProductDetail() {
                 <h3>📖 Deskripsi Lengkap</h3>
                 <p>{product.longDescription}</p>
               </div>
-              <div className="detail-section">
-                <h3>🎯 Target Pengguna</h3>
-                <p>{product.targetAudience}</p>
-              </div>
               {product.deliverables.length > 0 && (
                 <div className="detail-section">
-                  <h3>📦 Yang Anda Terima (Rincian)</h3>
+                  <h3>📦 Yang Anda Terima</h3>
                   <ul className="deliverables-list">
                     {product.deliverables.map((item, i) => (
-                      <li key={i}>{item}</li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-              <div className="detail-section">
-                <h3>⏱️ Estimasi Waktu</h3>
-                <p>
-                  {product.estimatedText
-                    ? product.estimatedText
-                    : product.estimatedDays === 0
-                      ? 'Instan (file siap unduh setelah pembayaran dikonfirmasi)'
-                      : `${product.estimatedDays} hari kerja setelah brief/data lengkap diterima`}
-                </p>
-                {product.orderFlow === 'website-app-automation' && (
-                  <p className="estimate-note">* Timeline dapat bervariasi tergantung kompleksitas & kecepatan feedback klien.</p>
-                )}
-              </div>
-              {product.requirements.length > 0 && (
-                <div className="detail-section">
-                  <h3>📋 Data & Akses yang Harus Disiapkan</h3>
-                  <ul className="requirements-list">
-                    {product.requirements.map((item, i) => (
                       <li key={i}>{item}</li>
                     ))}
                   </ul>
@@ -393,8 +602,8 @@ export function ProductDetail() {
                 <div className="detail-section full-width identitas-notice" role="alert">
                   <h3>⚠️ Catatan Khusus: Identitas & Mockup</h3>
                   <p><strong>Hasil berupa file desain digital/siap cetak.</strong></p>
-                  <p><strong>TIDAK termasuk:</strong> pencetakan, finishing (UV, foil, emboss), produksi merchandise, signage, cetak kemasan, maupun pengiriman barang fisik ke alamat Anda.</p>
-                  <p>File yang diserahkan: format vektor (AI/SVG/PDF), sumber desain (Figma/PSD), dan render/mockup digital (PNG/JPG/MP4) sesuai detail produk.</p>
+                  <p><strong>TIDAK termasuk:</strong> pencetakan, finishing, produksi merchandise, signage, cetak kemasan, pengiriman barang fisik.</p>
+                  <p>File yang diserahkan: vektor (AI/SVG/PDF), sumber desain (Figma/PSD), dan render/mockup digital sesuai detail produk.</p>
                 </div>
               )}
             </div>
@@ -407,36 +616,16 @@ export function ProductDetail() {
         onClose={() => setDialogOpen(false)}
         title={needsConsultation ? `Minta Konsultasi: ${product.name}` : `Pesan: ${product.name}`}
       >
-        <InquiryForm
-          productId={product.id}
-          productName={product.name}
-          product={product}
-          orderFlow={product.orderFlow}
-          mode={getModeForProduct(needsConsultation)}
-          requirements={product.requirements}
-          title={needsConsultation ? 'Minta Konsultasi Produk Ini' : 'Formulir Pesanan'}
-          description={
-            needsConsultation
-              ? 'Produk ini memerlukan diskusi kebutuhan terlebih dahulu — ceritakan kebutuhan Anda, tim kami akan menghubungi Anda tanpa kewajiban membeli.'
-              : 'Isi data Anda untuk memesan produk ini. Tim kami akan menghubungi Anda via WhatsApp/email untuk konfirmasi pembayaran dan pengiriman.'
-          }
-        />
+        <UnifiedCheckout product={product} />
       </InquiryDialog>
 
       {related.length > 0 && (
         <section className="related-products" aria-label="Produk terkait">
           <div className="container">
             <h2 className="section-title">Produk Lainnya</h2>
-            <div className="related-grid">
+            <div className="product-grid">
               {related.map((item) => (
-                <Link key={item.id} to={`/produk/${getProductSlug(item)}`} className="related-card">
-                  <span className="related-emoji" aria-hidden="true">{item.image}</span>
-                  <span className="related-category">
-                    {item.categoryName ?? getCategoryLabel(item.category)}
-                  </span>
-                  <h4 className="related-title">{item.name}</h4>
-                  <span className="related-price">{getProductPriceLabel(item)}</span>
-                </Link>
+                <ProductCard key={item.id} product={item} />
               ))}
             </div>
           </div>
@@ -448,13 +637,13 @@ export function ProductDetail() {
 
 function getPlanPriceLabel(plan: ProductPlan): string {
   if (plan.billingType === 'custom_quote' || plan.priceAmount === null) {
-    return 'Konsultasi harga';
+    return 'Minta penawaran';
   }
   const suffix = plan.billingType === 'monthly'
     ? ' / bulan'
     : plan.billingType === 'yearly'
-      ? ' / tahun'
-      : '';
+    ? ' / tahun'
+    : '';
   return `${formatRupiah(plan.priceAmount)}${suffix}`;
 }
 
@@ -464,6 +653,124 @@ function getOrderFlowIcon(flow: Product['orderFlow']): string {
     'custom-design': '✏️',
     'website-app-automation': '🔧',
     'analysis-consultation': '📋',
+    'legalitas-pengurusan': '⚖️',
+    'brand-identity-kuliner': '🍽️',
   };
   return icons[flow] || '📦';
+}
+
+function ProductPreviewCarousel({
+  product,
+}: {
+  product: Product;
+}) {
+  const previewImages = product.previewImages ?? [];
+  const isEbook = product.category === 'ebook';
+  const MAX_EBOOK_PREVIEW = 5;
+  const displayImages = isEbook ? previewImages.slice(0, MAX_EBOOK_PREVIEW) : previewImages;
+  const hasMoreEbookPages = isEbook && previewImages.length > MAX_EBOOK_PREVIEW;
+  const [selectedIndex, setSelectedIndex] = useState(0);
+
+  const handleSelect = (index: number) => {
+    setSelectedIndex(index);
+  };
+
+  const handleThumbKeyDown = (e: React.KeyboardEvent, index: number) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length);
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      setSelectedIndex((prev) => (prev + 1) % displayImages.length);
+    } else if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setSelectedIndex(index);
+    }
+  };
+
+  const handlePrev = () => {
+    setSelectedIndex((prev) => (prev - 1 + displayImages.length) % displayImages.length);
+  };
+
+  const handleNext = () => {
+    setSelectedIndex((prev) => (prev + 1) % displayImages.length);
+  };
+
+  return (
+    <div className="product-preview-carousel" aria-label={`Pratinjau produk ${product.name}`}>
+      <div className="preview-main">
+        <button
+          type="button"
+          className="preview-nav preview-prev"
+          aria-label="Pratinjau sebelumnya"
+          onClick={handlePrev}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handlePrev();
+            }
+          }}
+          tabIndex={0}
+        >
+          <span aria-hidden="true">&#9664;</span>
+          <span className="visually-hidden">Sebelumnya</span>
+        </button>
+        <img
+          src={displayImages[selectedIndex]}
+          alt={`Pratinjau ${selectedIndex + 1} dari ${displayImages.length} untuk ${product.name}`}
+          className="preview-main-image"
+          loading="lazy"
+          decoding="async"
+        />
+        <button
+          type="button"
+          className="preview-nav preview-next"
+          aria-label="Pratinjau berikutnya"
+          onClick={handleNext}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleNext();
+            }
+          }}
+          tabIndex={0}
+        >
+          <span aria-hidden="true">&#9654;</span>
+          <span className="visually-hidden">Berikutnya</span>
+        </button>
+      </div>
+      <div className="preview-thumbnails" aria-label="Pilih halaman pratinjau">
+        {displayImages.map((src, idx) => (
+          <button
+            key={idx}
+            type="button"
+            className={`preview-thumb ${selectedIndex === idx ? 'active' : ''}`}
+            aria-label={`Halaman pratinjau ${idx + 1} untuk ${product.name}`}
+            aria-current={selectedIndex === idx ? 'true' : undefined}
+            aria-checked={selectedIndex === idx}
+            role="radio"
+            tabIndex={0}
+            onClick={() => handleSelect(idx)}
+            onKeyDown={(e) => handleThumbKeyDown(e, idx)}
+          >
+            <img
+              src={src}
+              alt={`Thumbnail pratinjau ${idx + 1} ${product.name}`}
+              className="preview-thumb-img"
+              loading="lazy"
+              decoding="async"
+            />
+          </button>
+        ))}
+      </div>
+      {hasMoreEbookPages && (
+        <p className="preview-ebook-note">
+          Pratinjau dibatasi maksimal 5 halaman. Hubungi CS atau beli produk untuk mendapatkan isi lengkap.
+        </p>
+      )}
+      <p className="preview-count">
+        {selectedIndex + 1} dari {displayImages.length}
+      </p>
+    </div>
+  );
 }

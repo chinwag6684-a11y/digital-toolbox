@@ -1,0 +1,133 @@
+.trust-indicators {
+  background: linear-gradient(180deg, var(--brand-cream) 0%, #ffffff 100%);
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 3rem 0;
+  margin: 2rem 0 0;
+}
+
+.trust-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.trust-title {
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--text-h);
+  margin: 0 0 0.5rem;
+}
+
+.trust-subtitle {
+  font-size: 0.95rem;
+  color: var(--text);
+  margin: 0;
+  opacity: 0.8;
+}
+
+.trust-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1.5rem;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.stat-item {
+  text-align: center;
+  padding: 1.25rem 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.stat-item:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(32, 21, 46, 0.08);
+  border-color: var(--accent-border);
+}
+
+.stat-icon {
+  font-size: 2rem;
+  line-height: 1;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.stat-value {
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.2;
+  margin-bottom: 0.25rem;
+}
+
+.stat-label {
+  font-size: 0.8rem;
+  color: var(--text);
+  font-weight: 500;
+}
+
+.trust-cta {
+  text-align: center;
+  margin-top: 2rem;
+}
+
+@media (max-width: 1024px) {
+  .trust-indicators {
+    padding: 2.5rem 0;
+  }
+
+  .trust-title {
+    font-size: 1.35rem;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+  }
+}
+
+@media (max-width: 640px) {
+  .trust-indicators {
+    padding: 2rem 0;
+    margin: 1.5rem 0 0;
+  }
+
+  .trust-stats {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+  }
+
+  .stat-item {
+    padding: 1rem 0.75rem;
+  }
+
+  .stat-icon {
+    font-size: 1.5rem;
+  }
+
+  .stat-value {
+    font-size: 1.35rem;
+  }
+
+  .stat-label {
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 414px) {
+  .trust-stats {
+    gap: 0.75rem;
+  }
+
+  .stat-item {
+    padding: 0.85rem 0.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-item {
+    transition: none;
+  }
+}

@@ -1,5 +1,4 @@
-import { API_BASE } from './client'
-import { getSupabaseConfig } from '../env'
+import { API_BASE, safeFetch } from './client'
 
 export interface InquiryPayload {
   product_id?: string | null
@@ -51,23 +50,7 @@ async function parseError(response: Response): Promise<InquiryApiError> {
  *   dengan kontrak respons yang sama ( lihat src/mocks/handlers/inquiries.ts ).
  */
 export async function submitInquiry(payload: InquiryPayload): Promise<InquiryResult> {
-  const supabaseConfig = getSupabaseConfig()
-
-  if (supabaseConfig) {
-    const response = await fetch(`${supabaseConfig.url.replace(/\/+$/, '')}/functions/v1/create-inquiry`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        apikey: supabaseConfig.anonKey,
-        Authorization: `Bearer ${supabaseConfig.anonKey}`,
-      },
-      body: JSON.stringify(payload),
-    })
-    if (!response.ok) throw await parseError(response)
-    return (await response.json()) as InquiryResult
-  }
-
-  const response = await fetch(`${API_BASE}/inquiries`, {
+  const response = await safeFetch(`${API_BASE}/inquiries`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     credentials: 'include',

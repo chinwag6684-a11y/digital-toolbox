@@ -12,10 +12,11 @@ import {
   type ProductCategory,
 } from '../../data/products'
 import { DEMO_ADMIN_CREDENTIALS, DEMO_ADMIN_USER } from '../../lib/demoAdmin'
-import type {
-  AdminCategory,
-  AdminProductInput,
-  AdminProductPlanInput,
+import {
+  toDbProductType,
+  type AdminCategory,
+  type AdminProductInput,
+  type AdminProductPlanInput,
 } from '../../lib/admin/products'
 
 /**
@@ -58,8 +59,11 @@ export function resetAdminMockStore(): void {
 function toOrderFlow(productType: string): OrderFlowType {
   switch (productType) {
     case 'template':
+    case 'digital':
+    case 'physical':
       return 'instant-download'
     case 'service':
+    case 'professional':
       return 'analysis-consultation'
     default:
       return 'website-app-automation'
@@ -104,6 +108,10 @@ function buildDemoProduct(input: AdminProductInput, existing?: Product): Product
     featured: input.featured,
     requiresConsultation: hasCustomQuote,
     orderFlow: toOrderFlow(input.productType),
+    productKind: toDbProductType(input.productType),
+    salesModel: input.salesModel ?? undefined,
+    fulfillmentType: input.fulfillmentType ?? undefined,
+    sku: input.sku?.trim() ? input.sku.trim() : null,
     targetAudience:
       industries.length > 0 ? `Industri: ${industries.join(', ')}` : 'Bisnis yang membutuhkan solusi ini',
     deliverables: [...new Set(plans.flatMap((plan) => plan.features))].slice(0, 8),

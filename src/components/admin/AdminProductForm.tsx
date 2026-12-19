@@ -1,12 +1,18 @@
 import { useId, useState, type FormEvent } from 'react'
 import {
   EBOOK_ACCESS_LABELS,
+  FULFILLMENT_TYPE_LABELS,
+  PRODUCT_KIND_LABELS,
+  SALES_MODEL_LABELS,
   UNDANGAN_FULFILLMENT_LABELS,
   WEBSITE_DOMAIN_HOSTING_LABELS,
   WEBSITE_TYPE_LABELS,
   type BillingType,
   type EbookAccessMethod,
+  type FulfillmentType,
   type Product,
+  type ProductKind,
+  type SalesModel,
   type UndanganFulfillmentType,
   type WebsiteDomainHostingStatus,
   type WebsiteType,
@@ -43,12 +49,15 @@ const BILLING_OPTIONS: Array<{ value: BillingType; label: string }> = [
   { value: 'yearly', label: 'Tahunan' },
   { value: 'custom_quote', label: 'Harga via konsultasi' },
 ]
-const TYPE_OPTIONS: Array<{ value: AdminProductType; label: string }> = [
-  { value: 'template', label: 'Template / unduhan instan' },
-  { value: 'service', label: 'Jasa / konsultasi' },
-  { value: 'web_app', label: 'Website / aplikasi' },
-  { value: 'saas', label: 'SaaS / berlangganan' },
-]
+const TYPE_OPTIONS: Array<{ value: AdminProductType; label: string }> = (
+  Object.entries(PRODUCT_KIND_LABELS) as Array<[ProductKind, string]>
+).map(([value, label]) => ({ value, label }))
+const SALES_MODEL_OPTIONS = (
+  Object.entries(SALES_MODEL_LABELS) as Array<[SalesModel, string]>
+).map(([value, label]) => ({ value, label }))
+const FULFILLMENT_OPTIONS = (
+  Object.entries(FULFILLMENT_TYPE_LABELS) as Array<[FulfillmentType, string]>
+).map(([value, label]) => ({ value, label }))
 const EBOOK_ACCESS_OPTIONS = (
   Object.entries(EBOOK_ACCESS_LABELS) as Array<[EbookAccessMethod, string]>
 ).map(([value, label]) => ({ value, label }))
@@ -97,16 +106,22 @@ export function AdminProductForm({
   const [slugTouched, setSlugTouched] = useState(Boolean(product))
   const [categoryValue, setCategoryValue] = useState(initialCategory)
   const [productType, setProductType] = useState<AdminProductType>(
-    product?.orderFlow === 'instant-download'
-      ? 'template'
-      : product?.orderFlow === 'analysis-consultation'
-        ? 'service'
-        : 'web_app',
+    product?.productKind ??
+      (product?.orderFlow === 'instant-download'
+        ? 'digital'
+        : product?.orderFlow === 'analysis-consultation'
+          ? 'service'
+          : 'digital'),
   )
+  const [salesModel, setSalesModel] = useState<SalesModel | ''>(product?.salesModel ?? '')
+  const [fulfillmentType, setFulfillmentType] = useState<FulfillmentType | ''>(product?.fulfillmentType ?? '')
+  const [sku, setSku] = useState(product?.sku ?? '')
   const [shortDescription, setShortDescription] = useState(product?.shortDescription ?? '')
   const [description, setDescription] = useState(product?.longDescription ?? '')
   const [status, setStatus] = useState<AdminProductStatus>(product?.status ?? 'draft')
   const [featured, setFeatured] = useState(Boolean(product?.featured))
+  const [galleryText, setGalleryText] = useState((product?.gallery ?? []).join(', '))
+  const [previewImagesText, setPreviewImagesText] = useState((product?.previewImages ?? []).join(', '))
   const [industriesText, setIndustriesText] = useState((product?.tags ?? []).join(', '))
   const [plans, setPlans] = useState<PlanDraft[]>(
     product?.plans && product.plans.length > 0
@@ -274,11 +289,16 @@ export function AdminProductForm({
       slug: slug.trim(),
       categoryValue,
       productType,
+      salesModel: salesModel || null,
+      fulfillmentType: fulfillmentType || null,
+      sku: sku.trim() || null,
       shortDescription: shortDescription.trim(),
       description: description.trim(),
       status,
       featured,
       targetIndustries: industriesText.split(',').map((item) => item.trim()).filter(Boolean),
+      gallery: galleryText.split(',').map((item) => item.trim()).filter(Boolean),
+      previewImages: previewImagesText.split(',').map((item) => item.trim()).filter(Boolean),
       ebookDetails: isEbookCategory
         ? {
             fileFormat: ebookFormat.trim(),
@@ -414,6 +434,45 @@ export function AdminProductForm({
         </div>
 
         <div className="admin-form-field">
+          <label htmlFor={fieldId('sales_model')}>Model penjualan</label>
+          <select
+            id={fieldId('sales_model')}
+            value={salesModel}
+            onChange={(e) => setSalesModel(e.target.value as SalesModel | '')}
+          >
+            <option value="">— Belum ditetapkan —</option>
+            {SALES_MODEL_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="admin-form-field">
+          <label htmlFor={fieldId('fulfillment_type')}>Jenis penyelesaian</label>
+          <select
+            id={fieldId('fulfillment_type')}
+            value={fulfillmentType}
+            onChange={(e) => setFulfillmentType(e.target.value as FulfillmentType | '')}
+          >
+            <option value="">— Belum ditetapkan —</option>
+            {FULFILLMENT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+        </div>
+
+        <div className="admin-form-field">
+          <label htmlFor={fieldId('sku')}>SKU</label>
+          <input
+            id={fieldId('sku')}
+            type="text"
+            value={sku}
+            onChange={(e) => setSku(e.target.value)}
+            placeholder="Opsional, unik bila diisi"
+          />
+        </div>
+
+        <div className="admin-form-field">
           <label htmlFor={fieldId('status')}>Status</label>
           <select
             id={fieldId('status')}
@@ -463,6 +522,34 @@ export function AdminProductForm({
             value={industriesText}
             onChange={(e) => setIndustriesText(e.target.value)}
           />
+        </div>
+
+        <div className="admin-form-field admin-form-field-full">
+          <label htmlFor={fieldId('gallery')}>URL gambar galeri (pisahkan koma)</label>
+          <input
+            id={fieldId('gallery')}
+            type="text"
+            placeholder="Contoh: https://cdn.example.com/img1.jpg, https://cdn.example.com/img2.jpg"
+            value={galleryText}
+            onChange={(e) => setGalleryText(e.target.value)}
+          />
+          <p className="admin-form-hint">
+            Daftar URL gambar produk yang akan ditampilkan di halaman detail. Kosongkan bila tidak ada galeri.
+          </p>
+        </div>
+
+        <div className="admin-form-field admin-form-field-full">
+          <label htmlFor={fieldId('preview_images')}>URL gambar pratinjau/contoh (pisahkan koma)</label>
+          <input
+            id={fieldId('preview_images')}
+            type="text"
+            placeholder="Contoh: https://cdn.example.com/preview-1.jpg, https://cdn.example.com/preview-2.jpg"
+            value={previewImagesText}
+            onChange={(e) => setPreviewImagesText(e.target.value)}
+          />
+          <p className="admin-form-hint">
+            Daftar URL gambar pratinjau/contoh produk yang ditampilkan di halaman detail (carousel). Untuk ebook maksimal 5 halaman pratinjau. Kosongkan bila tidak ada pratinjau.
+          </p>
         </div>
 
         <div className="admin-form-field admin-form-field-full admin-form-check">

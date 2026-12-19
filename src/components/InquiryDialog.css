@@ -15,9 +15,34 @@
   border: 1px solid var(--border);
   border-radius: 16px;
   box-shadow: 0 24px 60px rgba(20, 12, 35, 0.35);
-  width: min(720px, 100%);
-  padding: 1.25rem 1.5rem 1.75rem;
+  width: min(640px, 100%);
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  padding: 1rem 1.25rem 1.5rem;
   margin: auto 0;
+}
+
+/* Di dalam dialog, form selalu satu kolom agar rapi di semua lebar layar;
+   grid dua kolom hanya untuk kartu section pada halaman penuh. */
+.inquiry-dialog-panel *,
+.inquiry-dialog-panel *::before,
+.inquiry-dialog-panel *::after {
+  box-sizing: border-box;
+}
+
+.inquiry-dialog-panel .inquiry-grid {
+  grid-template-columns: 1fr;
+}
+
+.inquiry-dialog-panel .inquiry-field input,
+.inquiry-dialog-panel .inquiry-field textarea,
+.inquiry-dialog-panel .inquiry-field select {
+  font-size: var(--font-size-base);
+  min-width: 0;
+}
+
+.inquiry-dialog-panel .inquiry-title {
+  font-size: 1.3rem;
 }
 
 .inquiry-dialog-head {
@@ -48,12 +73,15 @@
 
 @media (max-width: 640px) {
   .inquiry-dialog-overlay {
-    padding: 0.75rem 0.5rem 1rem;
+    padding: 0.5rem;
     align-items: stretch;
   }
 
   .inquiry-dialog-panel {
-    padding: 1rem 1rem 1.5rem;
+    width: 100%;
+    max-height: calc(100dvh - 1rem);
+    padding: 0.875rem 1rem 1.25rem;
     margin: 0;
+    border-radius: 14px;
   }
 }

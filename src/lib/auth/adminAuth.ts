@@ -1,11 +1,13 @@
 import type { DemoUser } from '../api/client'
-
-/**
- * Autentikasi admin memakai Supabase Auth (D-02/D-08).
- * - Sesi tidak dipersist ke localStorage (prinsip A-04/D-19).
- * - Otorisasi data tetap ditentukan RLS di server; modul ini hanya
- *   memeriksa role untuk tampilan/route guard.
- */
+import {
+  clearAdminSession,
+  ensureAdminSession,
+  isAdminSessionExpired,
+  startAdminSession,
+} from './sessionExpiry'
+import { getAuthToken, setAuthToken, clearAuthToken } from './authToken'
+import { getApiBaseUrl } from '../env'
+import { DEMO_ADMIN_CREDENTIALS, DEMO_ADMIN_USER } from '../demoAdmin'
 
 export class AdminAuthError extends Error {
   constructor(message: string) {
@@ -14,70 +16,116 @@ export class AdminAuthError extends Error {
   }
 }
 
-async function getClient() {
-  const { getSupabaseClient } = await import('../supabase/client')
-  const client = getSupabaseClient()
-  if (!client) {
-    throw new AdminAuthError('Supabase belum dikonfigurasi. Hubungi pengelola platform.')
+async function apiRequest(endpoint: string, options?: RequestInit): Promise<Response> {
+  const base = getApiBaseUrl() || '/api/v1'
+  const token = getAuthToken()
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
   }
-  return client
+  if (options?.headers) {
+    const extra = options.headers as Record<string, string>
+    for (const [key, value] of Object.entries(extra)) {
+      headers[key] = value
+    }
+  }
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`
+  }
+  const response = await fetch(`${base}${endpoint}`, {
+    headers,
+    credentials: 'include',
+    ...options,
+  })
+  return response
 }
 
-async function readAdminProfile(userId: string, email: string | undefined): Promise<DemoUser | null> {
-  const supabase = await getClient()
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('display_name, role')
-    .eq('id', userId)
-    .maybeSingle()
-
-  if (error) {
-    throw new AdminAuthError('Profil admin belum dapat dibaca. Coba lagi sebentar lagi.')
-  }
-  if (!data || data.role !== 'admin') return null
-
-  return {
-    id: userId,
-    name: data.display_name || email || 'Admin',
-    email: email ?? '',
-    role: 'admin',
-  }
+async function readCurrentAdminFromApi(): Promise<DemoUser | null> {
+  const response = await apiRequest('/auth/me')
+  if (!response.ok) return null
+  const data = await response.json()
+  return data.data as DemoUser
 }
 
 export async function signInAdmin(email: string, password: string): Promise<DemoUser> {
-  const supabase = await getClient()
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email: email.trim().toLowerCase(),
-    password,
-  })
+  const normalizedEmail = email.trim().toLowerCase()
 
-  if (error || !data.user) {
-    throw new AdminAuthError('Email atau kata sandi salah. Periksa kembali lalu coba lagi.')
+  // Coba backend/API (MSW demo atau MySQL real)
+  try {
+    const response = await apiRequest('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: normalizedEmail, password }),
+    })
+
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({ error: 'Email atau kata sandi salah' }))
+      throw new AdminAuthError(error.error || 'Email atau kata sandi salah. Periksa kembali lalu coba lagi.')
+    }
+
+    const data = await response.json()
+    const user = data.data?.user as DemoUser
+    const session = data.data?.session as string | undefined
+    if (!user || user.role !== 'admin') {
+      throw new AdminAuthError('Akun ini tidak memiliki akses admin.')
+    }
+    if (!session) {
+      throw new AdminAuthError('Server tidak mengembalikan sesi autentikasi.')
+    }
+
+    setAuthToken(session)
+    startAdminSession()
+    return user
+  } catch (error) {
+    // Jika jaringan tidak terjangkau (Failed to fetch) dan mode development,
+    // fall back ke kredensial demo lokal agar admin tetap bisa login tanpa backend.
+    if (import.meta.env.DEV && error instanceof TypeError && error.message === 'Failed to fetch') {
+      if (
+        normalizedEmail === DEMO_ADMIN_CREDENTIALS.email &&
+        password === DEMO_ADMIN_CREDENTIALS.password
+      ) {
+        setAuthToken('demo-token')
+        startAdminSession()
+        return DEMO_ADMIN_USER
+      }
+      throw new AdminAuthError('Email atau kata sandi salah. (Mode demo: gunakan kredensial demo di halaman login.)')
+    }
+    throw error
   }
-
-  const profile = await readAdminProfile(data.user.id, data.user.email)
-  if (!profile) {
-    await supabase.auth.signOut().catch(() => undefined)
-    throw new AdminAuthError('Akun ini tidak memiliki akses admin.')
-  }
-
-  return profile
 }
 
 export async function readCurrentAdmin(): Promise<DemoUser | null> {
-  const supabase = await getClient()
-  const { data, error } = await supabase.auth.getSession()
-  if (error || !data.session?.user) return null
-
-  const profile = await readAdminProfile(data.session.user.id, data.session.user.email)
-  if (!profile) {
-    await supabase.auth.signOut().catch(() => undefined)
+  if (isAdminSessionExpired()) {
+    clearAdminSession()
+    clearAuthToken()
     return null
   }
-  return profile
+  ensureAdminSession()
+
+  try {
+    const user = await readCurrentAdminFromApi()
+    if (!user) {
+      clearAdminSession()
+      clearAuthToken()
+      return null
+    }
+    return user
+  } catch (error) {
+    // Fallback demo: bila sesi masih aktif tapi API tidak terjangkau (dev),
+    // kembalikan user demo agar halaman admin tetap dapat diakses.
+    if (import.meta.env.DEV && error instanceof TypeError && error.message === 'Failed to fetch') {
+      return DEMO_ADMIN_USER
+    }
+    clearAdminSession()
+    clearAuthToken()
+    return null
+  }
 }
 
 export async function signOutAdmin(): Promise<void> {
-  const supabase = await getClient()
-  await supabase.auth.signOut()
+  clearAdminSession()
+  clearAuthToken()
+  try {
+    await apiRequest('/auth/logout', { method: 'POST' })
+  } catch {
+    // abaikan kesalahan logout pada server
+  }
 }
